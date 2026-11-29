@@ -2361,7 +2361,7 @@ function renderCars(time) {
       const front = WP[w][2] === 1;
       _wm.copy(_cm).multiply(_tm.makeTranslation(WP[w][0], t.r, WP[w][1]));
       if (front) _wm.multiply(_rm.makeRotationY(car.steer));
-      _wm.multiply(_rm.makeRotationX(car.wheelSpin)).multiply(_tm.makeScale(s, s, s));
+      _wm.multiply(_rm.makeRotationX(-car.wheelSpin)).multiply(_tm.makeScale(s, s, s));
       carRender.wheels.setMatrixAt(wn++, _wm);
     }
     if (cn < MAXC && night > 0.05 && !car.dead && car.driver && car !== player.car && !car.air && !t.plane) {
@@ -5092,8 +5092,8 @@ function buildMansion(B, f, C, I, H) {
   const wallZ = (z, xa, xb, gaps = []) => { let s = xa; for (const [g0, g1] of gaps.concat([[xb, xb]])) { if (g0 - s > 0.05) { B.box(s, 0.1, z - 0.1, g0, H, z + 0.1, wc); addBox(s, z - 0.1, g0, z + 0.1, 6); } s = g1; } };
   wallZ(oz + 2, x0, ox + 3, [[x0 + 6, x0 + 7.8], [ox - 2, ox - 0.4]]);
   wallX(ox - 6, oz + 2, z1);
-  wallX(ox + 3, z0, z1, [[z0 + 3, z0 + 4.6], [oz - 1.2, oz + 0.4]]);
-  wallZ(oz, ox + 3, x1);
+  wallX(ox + 3, z0, z1, [[z0 + 3, z0 + 4.6], [oz - 1.2, oz + 0.4], [oz + 3, oz + 5.4]]);
+  wallZ(oz, ox + 3, x1, [[ox + 7, ox + 9.4]]);
   // pavimentos de cada divisão
   B.box(x0 + 0.1, 0.105, oz + 2.1, ox - 6.1, 0.115, z1 - 0.1, C('#e8e2d5')); // cozinha (mosaico)
   B.box(ox - 5.9, 0.105, oz + 2.1, ox + 2.9, 0.115, z1 - 0.1, C('#cfe0e6')); // casa de banho
@@ -5220,8 +5220,19 @@ function homeCarSpot() {
   const z = Math.abs(s.z - roadC(b.bj)) < Math.abs(s.z - roadC(b.bj + 1)) ? roadC(b.bj) + 5.5 : roadC(b.bj + 1) - 5.5;
   return { x: s.x + 4, z, yaw: Math.PI / 2 };
 }
+function homeOwnedCars() {
+  if (!Array.isArray(progress.home.vehicles)) progress.home.vehicles = ['muscle'];
+  return progress.home.vehicles.filter(t => ['sport','muscle','moto'].includes(t));
+}
+function orderHomeCar(type, color) {
+  const owned = homeOwnedCars();
+  if (!owned.includes(type)) progress.home.vehicles = [...owned, type];
+  return takeHomeCar(type, color);
+}
 function takeHomeCar(type, color) {
-  for (const c of cars.filter((c) => c.homeCar && !c.dead && c !== player.car)) removeCar(c);
+  if (!homeOwnedCars().includes(type)) return null;
+  progress.home.activeVehicle = type;
+  for (const c of cars.filter((c) => c.homeCar && c !== player.car)) removeCar(c);
   const p = homeCarSpot(); const c = new Car(type, p.x, p.z, p.yaw); c.parked = true; c.homeCar = true;
   if (color) c.color.set(color);
   if (type !== 'moto') c.mods = { turbo: true, grip: true, armor: true, neon: '#ff4a2b' };
@@ -5316,8 +5327,8 @@ function mansionUse(key) {
       homeMenu('COMPUTADOR', [
         { name: 'Banco', desc: `Na carteira ${fmtMoney(player.money)} · no cofre ${fmtMoney(H.safe)} · rendas ${fmtMoney(inc)} por dia · dívida ${fmtMoney(progress.economy.debt)}`, tag: '', run() { return true; } },
         { name: 'Pagar dívida', desc: 'Paga até ao saldo disponível. Dívida: '+fmtMoney(progress.economy.debt), run() { settleGameDebt(); return true; } },
-        { name: 'Encomendar um desportivo', desc: 'Entregue à porta de casa, já melhorado na oficina', price: 3000, run() { takeHomeCar('sport', '#ff4a2b'); hud.toast('O teu desportivo está à porta.'); return true; } },
-        { name: 'Encomendar uma mota', desc: 'Entregue à porta de casa', price: 1200, run() { takeHomeCar('moto', '#111111'); hud.toast('A tua mota está à porta.'); return true; } },
+        { name: 'Encomendar um desportivo', desc: 'Entregue à porta de casa, já melhorado na oficina', price: 3000, can: () => !homeOwnedCars().includes('sport'), cant: 'Já tens este carro na garagem', run() { orderHomeCar('sport', '#ff4a2b'); hud.toast('O teu desportivo está à porta.'); return true; } },
+        { name: 'Encomendar uma mota', desc: 'Entregue à porta de casa', price: 1200, can: () => !homeOwnedCars().includes('moto'), cant: 'Já tens esta mota na garagem', run() { orderHomeCar('moto', '#111111'); hud.toast('A tua mota está à porta.'); return true; } },
         { name: 'Ver estatísticas', desc: `Abates ${player.stats.kills} · assaltos ${player.stats.robs || 0} · táxi ${player.stats.fares || 0} · saltos ${progress.jumps.length}`, tag: '', run() { return true; } },
         { name: 'Desligar', desc: '', tag: '', run() { closeShop(); } },
       ]); break;
@@ -5332,8 +5343,8 @@ function mansionUse(key) {
     case 'safe':
       openHomeSafe(); break;
     case 'garage': {
-      const go = (type, color, name) => ({ name, desc: 'Sai de casa já ao volante', tag: '', run() { closeShop(); const c = takeHomeCar(type, color); exitInterior(); setTimeout(() => { player.x = c.x + 1.5; player.z = c.z; tryEnterCar(); }, 50); return false; } });
-      homeMenu('GARAGEM', [go('sport', '#ff4a2b', 'O teu desportivo escarlate'), go('muscle', '#1b1b1f', 'O muscle car preto'), go('moto', '#111111', 'A mota'), { name: 'Fechar', desc: '', tag: '', run() { closeShop(); } }]); break;
+      const go = (type, color, name) => ({ name, desc: 'Sai de casa já ao volante', tag: '', run() { closeShop(); const c = takeHomeCar(type, color); if (!c) return false; exitInterior(); setTimeout(() => { player.x = c.x + 1.5; player.z = c.z; tryEnterCar(); }, 50); return false; } });
+      homeMenu('GARAGEM', [go('sport', '#ff4a2b', 'O teu desportivo escarlate'), go('muscle', '#1b1b1f', 'O muscle car preto'), go('moto', '#111111', 'A mota')].filter((_, i) => homeOwnedCars().includes(['sport','muscle','moto'][i])).concat([{ name: 'Fechar', desc: '', tag: '', run() { closeShop(); } }])); break;
     }
   }
 }
@@ -6350,11 +6361,10 @@ function populateInitial() {
   const spots = parkingSpots.slice(0, isTouch ? 14 : 24);
   for (const s of spots) { const c = new Car(rpick(['sedan', 'compact', 'sedan', 'van', 'muscle', 'taxi']), s.x, s.z, s.yaw); c.parked = true; }
   const h = SPOT.home;
-  const starter = new Car('muscle', h.x + 10, roadC(blockGrid[6 + SX][2 + SZ].j) + 4, Math.PI / 2, '#b3261e'); starter.parked = true;
+  const owned = homeOwnedCars(); const active = owned.includes(progress.home.activeVehicle) ? progress.home.activeVehicle : owned[0]; if (active) takeHomeCar(active, {muscle:'#b3261e',sport:'#ff4a2b',moto:'#111111'}[active]);
   const g = SPOT.garage;
   const c2 = new Car('sport', g.x - 16, g.z - 0.5, Math.PI / 2, '#f7f7f2'); c2.parked = true;
   for (let i = 0; i < TRAFFIC_TARGET; i++) spawnTrafficCar(15, 240);
-  const pm = new Car('moto', h.x - 6, roadC(blockGrid[6 + SX][2 + SZ].j) + 5.6, Math.PI / 2, '#d62828'); pm.parked = true;
   for (const [x, z] of [[-430 - AOFF, -45], [-455 - AOFF, -45]]) { const pl = new Car('plane', x, z, -Math.PI / 2); pl.parked = true; }
   for (let k = 0; k < 18; k++) spawnRouteCar(k % ROUTES.length, k % 2 ? 1 : -1, Math.random());
   for (const T of TOWNS) { const o = -((T.n || 3) / 2) * CELL; for (let k = 0; k < 9; k++) { const road = ri(0, T.n), m = ri(0, T.n - 1), t = rnd(0.25, 0.75); const vert = Math.random() < 0.5; const x = vert ? T.cx + o + road * CELL + (Math.random() < 0.5 ? -6 : 6) : T.cx + o + (m + t) * CELL, z = vert ? T.cz + o + (m + t) * CELL : T.cz + o + road * CELL + (Math.random() < 0.5 ? -6 : 6); if (cars.some((c) => d2(c.x, c.z, x, z) < 49)) continue; const c = new Car(rpick(['sedan', 'compact', 'van', 'muscle', 'taxi']), x, z, vert ? 0 : Math.PI / 2); c.parked = true; } }
