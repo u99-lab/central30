@@ -414,7 +414,7 @@ function placeCar(c){c.wall=0;if(c.mesh)c.mesh.quaternion.identity();
 }
 function kickoff(){
   for(const c of cars){placeCar(c);c.boost=33;}/* regra: em cada pontapé de saída todos começam com 33 de turbo */
-  ball.pos.set(0,BR+9,0);ball.vel.set(0,0,0);ball.last=null;
+  ball.pos.set(0,BR+9,0);ball.vel.set(0,0,0);ball.last=null;ball.shotN=(ball.shotN||0)+1;
   camPos.set(0,9,player.pos.z+14);
   state='countdown';stateT=3;
 }
@@ -581,6 +581,16 @@ function assignRoles(){
   }
 }
 const _t=new THREE.Vector3();
+// Predict the ball's path with gravity and floor rebounds, not just its horizontal speed.
+function tbIntercept(c,side,ownZ){
+ const p=ball.pos.clone(),v=ball.vel.clone();const step=.075;let best=null;
+ for(let t=step;t<=3.6;t+=step){v.y+=GRAV*.6*step;p.addScaledVector(v,step);v.multiplyScalar(Math.exp(-.12*step));if(p.y<BR){p.y=BR;v.y=Math.abs(v.y)*.72;v.x*=Math.exp(-.35*step);v.z*=Math.exp(-.35*step)}if(Math.abs(p.x)>W-BR){p.x=Math.sign(p.x)*(W-BR);v.x*=-.8}
+ if((p.z-ownZ)*side> -3)break;
+ const dx=p.x-c.pos.x,dz=p.z-c.pos.z,d=Math.hypot(dx,dz),ang=Math.abs(Math.atan2(-Math.cos(c.yaw)*dx+Math.sin(c.yaw)*dz,-Math.sin(c.yaw)*dx-Math.cos(c.yaw)*dz));
+ const reach=3+Math.max(0,t-Math.min(.55,ang*.18))*(c.boost>10?34:25);
+ if(p.y<8.5&&d<=reach){best={x:p.x,z:p.z,y:p.y,t};break}
+ }return best;
+}
 function aiThink(c,dt){
   const i=c.in;
   const atk=c.team===0?-1:1;
@@ -604,7 +614,7 @@ function aiThink(c,dt){
   }
   // guarda-redes: se a bola vai para a nossa baliza, o carro mais atrás vai cortá-la (mais vezes no difícil)
   let save=false;
-  if(c.shotSeen!==ball.shotN){c.shotSeen=ball.shotN;c.willSave=Math.random()<Math.min(1,.55+difficulty*.35);}
+  if(c.shotSeen!==ball.shotN||typeof c.willSave!=='boolean'){c.shotSeen=ball.shotN;c.willSave=Math.random()<Math.min(1,.55+difficulty*.35);}
   const toOwn=-atk;const danger=ball.pos.z*toOwn>8;const available=cars.filter(o=>o.team===c.team&&o.dead<=0&&!o.isPlayer&&!P2S.some(x=>x.car===o));const back=available.slice().sort((a,b)=>b.pos.z*toOwn-a.pos.z*toOwn)[0];if(back===c&&danger&&ballToOwn>10&&(c.pos.z-ball.pos.z)*toOwn<5){tx=Math.max(-GW+BR,Math.min(GW-BR,bp.x*.65));tz=ownZ+atk*9;save=true;}if(c.willSave&&ball.vel.z*toOwn>2.5){const tg=(ownZ-ball.pos.z)/ball.vel.z,xg=ball.pos.x+ball.vel.x*tg;
     if(tg>0&&tg<5&&Math.abs(xg)<GW+4){
       const mates=cars.filter(o=>o.team===c.team&&o.dead<=0&&!o.isPlayer&&!P2S.some(x=>x.car===o));
@@ -613,7 +623,10 @@ function aiThink(c,dt){
         let best=null;for(let t=.05;t<=tg;t+=.05){const bx=ball.pos.x+ball.vel.x*t,bz=ball.pos.z+ball.vel.z*t;if(Math.hypot(bx-c.pos.x,bz-c.pos.z)<=4+t*32){best=[bx,bz];break;}}
         if(!best)best=[Math.max(-GW+1,Math.min(GW-1,xg)),ownZ+atk*2.5];
         tx=best[0];tz=best[1];save=true;}}}
-  if(!save&&c.boost<25&&role!=='attack'){let bq=null,bd=1e9;for(const p of pads){if(p.t<=0){const dd=Math.hypot(p.x-c.pos.x,p.z-c.pos.z);if(dd<bd){bd=dd;bq=p;}}}if(bq&&bd<45){tx=bq.x;tz=bq.z;}}
+  const opponent=cars.filter(o=>o.team!==c.team&&o.dead<=0).sort((a,b)=>a.pos.distanceTo(ball.pos)-b.pos.distanceTo(ball.pos))[0];const pressed=opponent&&opponent.pos.distanceTo(ball.pos)<14;const threat=ball.pos.z*toOwn>-6&&(pressed||ball.vel.z*toOwn>1.5||ballToOwn<32);let cut=null;
+  if(back===c&&threat){cut=tbIntercept(c,toOwn,ownZ);if(cut){tx=cut.x;tz=cut.z;save=true;}else if(ballToOwn>9){tx=Math.max(-GW+BR,Math.min(GW-BR,ball.pos.x*.8));tz=ownZ+atk*7;save=true;}}
+  if(c!==back&&role==='attack'&&threat&&dBall<23){tx=bp.x;tz=bp.z;save=true;}
+  if(!save&&c.boost<25&&role!=='attack'&&!danger){let bq=null,bd=1e9;for(const p of pads){if(p.t<=0){const dd=Math.hypot(p.x-c.pos.x,p.z-c.pos.z);if(dd<bd){bd=dd;bq=p;}}}if(bq&&bd<45){tx=bq.x;tz=bq.z;}}
   tx=Math.max(-W+4,Math.min(W-4,tx));tz=Math.max(-L+4,Math.min(L-4,tz));
   const dx=tx-c.pos.x,dz=tz-c.pos.z;
   const fwdX=-Math.sin(c.yaw),fwdZ=-Math.cos(c.yaw);
@@ -625,12 +638,12 @@ function aiThink(c,dt){
   if(Math.abs(a)>2.3)i.s=-i.s;
   if((role==='defend'||save)&&d<2.8)i.f=0;
   i.boost=(difficulty>0.7||save)&&Math.abs(a)<(save?.7:.25)&&d>(save?5:20)&&c.boost>(save?0:10);
-  if(save){i.f=d<2.8?0:Math.abs(a)>2.3?-1:1;}
+  if(save){i.f=d<2.1&&!cut?0:Math.abs(a)>2.3?-1:1;if(Math.abs(a)<.75&&d>4&&c.boost>0)i.boost=true;}
   i.jump=false;
-  if(save&&dBall<9&&ball.pos.y>3.5&&ball.pos.y<9&&c.onGround)i.jump=true;else if(dBall<10&&ball.pos.y>5&&c.onGround&&Math.random()<0.1*difficulty)i.jump=true;
+  if(save&&c.onGround&&((cut&&cut.t<.55&&cut.y>3.4&&d<14)||(dBall<10&&ball.pos.y>3.5&&ball.pos.y<9)))i.jump=true;else if(dBall<10&&ball.pos.y>5&&c.onGround&&Math.random()<0.1*difficulty)i.jump=true;
   if(dBall<8&&!c.onGround&&c.jumps>0&&ball.pos.y>c.pos.y+1&&Math.random()<0.05*difficulty)i.jump=true;
-  if(state==='play'&&c.vel.length()<2&&role!=='defend')c.stuck+=dt;else c.stuck=0;
-  if(c.stuck>1.2){i.f=-1;i.s=-i.s;if(c.stuck>2.2)c.stuck=0;}
+  if(state==='play'&&c.vel.length()<2&&role!=='defend'&&(!save||d>5))c.stuck+=dt;else c.stuck=0;
+  if(c.stuck>1.2&&!save){i.f=-1;i.s=-i.s;if(c.stuck>2.2)c.stuck=0;}
   /* os bots já não ganham turbo do nada: só nas pastilhas, como tu */
 }
 
