@@ -5235,7 +5235,8 @@ function openHomeSafe(message = '') {
       status.textContent = 'Valor inválido.'; return false;
     }
     H.safe = nextSafe;
-    addMoney(deposit ? -amount : amount);
+    player.money = nextWallet;
+    hud.money(deposit ? -amount : amount, true);
     openHomeSafe((deposit ? 'Guardaste ' : 'Levantaste ') + fmtMoney(amount) + '.');
     return false;
   }
@@ -5735,7 +5736,7 @@ const hud = (() => {
   const starsEls = [...el.stars.children];
   let hitT = 0;
   return {
-    money(delta) { if (delta) { el.money.classList.remove('flash'); void el.money.offsetWidth; el.money.classList.add('flash'); } },
+    money(delta, immediate = false) { if (immediate) { moneyShown = player.money; lastMoney = Math.round(moneyShown); el.money.textContent = fmtMoney(lastMoney); } if (delta) { el.money.classList.remove('flash'); void el.money.offsetWidth; el.money.classList.add('flash'); } },
     toast(t, d = 3) { el.toast.textContent = t; el.toast.classList.add('on'); toastT = d; },
     banner(t, s = '', d = 3, color = '#ffc847') { el.bt.textContent = t; el.bt.style.color = color; el.bs.textContent = s; el.banner.classList.add('on'); bannerT = d; },
     say(who, text, d = 5) { el.sub.innerHTML = who ? `<b>${who}:</b> ${text}` : text; sayT = d; },
