@@ -138,7 +138,7 @@ kbd{font:700 11px/1 var(--body);background:#ffffff1f;border:1px solid #ffffff40;
 .tile:focus-visible .tile-b{right:60px}@media(hover:hover){.tile:hover .tile-b{right:60px}}
 .sh-btn{position:absolute;top:calc(50% + 8px);z-index:3;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:#fff;color:#17104a;display:grid;place-items:center;box-shadow:0 8px 26px #0009;opacity:0;transition:.2s}
 @media(hover:hover){.shelf:hover .sh-btn{opacity:1}}.sh-btn.l{left:-14px}.sh-btn.r{right:-14px}
-#gameGrid .c30-live{top:auto;bottom:auto;left:10px;top:42px}
+
 .empty-state{padding:60px 20px;text-align:center;border:2px dashed var(--line);border-radius:20px;color:var(--mute);font-weight:600;margin-top:26px}
 .foot{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-top:50px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 .foot strong{color:#fff}
@@ -676,10 +676,10 @@ const css=`
 .c30-count{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .c30-count i{width:7px;height:7px;border-radius:50%;background:#5f6d6b;display:inline-block}
 .c30-count.on i{background:#7be36b;box-shadow:0 0 0 3px #7be36b2a}
-.c30-live{position:absolute;left:14px;bottom:auto;top:44px;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#0b1013d9;border:1px solid #7be36b55;color:#c9f5c0;font:600 11px/1.3 system-ui,sans-serif;pointer-events:none}
+#gameGrid .c30-live{position:static;display:inline-flex;align-items:center;gap:4px;margin:0 0 0 7px;padding:0;border:0;background:none;color:#c9f5c0;font:600 10px/1.3 system-ui,sans-serif;vertical-align:baseline;white-space:nowrap;pointer-events:none}#gameGrid .c30-live span{display:inline;margin:0;font:inherit;color:inherit;white-space:nowrap;overflow:visible}
 .c30-live i{width:7px;height:7px;border-radius:50%;background:#7be36b}
 .c30-live[hidden]{display:none!important}
-.c30-ingame{margin-left:10px;color:#9fb0aa;font:600 12px system-ui,sans-serif;white-space:nowrap}
+.c30-ingame{position:absolute;z-index:12;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);transform:translateX(-50%);margin:0;padding:2px 7px;border-radius:8px;background:#0b1013b8;color:#d9f3d4;font:600 10px/1.3 system-ui,sans-serif;white-space:nowrap;pointer-events:none}.c30-ingame[hidden]{display:none!important}
 `;
 
 // ---------- UI ----------
@@ -717,7 +717,7 @@ function ui(){
  const count=id=>{const s=document.createElement('button');s.type='button';s.id=id;s.className='keep-chip c30-count';s.title='Pessoas online agora na Central 30';s.innerHTML='<i></i><span>… online</span>';s.addEventListener('click',()=>setChatOpen(true,'o'));return s;};
  const tr=document.querySelector('.top-right');if(tr){tr.insertBefore(mk('c30chatChip','💬 Chat'),tr.firstChild);tr.insertBefore(mk('c30open','🌐 Online'),tr.firstChild);tr.insertBefore(count('c30countTop'),tr.firstChild);}
  const ba=document.querySelector('.bar-actions');if(ba){ba.insertBefore(mk('c30chatChipBar','💬 Chat'),ba.firstChild);ba.insertBefore(mk('c30openBar','🌐 Online'),ba.firstChild);}
- const pt=$('playingTitle');if(pt){const s=document.createElement('span');s.id='c30ingame';s.className='c30-ingame';s.style.cursor='pointer';s.title='Ver quem está a jogar';s.addEventListener('click',()=>setChatOpen(true,'o'));pt.after(s);}
+ const pv=$('playView');if(pv){const s=document.createElement('span');s.id='c30ingame';s.className='c30-ingame';s.hidden=true;pv.appendChild(s);}
  for(const id of ['c30open','c30openBar'])$(id)?.addEventListener('click',openPanel);
  for(const id of ['c30chatChip','c30chatChipBar'])$(id)?.addEventListener('click',()=>setChatOpen(!chatOpen));
  $('c30host').addEventListener('click',host);
@@ -932,11 +932,11 @@ function refreshCounts(){
  for(const id of ['c30countTop']){const el=$(id);if(!el)continue;el.classList.toggle('on',up);{const sp=el.querySelector('span'),tx=up?total+' online':'a ligar…';if(sp.textContent!==tx)sp.textContent=tx;}}
  document.querySelectorAll('#gameGrid [data-id]').forEach(card=>{
   const n=byGame.get(card.dataset.id)||0;let b=card.querySelector('.c30-live');
-  if(!b){b=document.createElement('span');b.className='c30-live';b.innerHTML='<i></i><span></span>';card.appendChild(b);}
+  if(!b){b=document.createElement('span');b.className='c30-live';b.innerHTML='<i></i><span></span>';const slot=card.querySelector('.cc-meta>span,.tile-b>span,.card-action .feature');(slot||card).appendChild(b);}
   if(b.hidden!==!n)b.hidden=!n;const tx=n+' a jogar',sp=b.querySelector('span');if(sp.textContent!==tx)sp.textContent=tx;
  });
  if(tab==='o'&&chatOpen)renderOnline();
- const ig=$('c30ingame');if(ig){const g=curGame();const n=g?byGame.get(g)||0:0;ig.textContent=up&&g?'🟢 '+n+(n===1?' pessoa a jogar':' pessoas a jogar'):'';}
+ const ig=$('c30ingame');if(ig){const g=curGame();const playing=!!g&&document.documentElement.classList.contains('c30playing');const others=up&&g?Math.max(0,(byGame.get(g)||0)-1):0;ig.hidden=!playing;ig.title=up?'Jogadores neste jogo':'Sem ligação à contagem online';const label=playing?(others===0?'Só tu a jogar':'Tu + '+others+(others===1?' pessoa':' pessoas')):'';if(ig.textContent!==label)ig.textContent=label;}
 }
 
 // ---------- salas: jogar juntos sem vídeo ----------
@@ -1232,6 +1232,7 @@ const moveChat=()=>{const c=$('c30chat');if(!c)return;const fs=document.fullscre
 document.addEventListener('fullscreenchange',moveChat);document.addEventListener('webkitfullscreenchange',moveChat);
 // a lista de jogos é redesenhada pela Central: volta a pôr os contadores
 try{new MutationObserver(()=>refreshCounts()).observe($('gameGrid'),{childList:true});}catch{}
+try{new MutationObserver(()=>refreshCounts()).observe(document.documentElement,{attributes:true,attributeFilter:['class']});}catch{}
 if(location.protocol!=='file:')globalStart();else refreshCounts();
 window.C30online={host,join,leave,publicPlay,state:()=>({role,code,isPublic,roomGame,roster:roster.map(p=>p.name),states:[...roomStates.keys()],mqtt:mq.up(),online:pres.size+1,myName})};
 })();
