@@ -17,3 +17,14 @@ button:focus-visible { outline: 3px solid #ffe17b; outline-offset: 1px; }
   #scene { height: 43dvh; }
   main { padding-top: 4px; }
 }
+
+/* Interface compacta, sem sobrepor os comandos ao cenário. */
+main{width:min(100% - 16px,1200px);padding:8px 0 max(12px,env(safe-area-inset-bottom))}
+header{gap:5px 12px}#hud{font-size:clamp(11px,2.5vw,15px);font-variant-numeric:tabular-nums;color:#bde8ff}
+#scene{height:clamp(220px,61dvh,720px);border:1px solid #7998bf55;box-shadow:0 12px 30px #0005}
+.controls{flex-wrap:nowrap;gap:5px}button{min-width:0;font-size:clamp(11px,2.5vw,16px);padding:6px 5px}
+button:disabled,select:disabled{opacity:.5;cursor:default}
+#difficulty{min-height:44px;max-width:33%;border:1px solid #55759a;border-radius:9px;background:#213b57;color:#fff;font:700 13px system-ui;padding:4px 8px}
+#status{font-size:clamp(11px,2.4vw,14px)}
+@media(max-height:600px) and (orientation:landscape){main{padding-top:2px}#scene{height:48dvh;min-height:100px}button,#difficulty{min-height:34px}.controls{margin-top:4px}#status{margin:3px 0}}
+@media(max-width:390px){.controls{gap:3px}button{font-size:10px;padding:4px 2px}}
