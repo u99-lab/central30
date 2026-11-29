@@ -206,7 +206,7 @@ body.touch #doorNav { top: calc(58px + env(safe-area-inset-top, 0px)); font-size
     <div class="tcluster">
       <button class="tbtn big foot" data-act="fire" type="button" aria-label="Disparar">FOGO</button>
       <button class="tbtn foot" data-key="Space" type="button">SALTAR</button>
-      <button class="tbtn car" data-key="Space" type="button">TRAVÃO</button>
+      <button class="tbtn car" data-key="Space" type="button">TRAVÃO</button><button id="pnNitro" class="tbtn car" data-key="ShiftLeft" style="display:none" type="button">NITRO</button>
       <button class="tbtn" data-key="KeyF" type="button"><span class="foot">ENTRAR</span><span class="car">SAIR</span></button>
       <button class="tbtn foot" data-act="weapon" type="button">ARMA</button>
       <button class="tbtn car" data-key="KeyH" type="button">BUZINA</button>
@@ -6140,7 +6140,7 @@ class Vehicle {
     this.color = color ?? (type === 'police' ? 0xf2f2f2 : type === 'taxi' ? 0xf2c21c : pick(PAINTS));
     this.mesh = buildCarMesh(type, this.color); scene.add(this.mesh);
     this.pos = new V3(x, groundAt(x, z), z); this.heading = heading; this.vx = 0; this.vz = 0; this.vy = 0; this.yawRate = 0;
-    this.steer = 0; this.throttle = 0; this.brake = 0; this.handbrake = false;
+    this.steer = 0; this.throttle = 0; this.brake = 0; this.handbrake = false;this.nitro=1;this.boost=false;
     this.health = this.T.hp; this.dead = false; this.fireT = 0; this.burning = false; this.deadT = 0;
     this.driver = null; // 'ai' | 'player' | 'cop' | null
     this.ai = null; this.wheelRot = 0; this.pitch = 0; this.roll = 0; this.airborne = false;
@@ -6200,6 +6200,7 @@ class Vehicle {
         if (vF > 0.5) vF += 26 * this.throttle * dt;
         else vF += T.acc * 0.55 * this.throttle * (1 - Math.max(0, -vF) / 14) * dt;
       }
+      if(this.driver==='player'&&(this.type==='sports'||this.type==='muscle')&&this.boost&&this.throttle>0){vF+=16*Math.max(0,1-vF/(T.maxV*1.22))*dt;}
       if (this.brake) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 30 * this.brake * dt);
       vF -= vF * (0.12 + (this.throttle === 0 ? 0.35 : 0)) * dt + Math.sign(vF) * Math.min(Math.abs(vF), (this.throttle === 0 ? 1.2 : 0) * dt);
       // lateral grip
@@ -6565,7 +6566,7 @@ function updatePoliceAI(car, dt) {
 
 // ============================================================ GAME STATE
 const GAME = {
-  state: 'menu', time: 0, clock: 10.5, night: false, wanted: 0, wantedLoseT: 0, bustT: 0, kills: 0, money: 500,
+  state: 'menu', time: 0, clock: 10.5, night: false, wanted: 0, wantedLoseT: 0, bustT: 0, kills: 0, money: 500, economy: { debt: 0, missed: 0, locked: false, lastHour: 10.5 },
   msgT: 0, mission: null, missionIdx: 0, stats: { kills: 0, cars: 0, missions: 0 }, searchFlash: 0,
 };
 const WEAPONS = {
@@ -6893,6 +6894,7 @@ function updateDriving(dt) {
     if (Math.abs(TOUCH.mx) > 0.5 && -TOUCH.my < 0.2 && -TOUCH.my > -0.35) thr = 0.6;
   }
   v.throttle = thr; v.brake = 0;
+  const sports=v.type==='sports'||v.type==='muscle';v.boost=sports&&thr>0&&!v.airborne&&v.nitro>.02&&!!(keys.ShiftLeft||keys.ShiftRight);v.nitro=clamp(v.nitro+(v.boost?-.28:.07)*dt,0,1);
   v.steer = damp(v.steer, st, st === 0 ? 8 : 5, dt);
   v.handbrake = !!keys.Space;
   if (consume('KeyH')) SFX.horn(null);
@@ -7078,7 +7080,7 @@ function updatePickups(dt) {
     if (Math.abs(pp.x - pk.x) < r && Math.abs(pp.z - pk.z) < r && Math.abs(pp.y - pk.y) < 2.5) {
       if (player.inCar && pk.type !== 'cash' && pk.type !== 'health' && pk.type !== 'armor') continue;
       if (pk.type === 'health') { if (player.ped.health >= 100) continue; player.ped.health = Math.min(100, player.ped.health + pk.amount); showHint('+ Saúde', 1.5); }
-      else if (pk.type === 'armor') { if (player.armor >= 100) continue; player.armor = Math.min(100, player.armor + pk.amount); showHint('+ Colete', 1.5); }
+      else if (pk.type === 'armor') { if (player.armor >= 100) continue; pnArmor(pk.amount); showHint('Proteção: '+Math.round(player.armor)+'%', 1.5); }
       else if (pk.type === 'cash') { addMoney(pk.amount); }
       else {
         const first = player.ammo[pk.type] + player.mag[pk.type] === 0;
@@ -7091,8 +7093,16 @@ function updatePickups(dt) {
     }
   }
 }
+function pnArmor(amount=Infinity){const before=player.armor;player.armor=Math.min(100,Math.max(0,before)+amount);$('arbar').style.width=player.armor+'%';$('arwrap').title='Proteção '+Math.round(player.armor)+'%';return Math.round(player.armor-before);}
 function finishReloadFor(w) { const W = WEAPONS[w]; const take = Math.min(W.mag - player.mag[w], player.ammo[w]); player.mag[w] += take; player.ammo[w] -= take; }
-function addMoney(n) { GAME.money = Math.max(0, GAME.money + n); moneyPulse(n); }
+function addMoney(n) {
+  const e=GAME.economy;
+  if(n>0&&e.debt>0){const paid=Math.min(e.debt,Math.floor(n*.25));e.debt-=paid;n-=paid;if(e.debt===0){e.missed=0;e.locked=false;showHint('Dívidas liquidadas. Casa disponível.',4);}}
+  const before=GAME.money;GAME.money=Math.max(0,GAME.money+n);moneyPulse(GAME.money-before);
+}
+function pnPayBill(amount){const paid=Math.min(GAME.money,amount);addMoney(-paid);GAME.economy.debt+=amount-paid;return paid;}
+function pnSettleDebt(){const e=GAME.economy,paid=Math.min(GAME.money,e.debt);if(paid>0){addMoney(-paid);e.debt-=paid;}if(!e.debt){e.locked=false;e.missed=0;showHint('Contas pagas. Casa disponível.',4);}else showHint('Dívida restante: '+fmtMoney(e.debt),4);return !e.debt;}
+function pnUpdateEconomy(){const e=GAME.economy,h=GAME.clock,last=e.lastHour;e.lastHour=h;const crossed=last<=h?last<8&&h>=8:last<8||h>=8;if(!crossed)return;pnPayBill(100);if(e.debt>0){e.missed++;if(e.missed>=3)e.locked=true;showHint(e.locked?'Casa bloqueada temporariamente. Dívida: '+fmtMoney(e.debt):'Renda em atraso. Dívida: '+fmtMoney(e.debt)+' · '+e.missed+'/3',5);}else{e.missed=0;e.locked=false;showHint('Renda diária: '+fmtMoney(100),3);}}
 
 // ============================================================ WANTED SYSTEM
 let lastSeen = new V3();
@@ -7612,7 +7622,7 @@ function buildArmaria(it) {
     ['Metralhadora · 120 balas', 700, () => giveWeapon('smg', 120)],
     ['Caçadeira · 24 cartuchos', 900, () => giveWeapon('shotgun', 24)],
     ['Lança-rockets · 4 rockets', 3000, () => giveWeapon('rpg', 4)],
-    ['Colete à prova de bala', 250, () => { player.armor = 100; showHint('Colete equipado.', 1.5); }],
+    ['Colete à prova de bala', 250, () => { pnArmor(); showHint('Proteção: 100%', 1.5); }],
   ];
   items.forEach(([n, price, fn], i) => marker(it, x0 + 2.6 + i * 2.2, z1 - 4.5, 'Comprar <b>' + n + '</b> · ' + fmtMoney(price), () => buy(price, fn), i === 4 ? 0x3aa0ff : 0xff6040));
 }
@@ -7689,7 +7699,7 @@ function buildGinasio(it) {
   for (let k = 0; k < 6; k++) ig('dark').box(x1 - 3 + (k % 3) * 0.7, 0, z0 + 2 + Math.floor(k / 3) * 1.2, x1 - 2.6 + (k % 3) * 0.7, 0.35, z0 + 2.4 + Math.floor(k / 3) * 1.2, 1);
   ig('rug').flat(ox - 2, z0 + 2.5, ox + 2, z0 + 5.5, 0.01, 2);
   staticPed(ox - 2.5, z1 - 2, 0, { shirt: 0xd35400, pants: 0x111111, skin: pick(SKINS), hair: pick(HAIRS) });
-  marker(it, ox, z1 - 4, '<b>Treinar</b> (resistência +) · ' + fmtMoney(25), () => buy(25, () => { player.armor = Math.min(100, (player.armor || 0) + 15); player.ped.health = 100; showHint('Treino feito! Saúde cheia e mais resistência.', 2); }), 0x40ff80);
+  marker(it, ox, z1 - 4, '<b>Treinar</b> (resistência +) · ' + fmtMoney(25), () => buy(25, () => { pnArmor(15); player.ped.health = 100; showHint('Treino feito! Saúde cheia e mais resistência.', 2); }), 0x40ff80);
 }
 function buildRestaurante(it) {
   const r = room(it.ox, it.oz, 16, 12, 'wall'); Object.assign(it, r); const { x0, x1, z0, z1 } = r, ox = it.ox, oc = oz(it);
@@ -7777,6 +7787,7 @@ fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer
 document.body.appendChild(fadeEl);
 function fadeTo(fn) { fadeEl.style.opacity = 1; setTimeout(() => { fn(); camState.init = false; setTimeout(() => fadeEl.style.opacity = 0, 60); }, 300); }
 function enterInterior(it) {
+  if(it.type==='casa'&&GAME.economy.locked){pnSettleDebt();if(GAME.economy.locked)return;}
   /* com 1 ou 2 estrelas podes esconder-te num prédio (lá dentro a polícia não te vê e as estrelas vão-se apagando); com 3 ou mais tens de fugir primeiro */
   if (GAME.wanted >= 3) { showHint('Com ' + GAME.wanted + ' estrelas não te deixam entrar: despista a polícia primeiro.', 2.5); return; }
   if (GAME.wanted > 0) showHint('Escondeste-te! Fica cá dentro até as estrelas se apagarem.', 3);
@@ -7822,7 +7833,7 @@ function interactionHint() {
     if (dist2(p, INSIDE.exit) < 1.9) return '<kbd>F</kbd> Sair';
     return null;
   }
-  for (const it of interiors) if (dist2(p, it.out) < 1.6) return '<kbd>F</kbd> Entrar: <b>' + it.name + '</b>';
+  for (const it of interiors) if (dist2(p, it.out) < 1.6) return it.type==='casa'&&GAME.economy.locked?'<kbd>F</kbd> Pagar dívida da casa · '+fmtMoney(GAME.economy.debt):'<kbd>F</kbd> Entrar: <b>' + it.name + '</b>';
   return null;
 }
 function updateInteriors(dt) {
@@ -7985,15 +7996,15 @@ function drawBigMap() {
 }
 
 function updateHUD(dt) {
-  document.body.classList.toggle('incar', !!player.inCar);
-  HUD.money.textContent = fmtMoney(GAME.money);
+  document.body.classList.toggle('incar', !!player.inCar);const nb=$('pnNitro'),nc=player.inCar,ns=nc&&(nc.type==='sports'||nc.type==='muscle');if(nb){nb.style.display=ns?'':'none';if(ns)nb.textContent='NITRO '+Math.round(nc.nitro*100)+'%';}
+  HUD.money.textContent = fmtMoney(GAME.money);HUD.money.title=GAME.economy.debt?'Dívida: '+fmtMoney(GAME.economy.debt):'';
   const h = Math.floor(GAME.clock), m = Math.floor((GAME.clock % 1) * 60);
   HUD.clock.textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
   const flash = GAME.searchFlash && Math.floor(GAME.time * 3) % 2;
   HUD.stars.forEach((s, i) => { s.className = i < GAME.wanted ? (flash ? 'on dim' : 'on') : ''; });
   HUD.hp.style.width = clamp(player.ped.health, 0, 100) + '%';
   HUD.hp.parentNode.classList.toggle('low', player.ped.health < 30);
-  HUD.ar.style.width = clamp(player.armor, 0, 100) + '%';
+  HUD.ar.style.width = clamp(player.armor, 0, 100) + '%';HUD.ar.parentElement.title='Proteção '+Math.round(player.armor)+'%';
   if (hintT > 0) { hintT -= dt; if (hintT <= 0) HUD.hint.hidden = true; }
   // context hints
   const ih = hintT <= 0 && interactionHint();
@@ -8126,7 +8137,7 @@ function respawn() {
   GAME.wanted = 0; GAME.bustT = 0; GAME.kills = 0; heli.active = false; if (heli.mesh) heli.mesh.visible = false;
   for (const p of peds.slice()) if (p.kind === 'cop') p.remove();
   if (busted) { const fine = Math.min(GAME.money, 500); addMoney(-fine); for (const w of WORDER) if (w !== 'fists') { player.ammo[w] = 0; player.mag[w] = 0; } player.weapon = 'fists'; showHint('Perdeste as armas e pagaste ' + fmtMoney(fine) + ' de fiança.', 4); }
-  else { const fee = Math.min(GAME.money, 300); addMoney(-fee); showHint('Despesas hospitalares: ' + fmtMoney(fee), 4); }
+  else { const fee=pnPayBill(300);showHint('Hospital: '+fmtMoney(fee)+' pagos · Dívida: '+fmtMoney(GAME.economy.debt),5); }
   player.armor = 0; document.body.classList.remove('dead'); HUD.big.hidden = true; updateWeaponHud();
 }
 
@@ -8134,6 +8145,7 @@ function respawn() {
 function update(dt) {
   GAME.time += dt;
   GAME.clock = (GAME.clock + dt / 50) % 24;
+  if(GAME.state==='play')pnUpdateEconomy();
   updatePlayer(dt);
   if (player.dead && player.deadT > 5.5) { try { respawn(); } catch (e) { console.error(e); try { if (INSIDE) { INSIDE = null; intLights.forEach(l => l.intensity = 0); } spawnPlayer(hospitalSpot.x, hospitalSpot.z); } catch (_) { } player.dead = false; player.busted = false; GAME.wanted = 0; document.body.classList.remove('dead'); HUD.big.hidden = true; } }/* se algo falhar ao renascer, nasce na mesma (antes ficava morto e a câmara afastava-se até só se verem montanhas) */
   updateTrafficLights(GAME.time);
@@ -8375,7 +8387,7 @@ $('play').addEventListener('click', () => {
   spawnPlayer(b.cx, b.z1 - 1.5);
   warmGfx();
   player.camYaw = Math.PI; player.ped.heading = Math.PI;
-  GAME.state = 'play'; GAME.clock = 10.5; envTimer = 0; lastEnvClock = -99; // luz do céu atualizada logo (antes ficava tudo branco nos primeiros segundos)
+  GAME.state = 'play'; GAME.clock = 10.5; GAME.economy.lastHour=10.5; envTimer = 0; lastEnvClock = -99; // luz do céu atualizada logo (antes ficava tudo branco nos primeiros segundos)
   finishReloadFor('pistol'); updateWeaponHud();
   if (!IS_TOUCH) requestLock();
   showHint(IS_TOUCH ? 'Bem-vindo a <b>Porto Neon</b>. Joystick '+(SWAPC?'à direita':'à esquerda')+' para andar e conduzir (setas no carro: escolhe no menu ou na pausa), arrasta '+(SWAPC?'à esquerda':'à direita')+' para olhar. Os marcadores <b style="color:#ffd23a">amarelos</b> são missões.' : 'Bem-vindo a <b>Porto Neon</b>. Os marcadores <b style="color:#ffd23a">amarelos</b> no mapa são missões. <kbd>M</kbd> abre o mapa.', 7);
