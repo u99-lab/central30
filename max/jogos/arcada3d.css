@@ -28,3 +28,17 @@ button:disabled,select:disabled{opacity:.5;cursor:default}
 #status{font-size:clamp(11px,2.4vw,14px)}
 @media(max-height:600px) and (orientation:landscape){main{padding-top:2px}#scene{height:48dvh;min-height:100px}button,#difficulty{min-height:34px}.controls{margin-top:4px}#status{margin:3px 0}}
 @media(max-width:390px){.controls{gap:3px}button{font-size:10px;padding:4px 2px}}
+
+.arcade-intro{position:absolute;inset:0;z-index:3;overflow:hidden;background:#101b30;display:flex;align-items:flex-end;justify-content:center}
+.arcade-intro[hidden],.arcade-extra[hidden]{display:none!important}
+.arcade-intro>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.78}
+.arcade-intro:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#07101bea,transparent 85%);pointer-events:none}
+.arcade-intro-panel{position:relative;z-index:1;text-align:center;padding:clamp(12px,4vw,36px);width:min(100%,560px)}
+.arcade-intro-panel h2{margin:0;font-size:clamp(22px,6vw,48px);text-shadow:0 2px 8px #000}
+.arcade-intro-panel p{font-size:clamp(12px,2.4vw,18px);margin:7px 0 14px;color:#fff}
+.arcade-intro-panel button{background:#176657;border:1px solid #7cf5c2;width:min(100%,300px);min-height:44px}
+.arcade-version{font-size:10px;letter-spacing:.08em;color:#9fe8c4}
+.arcade-extra{position:absolute;top:10px;left:12px;width:min(220px,42%);display:flex;flex-direction:column;gap:4px;padding:8px 10px;background:#0a1222c9;border:1px solid #a2b9e355;border-radius:8px;pointer-events:none}
+.arcade-extra b{font-size:11px;color:#fff}
+.arcade-meter{height:6px;border-radius:20px;overflow:hidden;background:#344563}
+.arcade-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4dcaff,#77edaa);border-radius:20px}
