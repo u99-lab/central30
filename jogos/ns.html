@@ -294,7 +294,7 @@ function walls(p,v,r,e){
     if(az>L+GD-r){p.z=sz*(L+GD-r);bounce('z',sz);}
   }else{
     if(Math.abs(p.x)>W-r){const s=Math.sign(p.x);p.x=s*(W-r);bounce('x',s);}
-    const mouth=Math.abs(p.x)<GW/2-r*.6&&p.y<GH-r*.6;
+    const clearance=r===BR?r:r*.6;const mouth=Math.abs(p.x)<=GW/2-clearance&&p.y<=GH-clearance;
     if(az>L-r&&!mouth){p.z=sz*(L-r);bounce('z',sz);}
     const sx=Math.sign(p.x)||1,s=(Math.abs(p.x)+Math.abs(p.z)-(W+L-CUT))/Math.SQRT2+r;
     if(s>0){const nx=sx/Math.SQRT2,nz=sz/Math.SQRT2;p.x-=nx*s;p.z-=nz*s;const vn=v.x*nx+v.z*nz;if(vn>0){imp=Math.max(imp,vn);v.x-=nx*vn*(1+e);v.z-=nz*vn*(1+e);}}
@@ -713,6 +713,8 @@ function carBall(car){
     const soft=clamp((-rel-4)/26,0,1); // toque leve (pouca velocidade) = bola devagar
     ball.vel.addScaledVector(n,-rel*.4);
     ball.vel.addScaledVector(hitDir,-rel*(.30+.42*soft)*power);
+    // Toques leves ficam rasteiros; remates fortes e saltos permitem bolas aéreas.
+    ball.vel.y+=Math.min(12,Math.max(0,-rel-6)*.28)+Math.min(8,Math.max(0,car.vel.y)*.45);
     car.vel.addScaledVector(n,rel*.2);
     const v=-rel;hitSfx(v*power);
     if(v>8)emit(ball.pos,new V(),v*.25,car.mega>0?0xffd23f:TEAMCOL[car.team],.4,Math.min(30,v|0));
