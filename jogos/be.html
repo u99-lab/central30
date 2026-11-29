@@ -3895,16 +3895,17 @@ function spawnHeli() {
 // Missões, marcadores, lojas, coletáveis, saltos, salvamento
 // ============================================================
 const SAVE_KEY = 'baia-escarlate-save-v1';
-const progress = { done: [], tapes: [], jumps: [], props: [] };
+const progress = { done: [], tapes: [], jumps: [], props: [], economy: { debt: 0, missed: 0, suspended: null } };
 function saveGame() {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ money: player.money, done: progress.done, tapes: progress.tapes, jumps: progress.jumps, props: progress.props, owned: player.owned, ammo: player.ammo, stats: player.stats, hour: world.hour, home: progress.home }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ money: player.money, done: progress.done, tapes: progress.tapes, jumps: progress.jumps, props: progress.props, owned: player.owned, ammo: player.ammo, stats: player.stats, hour: world.hour, home: progress.home, economy: progress.economy }));
   } catch (e) {}
 }
 function loadGame() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!s) return false;
     if (Number.isFinite(s.money) && s.money >= 0) player.money = s.money;
+    if(s.economy){const e=s.economy;progress.economy={debt:Number.isFinite(e.debt)?Math.max(0,Math.floor(e.debt)):0,missed:Number.isFinite(e.missed)?Math.max(0,Math.floor(e.missed)):0,suspended:typeof e.suspended==='string'?e.suspended:null};}
     if (Number.isFinite(s.hour)) world.hour = ((s.hour % 24) + 24) % 24;
     progress.done = Array.isArray(s.done) ? [...new Set(s.done)] : []; progress.tapes = Array.isArray(s.tapes) ? [...new Set(s.tapes)] : []; progress.jumps = Array.isArray(s.jumps) ? [...new Set(s.jumps)] : []; progress.props = Array.isArray(s.props) ? [...new Set(s.props)] : [];
     Object.assign(player.owned, s.owned || {}); Object.assign(player.ammo, s.ammo || {}); Object.assign(player.stats, s.stats || {}); if (s.home) progress.home = Object.assign({ safe: 0, maxHp: 100, outfit: 0, trainT: -1e9, showerT: -1e9 }, s.home, { trainT: -1e9, showerT: -1e9 });
@@ -3912,9 +3913,13 @@ function loadGame() {
   } catch (e) { return false; }
 }
 function addMoney(n) {
+  const e=progress.economy;let payment=0;
+  if(n>0&&e.debt>0){payment=Math.min(e.debt,Math.floor(n*.25));e.debt-=payment;n-=payment;if(!e.debt){e.missed=0;e.suspended=null;hud.toast('Dívidas liquidadas. Acesso à propriedade reposto.');}}
   player.money = Math.max(0, player.money + n);
-  hud.money(n);
+  hud.money(n,!!payment);
 }
+function payGameBill(amount){const e=progress.economy,paid=Math.min(player.money,amount);addMoney(-paid);e.debt+=amount-paid;return paid;}
+function settleGameDebt(){const e=progress.economy,pay=Math.min(player.money,e.debt);if(pay<=0){hud.toast(e.debt?'Não tens saldo na carteira.':'Não tens dívidas.');return;}addMoney(-pay);e.debt-=pay;if(e.debt===0){e.missed=0;e.suspended=null;hud.toast('Dívida liquidada. Propriedade desbloqueada.');}else hud.toast('Dívida restante: '+fmtMoney(e.debt));saveGame();}
 
 // ---------- marcadores ----------
 const MARK_POOL = 28;
@@ -4315,6 +4320,7 @@ function menuChoose(i) {
 }
 function propMenu(p) {
   const owned = progress.props.includes(p.id);
+  if(owned&&progress.economy.suspended===p.id){openMenu('PROPRIEDADE TEMPORARIAMENTE BLOQUEADA',[{name:'Pagar dívida',desc:'Saldo em dívida: '+fmtMoney(progress.economy.debt),run(){settleGameDebt();propMenu(p);return false;}},{name:'Voltar',run(){closeShop();}}]);return;}
   if (!owned) {
     openMenu(p.name.toUpperCase(), [
       { name: `Comprar ${p.name}`, desc: `Rende ${fmtMoney(p.income)} por dia · inclui um ${CAR_TYPES[p.car].name} à porta · podes dormir aqui`, price: p.price, run() { progress.props.push(p.id); sfx.mission(); hud.banner('PROPRIEDADE COMPRADA', p.name, 3.5, '#8dff9e'); spawnPropCar(p); closeShop(); const s = p.at(); enterInterior(INT[PROPS.indexOf(p)], s.x, s.z + 2.5); } },
@@ -4441,9 +4447,14 @@ function updateActivities(dt) {
   updateWeather(dt);
   if (game.state !== 'play') { if (act.rob) endRob(false); if (act.taxi) { act.taxi = null; hud.objective(''); } return; }
   // rendimento diário às 08:00
-  if (act.lastHour < 8 && world.hour >= 8 && progress.props.length) {
-    const inc = PROPS.filter((p) => progress.props.includes(p.id)).reduce((a, p) => a + p.income, 0);
-    addMoney(inc); hud.toast(`Rendimento das tuas propriedades: +${fmtMoney(inc)}`); saveGame();
+  if (act.lastHour < 8 && world.hour >= 8) {
+    const e=progress.economy;
+    const inc=PROPS.filter(p=>progress.props.includes(p.id)&&e.suspended!==p.id).reduce((a,p)=>a+p.income,0);
+    if(inc>0)addMoney(inc);
+    const upkeep=progress.props.length*100;
+    if(upkeep>0)payGameBill(upkeep);
+    if(e.debt>0){e.missed++;if(e.missed>=3&&!e.suspended&&progress.props.length){e.suspended=progress.props[0];hud.toast('Propriedade bloqueada por dívida. Paga no computador para recuperar o acesso.',6);}else hud.toast('Dívida pendente: '+fmtMoney(e.debt)+' · dia '+e.missed+'/3',5);}
+    else{e.missed=0;e.suspended=null;if(inc>0)hud.toast('Rendimento após manutenção: '+fmtMoney(inc-upkeep));}saveGame();
   }
   act.lastHour = world.hour;
   if (!inside.I && player.x < 2500) { // entrada e saída de cidades (com margem para não piscar; não conta dentro de casas)
@@ -5298,7 +5309,8 @@ function mansionUse(key) {
     case 'pc': {
       const inc = PROPS.filter((p) => progress.props.includes(p.id)).reduce((a, p) => a + p.income, 0);
       homeMenu('COMPUTADOR', [
-        { name: 'Banco', desc: `Na carteira ${fmtMoney(player.money)} · no cofre ${fmtMoney(H.safe)} · rendas ${fmtMoney(inc)} por dia`, tag: '', run() { return true; } },
+        { name: 'Banco', desc: `Na carteira ${fmtMoney(player.money)} · no cofre ${fmtMoney(H.safe)} · rendas ${fmtMoney(inc)} por dia · dívida ${fmtMoney(progress.economy.debt)}`, tag: '', run() { return true; } },
+        { name: 'Pagar dívida', desc: 'Paga até ao saldo disponível. Dívida: '+fmtMoney(progress.economy.debt), run() { settleGameDebt(); return true; } },
         { name: 'Encomendar um desportivo', desc: 'Entregue à porta de casa, já melhorado na oficina', price: 3000, run() { takeHomeCar('sport', '#ff4a2b'); hud.toast('O teu desportivo está à porta.'); return true; } },
         { name: 'Encomendar uma mota', desc: 'Entregue à porta de casa', price: 1200, run() { takeHomeCar('moto', '#111111'); hud.toast('A tua mota está à porta.'); return true; } },
         { name: 'Ver estatísticas', desc: `Abates ${player.stats.kills} · assaltos ${player.stats.robs || 0} · táxi ${player.stats.fares || 0} · saltos ${progress.jumps.length}`, tag: '', run() { return true; } },
@@ -5968,8 +5980,8 @@ function respawn(kind) {
       player.ammo.pistol = Math.max(24, player.ammo.pistol); player.wIdx = 0; player.armor = 0;
       hud.say('', `Pagaste ${fmtMoney(fine)} de fiança e a polícia ficou com as tuas armas.`, 5);
     } else {
-      const bill = Math.min(player.money, 150 + Math.floor(player.money * 0.05)); addMoney(-bill); player.armor = 0;
-      hud.say('', `Os médicos remendaram-te. Conta do hospital: ${fmtMoney(bill)}.`, 5);
+      const bill = 150 + Math.floor(player.money * 0.05); const paid=payGameBill(bill); player.armor = 0;
+      hud.toast('Hospital: '+fmtMoney(paid)+' pagos · Dívida: '+fmtMoney(progress.economy.debt),5);
     }
     cam.yaw = 0; cam.pitch = 0.2;
     game.state = 'play'; game.timeScale = 1; $('game').classList.remove('dead');
