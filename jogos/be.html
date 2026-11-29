@@ -5206,7 +5206,7 @@ function enterMansion(I) {
   intLight.intensity = 10;
   hud.say('', 'Bem-vindo a casa! Anda pelas divisões: <b>F</b> (ou ENTRAR) usa a televisão, o frigorífico, a cama, o cofre, a garagem e muito mais.', 6);
 }
-function leaveMansion() { setHomeTV('off'); for (const l of homeLights) l.intensity = 0; window.__homeRadio = false; inside.near = null; }
+function leaveMansion() { setHomeTV('off'); for (const l of homeLights) l.intensity = 0; sfx.stopHomeRadio(); inside.near = null; }
 
 const OUTFITS = [
   ['Casual vermelho', '#cf3a26', '#1f2a3a'], ['Fato preto', '#1b1b1f', '#1b1b1f'], ['Desportivo azul', '#1f6feb', '#2c2c2c'],
@@ -5302,7 +5302,7 @@ function mansionUse(key) {
         { name: 'Desligar', desc: '', tag: '', run() { setHomeTV('off'); return true; } },
       ]); break;
     case 'radio':
-      window.__homeRadio = true; sfx.radioNext(); break;
+      if (window.__homeRadio) { sfx.stopHomeRadio(); hud.toast('Aparelhagem desligada'); } else { window.__homeRadio = true; sfx.radioNext(); } break;
     case 'fridge':
       restoreHealth(); hud.toast('Comeste qualquer coisa do frigorífico: saúde cheia.'); done(); break;
     case 'stove':
@@ -5330,7 +5330,7 @@ function mansionUse(key) {
         { name: 'Encomendar um desportivo', desc: 'Entregue à porta de casa, já melhorado na oficina', price: 3000, can: () => !homeOwnedCars().includes('sport'), cant: 'Já tens este carro na garagem', run() { orderHomeCar('sport', '#ff4a2b'); hud.toast('O teu desportivo está à porta.'); return true; } },
         { name: 'Encomendar uma mota', desc: 'Entregue à porta de casa', price: 1200, can: () => !homeOwnedCars().includes('moto'), cant: 'Já tens esta mota na garagem', run() { orderHomeCar('moto', '#111111'); hud.toast('A tua mota está à porta.'); return true; } },
         { name: 'Ver estatísticas', desc: `Abates ${player.stats.kills} · assaltos ${player.stats.robs || 0} · táxi ${player.stats.fares || 0} · saltos ${progress.jumps.length}`, tag: '', run() { return true; } },
-        { name: 'Desligar', desc: '', tag: '', run() { closeShop(); } },
+        { name: 'Desligar', desc: '', tag: '', run() { sfx.stopHomeRadio(); closeShop(); } },
       ]); break;
     }
     case 'bench':
@@ -5459,6 +5459,12 @@ const sfx = (() => {
     spray() { if (!ctx) return; const t = now(); nz(t, 1.0, 6000, 4000, 0.5, 0.25, 'highpass'); },
     radioNames: STATIONS,
     get radioIdx() { return radio.idx; },
+    stopHomeRadio() {
+      window.__homeRadio = false;
+      if (player.car && !player.car.dead) return;
+      radio.on = false;
+      if (ctx && radioG) { radioG.gain.cancelScheduledValues(now()); radioG.gain.setTargetAtTime(0, now(), 0.015); }
+    },
     radioNext() {
       radio.idx = (radio.idx + 1) % STATIONS.length; radio.step = 0; radio.bar = 0; if (ctx) radio.nextT = ctx.currentTime + 0.1;
       const st = STATIONS[radio.idx]; hud.radio(st.name, st.sub);
