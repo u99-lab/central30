@@ -52,6 +52,18 @@
     { p: 'aprender/espanhol-vocabulario/', s: 'lin', e: '🇪🇸', t: "Espanhol: vocabulário", k: "Palavras", d: "Parecem iguais mas não são: as palavras de espanhol que mais enganam." },
     { p: 'aprender/antonimos/', s: 'lin', e: '🔁', t: "Antónimos", k: "Palavras contrárias", d: "Alegre e triste, abrir e fechar: encontra a palavra com o significado contrário." },
     { p: 'aprender/plural-das-palavras/', s: 'lin', e: '📝', t: "Plural das palavras", k: "Português", d: "Cão → cães, mão → mãos, papel → papéis: acerta no plural das palavras difíceis." },
+    {"p":"aprender/desafios.html?tema=sintaxe","s":"lin","e":"📝","t":"Funções sintáticas","k":"Quiz · 6 perguntas","d":"Sujeito, predicado e complementos."},
+    {"p":"aprender/desafios.html?tema=figuras","s":"lin","e":"💬","t":"Figuras de estilo","k":"Quiz · 6 perguntas","d":"Metáfora, comparação, anáfora e mais."},
+    {"p":"aprender/desafios.html?tema=verbos","s":"lin","e":"📖","t":"Modos e formas verbais","k":"Quiz · 6 perguntas","d":"Indicativo, conjuntivo, imperativo e formas não finitas."},
+    {"p":"aprender/desafios.html?tema=english","s":"lin","e":"🇬🇧","t":"English: present & past","k":"Quiz · 6 perguntas","d":"Completa frases no presente e passado."},
+    {"p":"aprender/desafios.html?tema=francais","s":"lin","e":"🇫🇷","t":"Francês: verbos essenciais","k":"Quiz · 6 perguntas","d":"Pratica être, avoir e parler."},
+    {"p":"aprender/desafios.html?tema=placas","s":"cie","e":"🌋","t":"Tectónica de placas","k":"Quiz · 6 perguntas","d":"Limites das placas e sismos."},
+    {"p":"aprender/desafios.html?tema=fosseis","s":"cie","e":"🐚","t":"Fósseis e tempo geológico","k":"Quiz · 6 perguntas","d":"Descobre a vida do passado e os estratos."},
+    {"p":"aprender/desafios.html?tema=circuitos","s":"cie","e":"🔋","t":"Circuitos elétricos","k":"Quiz · 6 perguntas","d":"Corrente, tensão, resistência e circuitos."},
+    {"p":"aprender/desafios.html?tema=proporcao","s":"mat","e":"📊","t":"Proporcionalidade direta","k":"Quiz · 6 perguntas","d":"Treina razões e constantes."},
+    {"p":"aprender/desafios.html?tema=estatistica","s":"mat","e":"📈","t":"Estatística e gráficos","k":"Quiz · 6 perguntas","d":"Média, moda, mediana e frequências."},
+    {"p":"aprender/desafios.html?tema=clima","s":"geo","e":"🌦️","t":"Tempo e clima","k":"Quiz · 6 perguntas","d":"Elementos do clima e instrumentos."},
+    {"p":"aprender/desafios.html?tema=egito","s":"his","e":"🏺","t":"Egito antigo","k":"Quiz · 6 perguntas","d":"Civilização do Nilo, escrita e faraós."},
   ];
   const css = `
 .lc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
