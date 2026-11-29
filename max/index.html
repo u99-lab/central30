@@ -1250,19 +1250,22 @@ window.C30online={host,join,leave,publicPlay,state:()=>({role,code,isPublic,room
   if(location.protocol==='file:'||!window.fetch)return;
   let base=null,found=false,timer=null;
   const sig=r=>r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'';
-  const url=()=>location.pathname+(location.pathname.endsWith('/')?'':'')+'?c30check='+Date.now();
+  const url=()=>location.pathname+'?c30check='+Date.now();
   const playing=()=>{try{return typeof active!=='undefined'&&!!active}catch(e){return false}};
   const box=document.getElementById('c30upd'),txt=document.getElementById('c30updT');
-  document.getElementById('c30updB').onclick=()=>location.reload();document.getElementById('c30updX').onclick=()=>{clearInterval(timer);box.hidden=true;window.__c30noUpd=1};
+  const button=document.getElementById('c30updB'),dismiss=document.getElementById('c30updX');let updating=false,checking=false;
+  try{const clean=new URL(location.href);if(clean.searchParams.has('c30refresh')){clean.searchParams.delete('c30refresh');history.replaceState(history.state,'',clean.href)}}catch(e){}
+  button.onclick=()=>{if(updating)return;if(navigator.onLine===false){txt.textContent='Sem internet. Volta a tentar quando tiveres ligação.';return;}updating=true;clearInterval(timer);button.disabled=true;dismiss.disabled=true;button.textContent='A atualizar…';txt.textContent='A obter a versão mais recente.';const next=new URL(location.href);next.searchParams.set('c30refresh',String(Date.now()));location.replace(next.href);};
+  dismiss.onclick=()=>{clearInterval(timer);box.hidden=true;window.__c30noUpd=1};
   function show(){found=true;if(window.__c30noUpd)return;box.hidden=false;clearInterval(timer);txt.textContent='Há uma versão nova da Central 30 MAX. Atualiza quando quiseres.';}
   // IndexNow (Bing, DuckDuckGo, Ecosia, Yandex…): avisa que a página existe/mudou.
   // Só no site verdadeiro e só uma vez por cada versão da página, em cada aparelho.
   function indexNow(v){try{if(location.hostname!=='u99-lab.github.io')return;const k='central30.indexnow';if(localStorage.getItem(k)===v)return;localStorage.setItem(k,v);
     const site='https://u99-lab.github.io/central30/',key='606d5ee8118a52e287f352344a30fa3c';
     fetch('https://api.indexnow.org/indexnow?url='+encodeURIComponent(site)+'&key='+key+'&keyLocation='+encodeURIComponent(site+key+'.txt'),{mode:'no-cors',keepalive:true}).catch(()=>{})}catch(e){}}
-  async function check(){if(found||document.hidden)return;try{const r=await fetch(url(),{method:'HEAD',cache:'no-store'});if(!r.ok)return;const v=sig(r);if(!v)return;
-    if(base===null){base=v;return}if(v!==base)show()}catch(e){}}
-  check();setInterval(check,60000);
+  async function check(){if(found||updating||checking||window.__c30noUpd||document.hidden)return;checking=true;try{const r=await fetch(url(),{method:'HEAD',cache:'no-store'});if(!r.ok)return;const v=sig(r);if(!v)return;
+    if(base===null){base=v;return}if(v!==base)show()}catch(e){}finally{checking=false}}
+  check();timer=setInterval(check,60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
   window.addEventListener('focus',check);
   window.C30checkUpdate=check;
