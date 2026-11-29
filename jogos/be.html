@@ -3264,7 +3264,7 @@ function updatePickups(dt, time) {
 function collectPickup(p) {
   switch (p.type) {
     case 'cash': addMoney(p.amount); sfx.cash(); return true;
-    case 'health': if (player.health >= player.maxHealth) return false; player.health = player.maxHealth; hud.toast('Saúde recuperada'); sfx.pickup(); return true;
+    case 'health': if (player.health >= player.maxHealth) return false; restoreHealth(); hud.toast('Saúde recuperada'); sfx.pickup(); return true;
     case 'armor': if (player.armor >= 100) return false; player.armor = 100; hud.toast('Colete equipado'); sfx.pickup(); return true;
     case 'ammo': { const w = player.owned.rifle ? 'rifle' : player.owned.smg ? 'smg' : 'pistol'; player.ammo[w] += p.amount * (w === 'pistol' ? 1 : 2); hud.toast(`+ munições (${WMAP[w].name.toLowerCase()})`); sfx.pickup(); return true; }
     case 'weapon': player.owned[p.weapon] = true; player.ammo[p.weapon] += p.amount; player.wIdx = WEAPONS.findIndex((w) => w.id === p.weapon); hud.toast(`Apanhaste: ${WMAP[p.weapon].name}`); sfx.pickup(); return true;
@@ -3554,12 +3554,12 @@ function spawnPedNear(minD, maxD) {
 }
 
 // ---------- procurado ----------
-const wanted = { level: 0, heat: 0, seenT: 0, evading: false, arrestT: 0, checkT: 0, spawnT: 0 };
+const wanted = { level: 0, heat: 0, seen: false, seenT: 0, evading: false, arrestT: 0, checkT: 0, spawnT: 0 };
 function setWanted(lv) {
   lv = clamp(lv, 0, 5);
-  if (lv > wanted.level) { wanted.seenT = 0; if (lv >= 1 && wanted.level === 0) hud.toast('A polícia está atrás de ti!'); }
+  if (lv > wanted.level) { wanted.seenT = 0; wanted.checkT = 0; wanted.seen = true; wanted.evading = false; if (lv >= 1 && wanted.level === 0) hud.toast('A polícia está atrás de ti!'); }
   wanted.level = lv; wanted.heat = Math.max(Math.min(wanted.heat, lv + 0.99), lv);
-  if (lv === 0) wanted.heat = 0;
+  if (lv === 0) { wanted.heat = 0; wanted.seen = false; wanted.seenT = 0; wanted.evading = false; wanted.checkT = 0; }
 }
 function addWanted(n, reason, minOnly) {
   if (game.state !== 'play' || game.noCops) return;
@@ -3574,8 +3574,8 @@ function onPlayerHurtPed(p, killed) {
 }
 function policeSeesPlayer() {
   const tgt = player.car || player;
-  for (const p of peds) if (p.kind === 'cop' && !p.dead && d2(p.x, p.z, tgt.x, tgt.z) < 55 * 55 && losClear(p.x, p.y + 1.6, p.z, tgt.x, tgt.y + 1, tgt.z)) return true;
-  for (const c of cars) if (c.police && !c.dead && c.ai && c.ai.type === 'police' && d2(c.x, c.z, tgt.x, tgt.z) < 60 * 60 && losClear(c.x, c.y + 1.4, c.z, tgt.x, tgt.y + 1, tgt.z)) return true;
+  for (const p of peds) if (p.kind === 'cop' && !p.dead && !p.inCar && d2(p.x, p.z, tgt.x, tgt.z) < 60 * 60 && (p.ai?.los === true || losClear(p.x, p.y + 1.5, p.z, tgt.x, tgt.y + 1.2, tgt.z))) return true;
+  for (const c of cars) if (c.police && !c.dead && c.ai?.type === 'police' && d2(c.x, c.z, tgt.x, tgt.z) < 70 * 70 && (c.ai.los === true || losClear(c.x, c.y + 1.3, c.z, tgt.x, tgt.y + 1.2, tgt.z))) return true;
   if (heli && !heli.dead && !heli.leaving && d2(heli.x, heli.z, tgt.x, tgt.z) < 70 * 70) return true;
   return false;
 }
@@ -3589,7 +3589,7 @@ function updateWanted(dt) {
     if (wanted.checkT <= 0) { wanted.checkT = 0.35; wanted.seen = policeSeesPlayer(); }
     if (wanted.seen) wanted.seenT = 0; else wanted.seenT += dt;
     wanted.evading = wanted.seenT > 1.5;
-    if (wanted.seenT > 9 + wanted.level * 3) { wanted.seenT = 0; setWanted(wanted.level - 1); wanted.heat = wanted.level; if (wanted.level === 0) { hud.toast('Despistaste a polícia'); sfx.pickup(); } }
+    if (wanted.seenT > 9 + wanted.level * 3 && !policeSeesPlayer()) { wanted.seenT = 0; setWanted(wanted.level - 1); wanted.heat = wanted.level; if (wanted.level === 0) { hud.toast('Despistaste a polícia'); sfx.pickup(); } }
     if (wanted.arrestT > 1.6) { wanted.arrestT = 0; bustPlayer(); }
     wanted.arrestT = Math.max(0, wanted.arrestT - dt * 0.3);
     // despacho
@@ -3956,7 +3956,7 @@ const SHOP_ITEMS = [
   { name: 'Espingarda automática', desc: '+90 balas · longo alcance', price: 3500, buy() { player.owned.rifle = true; player.ammo.rifle += 90; player.wIdx = 4; } },
   { name: 'Munições de pistola', desc: '+60 balas', price: 150, buy() { player.ammo.pistol += 60; } },
   { name: 'Colete à prova de balas', desc: 'Armadura completa', price: 600, can: () => player.armor < 100, buy() { player.armor = 100; } },
-  { name: 'Kit de primeiros socorros', desc: 'Saúde completa', price: 250, can: () => player.health < player.maxHealth, buy() { player.health = player.maxHealth; } },
+  { name: 'Kit de primeiros socorros', desc: 'Saúde completa', price: 250, can: () => player.health < player.maxHealth, buy() { restoreHealth(); } },
 ];
 const services = { shopCooldown: 0, garageCooldown: 0 };
 function openShop() {
@@ -4322,7 +4322,7 @@ function propMenu(p) {
     ]);
   } else {
     openMenu(p.name.toUpperCase(), [
-      { name: 'Dormir até de manhã', desc: 'Recupera a saúde e guarda o jogo', tag: '08:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { hud.fade(); world.hour = 8; world.lastEnvHour = -10; player.health = player.maxHealth; spawnPropCar(p); closeShop(); hud.toast('Dormiste como uma pedra. Jogo guardado.'); } },
+      { name: 'Dormir até de manhã', desc: 'Recupera a saúde e guarda o jogo', tag: '08:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { hud.fade(); world.hour = 8; world.lastEnvHour = -10; restoreHealth(); spawnPropCar(p); closeShop(); hud.toast('Dormiste como uma pedra. Jogo guardado.'); } },
       { name: 'Trocar de roupa', desc: 'Casaco de outra cor', tag: 'grátis', run() { player.cShirt.set(rpick(['#cf3a26', '#1f6feb', '#16a37f', '#f2b84b', '#222222', '#e8e1d0', '#8e44ad'])); return true; } },
       { name: 'Sair', desc: '', tag: '', run() { closeShop(); } },
     ]);
@@ -4689,7 +4689,7 @@ function updateInterior(dt) {
     showMarker(I.spots.counter.x, I.spots.counter.z, '#ffc847', 0.8, 3);
     if (act.menuCD <= 0 && at(I.spots.counter, 1.4)) {
       act.menuCD = 3;
-      const drink = (name, desc, price, hp) => ({ name, desc, price, can: () => player.health < player.maxHealth, cant: 'Já estás em plena forma', run() { player.health = Math.min(player.maxHealth, player.health + hp); sfx.pickup(); hud.toast(`${name}: +${hp} de saúde`); return true; } });
+      const drink = (name, desc, price, hp) => ({ name, desc, price, can: () => player.health < player.maxHealth, cant: 'Já estás em plena forma', run() { const gained = restoreHealth(hp); sfx.pickup(); hud.toast(`${name}: +${Math.round(gained)} de saúde`); return true; } });
       openMenu('BAR DA ESQUINA', [drink('Imperial', 'Fresquinha', 3, 10), drink('Bifana e sumo', 'Para aconchegar o estômago', 8, 30), drink('Prato do dia', 'Bacalhau com natas', 15, 60), { name: 'Sair', desc: '', tag: '', run() { closeShop(); } }]);
     }
   } else if (I.kind === 'house') {
@@ -5277,19 +5277,19 @@ function mansionUse(key) {
     case 'radio':
       window.__homeRadio = true; sfx.radioNext(); break;
     case 'fridge':
-      player.health = player.maxHealth; hud.toast('Comeste qualquer coisa do frigorífico: saúde cheia.'); done(); break;
+      restoreHealth(); hud.toast('Comeste qualquer coisa do frigorífico: saúde cheia.'); done(); break;
     case 'stove':
-      passHours(0.5); player.health = player.maxHealth; player.armor = Math.max(player.armor || 0, 25); hud.toast('Cozinhaste um bacalhau à Brás: saúde cheia e +25 de colete.'); done(); break;
+      passHours(0.5); restoreHealth(); player.armor = Math.max(player.armor || 0, 25); hud.toast('Cozinhaste um bacalhau à Brás: saúde cheia e +25 de colete.'); done(); break;
     case 'shower':
       if (wanted.level > 0 && wanted.level <= 2 && game.time - H.showerT > 120) { H.showerT = game.time; setWanted(0); hud.toast('Banho tomado e roupa trocada: a polícia perdeu-te o rasto.'); }
       else if (wanted.level > 2) hud.toast('Com tantas estrelas não chega um banho…');
-      else { player.health = Math.min(player.maxHealth, player.health + 10); hud.toast('Banho quentinho. Fresco como uma alface.'); }
+      else { const gained = restoreHealth(10); hud.toast('Banho: +'+Math.round(gained)+' de saúde.'); }
       done(); break;
     case 'bed':
       homeMenu('CAMA', [
-        { name: 'Dormir até de manhã', desc: 'Saúde cheia e jogo guardado', tag: '08:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { hud.fade(); world.hour = 8; world.lastEnvHour = -10; player.health = player.maxHealth; saveGame(); hud.toast('Bom dia! Jogo guardado.'); return true; } },
-        { name: 'Dormir uma sesta', desc: 'Passa 2 horas', tag: '2 h', run() { passHours(2); player.health = player.maxHealth; return true; } },
-        { name: 'Dormir até à noite', desc: 'Acorda às 21:00', tag: '21:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { hud.fade(); world.hour = 21; world.lastEnvHour = -10; player.health = player.maxHealth; saveGame(); return true; } },
+        { name: 'Dormir até de manhã', desc: 'Saúde cheia e jogo guardado', tag: '08:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { hud.fade(); world.hour = 8; world.lastEnvHour = -10; restoreHealth(); saveGame(); hud.toast('Bom dia! Jogo guardado.'); return true; } },
+        { name: 'Dormir uma sesta', desc: 'Passa 2 horas', tag: '2 h', run() { passHours(2); restoreHealth(); return true; } },
+        { name: 'Dormir até à noite', desc: 'Acorda às 21:00', tag: '21:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { hud.fade(); world.hour = 21; world.lastEnvHour = -10; restoreHealth(); saveGame(); return true; } },
         { name: 'Guardar o jogo', desc: '', tag: '', run() { saveGame(); hud.toast('Jogo guardado.'); return true; } },
         { name: 'Sair', desc: '', tag: '', run() { closeShop(); } },
       ]); break;
@@ -5309,7 +5309,7 @@ function mansionUse(key) {
       if (game.time - H.trainT < 300) { hud.toast('Já treinaste há pouco. Descansa um bocado.'); break; }
       H.trainT = game.time; passHours(1);
       if (H.maxHp < 160) { H.maxHp += 5; player.maxHealth = H.maxHp; hud.toast(`Treino feito: saúde máxima ${H.maxHp}.`); } else hud.toast('Já estás no máximo da forma!');
-      player.health = player.maxHealth; done(); break;
+      restoreHealth(); done(); break;
     case 'bag':
       sfx.thud(0.8, player.x, player.z); cam.shake = Math.max(cam.shake, 0.3); hud.toast(rpick(['Pum!', 'Pum! Pum!', 'Direto e gancho!', 'Combinação perfeita!'])); break;
     case 'safe':
@@ -5736,6 +5736,7 @@ const hud = (() => {
   const starsEls = [...el.stars.children];
   let hitT = 0;
   return {
+    health() { el.hp.style.width = clamp(player.health / Math.max(1, player.maxHealth), 0, 1) * 100 + '%'; el.hpbar.classList.toggle('low', player.health < 25); el.hpbar.setAttribute('aria-valuenow', String(Math.round(player.health))); el.hpbar.setAttribute('aria-valuemax', String(player.maxHealth)); },
     money(delta, immediate = false) { if (immediate) { moneyShown = player.money; lastMoney = Math.round(moneyShown); el.money.textContent = fmtMoney(lastMoney); } if (delta) { el.money.classList.remove('flash'); void el.money.offsetWidth; el.money.classList.add('flash'); } },
     toast(t, d = 3) { el.toast.textContent = t; el.toast.classList.add('on'); toastT = d; },
     banner(t, s = '', d = 3, color = '#ffc847') { el.bt.textContent = t; el.bt.style.color = color; el.bs.textContent = s; el.banner.classList.add('on'); bannerT = d; },
@@ -5762,8 +5763,7 @@ const hud = (() => {
       el.wname.textContent = w.name; el.ammo.textContent = w.melee ? '' : String(player.ammo[w.id]);
       starsEls.forEach((s, i) => s.classList.toggle('on', i < wanted.level));
       el.stars.classList.toggle('evade', wanted.evading);
-      el.hp.style.width = clamp(player.health / player.maxHealth, 0, 1) * 100 + '%';
-      el.hpbar.classList.toggle('low', player.health < 25);
+      this.health();
       el.ar.style.width = clamp(player.armor, 0, 100) + '%';
       const c = player.car;
       el.speedo.hidden = !c;
@@ -5922,10 +5922,17 @@ function toggleMap() {
 }
 
 // ---------- jogador: dano, morte, prisão ----------
+function restoreHealth(amount = Infinity) {
+  const before = player.health;
+  player.health = Math.min(player.maxHealth, Math.max(0, player.health) + amount);
+  if (player.health > before) { player.hurtT = 0; hurtEl.style.opacity = player.health < 25 ? '0.2' : '0'; }
+  hud.health();
+  return player.health - before;
+}
 function damagePlayer(amount, attacker) {
   if (player.dead || game.state !== 'play') return;
   if (player.armor > 0) { const a = Math.min(player.armor, amount * 0.75); player.armor -= a; amount -= a; }
-  player.health -= amount; player.hurtT = Math.min(1, player.hurtT + 0.35 + amount * 0.01);
+  player.health = Math.max(0, player.health - amount); hud.health(); player.hurtT = Math.min(1, player.hurtT + 0.35 + amount * 0.01);
   if (player.health <= 0) killPlayer();
 }
 function killPlayer() {
@@ -6354,7 +6361,7 @@ async function bootInner() {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   try { await Promise.race([Promise.all([document.fonts.load('56px "Bebas Neue"'), document.fonts.load('600 20px Rajdhani')]), sleep(2500)]); } catch (e) {}
   await sleep(30);
-  loadGame(); player.maxHealth = progress.home.maxHp || 100; player.health = player.maxHealth; if (progress.home.outfit) applyOutfit();
+  loadGame(); player.maxHealth = progress.home.maxHp || 100; restoreHealth(); if (progress.home.outfit) applyOutfit();
   buildWorld();
   $('loading').textContent = 'A acender as luzes…';
   await sleep(10);
