@@ -235,7 +235,7 @@ body.touch #stars { font-size: 22px; height: 24px; }
       <dl>
         <dt>W A S D</dt><dd>Andar / conduzir</dd>
         <dt>Rato</dt><dd>Câmara · clique esquerdo dispara · direito aponta</dd>
-        <dt>Shift</dt><dd>Correr · nitro no carro</dd>
+        <dt>Shift</dt><dd>Correr · nitro nos desportivos</dd>
         <dt>Espaço</dt><dd>Saltar · travão de mão</dd>
         <dt>F</dt><dd>Entrar / sair / roubar veículo</dd>
         <dt>Q E · 1-5</dt><dd>Mudar de arma</dd>
@@ -2182,6 +2182,7 @@ const CAR_TYPES = {
   plane: { name: 'Gaivota', L: 9, W: 10.5, H: 2.6, maxV: 75, acc: 10, grip: 6, mass: 3, r: 0.32, plane: true, colors: ['#f4f4f4', '#e3241b', '#ffb000', '#1d4e89'], wheelPos: [[0, 3.1, 1], [1.5, -0.3, 0], [-1.5, -0.3, 0]] },
   gang: { name: 'Rebaixado', L: 4.9, W: 2.0, H: 1.25, maxV: 55, acc: 20, grip: 7.6, mass: 1.4, r: 0.36, cab: [0.36, -0.22], scoop: true, colors: ['#5b1fb8'] },
 };
+const canNitro=c=>!!c&&(c.t===CAR_TYPES.sport||c.t===CAR_TYPES.muscle);
 const cars = [];
 let carIdSeq = 1;
 
@@ -2477,7 +2478,7 @@ class Car {
       let a = 0;
       if (thr > 0) a = vf < -0.5 ? 30 * thr : ACC * thr * Math.max(0, 1 - Math.pow(Math.max(0, vf) / MAXV, 1.6));
       else if (thr < 0) a = vf > 0.5 ? -30 * -thr : -ACC * 0.55 * -thr * Math.max(0, 1 + vf / (MAXV * 0.32));
-      if (this.boost && thr >= 0) { a += 20 * Math.max(0, 1 - vf / (MAXV * 1.45)); if (Math.random() < 0.9) { const bx = this.x - sy * (t.L / 2 + 0.2), bz = this.z - cy * (t.L / 2 + 0.2); for (let q = 0; q < 2; q++) particle(PS_ADD, bx + rnd(-0.2, 0.2), this.y + t.r * 0.9, bz + rnd(-0.2, 0.2), -this.vx * 0.2 - sy * 6 + rnd(-1, 1), rnd(0, 0.6), -this.vz * 0.2 - cy * 6 + rnd(-1, 1), rnd(0.12, 0.25), rnd(0.35, 0.6), 0.5, 1.2, 4, 1, -1, 2); } }
+      if (canNitro(this) && this.boost && thr >= 0) { a += 20 * Math.max(0, 1 - vf / (MAXV * 1.45)); if (Math.random() < 0.9) { const bx = this.x - sy * (t.L / 2 + 0.2), bz = this.z - cy * (t.L / 2 + 0.2); for (let q = 0; q < 2; q++) particle(PS_ADD, bx + rnd(-0.2, 0.2), this.y + t.r * 0.9, bz + rnd(-0.2, 0.2), -this.vx * 0.2 - sy * 6 + rnd(-1, 1), rnd(0, 0.6), -this.vz * 0.2 - cy * 6 + rnd(-1, 1), rnd(0.12, 0.25), rnd(0.35, 0.6), 0.5, 1.2, 4, 1, -1, 2); } }
       vf += a * dt;
       // Travagem da IA civil não deve engatar marcha-atrás. Os comandos do jogador mantêm-se.
       if(this.driver!=='player'&&this.ai&&['traffic','route','hwy'].includes(this.ai.type)&&thr<=0)vf=Math.max(0,vf);
@@ -3265,7 +3266,7 @@ function collectPickup(p) {
   switch (p.type) {
     case 'cash': addMoney(p.amount); sfx.cash(); return true;
     case 'health': if (player.health >= player.maxHealth) return false; restoreHealth(); hud.toast('Saúde recuperada'); sfx.pickup(); return true;
-    case 'armor': if (player.armor >= 100) return false; player.armor = 100; hud.toast('Colete equipado'); sfx.pickup(); return true;
+    case 'armor': if (player.armor >= 100) return false; restoreArmor(); hud.toast('Proteção: 100%'); sfx.pickup(); return true;
     case 'ammo': { const w = player.owned.rifle ? 'rifle' : player.owned.smg ? 'smg' : 'pistol'; player.ammo[w] += p.amount * (w === 'pistol' ? 1 : 2); hud.toast(`+ munições (${WMAP[w].name.toLowerCase()})`); sfx.pickup(); return true; }
     case 'weapon': player.owned[p.weapon] = true; player.ammo[p.weapon] += p.amount; player.wIdx = WEAPONS.findIndex((w) => w.id === p.weapon); hud.toast(`Apanhaste: ${WMAP[p.weapon].name}`); sfx.pickup(); return true;
     case 'tape': collectTape(p); return true;
@@ -3960,7 +3961,7 @@ const SHOP_ITEMS = [
   { name: 'Caçadeira', desc: '+24 cartuchos · arrasadora ao perto', price: 2000, buy() { player.owned.shotgun = true; player.ammo.shotgun += 24; player.wIdx = 3; } },
   { name: 'Espingarda automática', desc: '+90 balas · longo alcance', price: 3500, buy() { player.owned.rifle = true; player.ammo.rifle += 90; player.wIdx = 4; } },
   { name: 'Munições de pistola', desc: '+60 balas', price: 150, buy() { player.ammo.pistol += 60; } },
-  { name: 'Colete à prova de balas', desc: 'Armadura completa', price: 600, can: () => player.armor < 100, buy() { player.armor = 100; } },
+  { name: 'Colete à prova de balas', desc: 'Armadura completa', price: 600, can: () => player.armor < 100, buy() { restoreArmor(); hud.toast('Proteção: 100%'); } },
   { name: 'Kit de primeiros socorros', desc: 'Saúde completa', price: 250, can: () => player.health < player.maxHealth, buy() { restoreHealth(); } },
 ];
 const services = { shopCooldown: 0, garageCooldown: 0 };
@@ -4481,7 +4482,7 @@ function updateActivities(dt) {
   const out = (s) => ({ x: s.x, z: s.z + (s.z > roadC(nearestBlock(s.x, s.z).bj) + CELL / 2 ? -2.6 : 2.6) });
   const door = (s, r = 2) => onFoot && act.menuCD <= 0 && d2(px, pz, s.x, s.z) < r * r;
   updateHomeDoor(px, pz, onFoot);
-  for (const p of PROPS) { const s = p.at(); const own = progress.props.includes(p.id); if (d2(s.x, s.z, camFocus.x, camFocus.z) < 150 * 150) showMarker(s.x, s.z, own ? '#8dff9e' : '#ffffff', 1, 5); if (door(s, 2.2)) { act.menuCD = 3; if (own) { const o = out(s); enterInterior(INT[PROPS.indexOf(p)], o.x, o.z); } else propMenu(p); } }
+  for (const p of PROPS) { const s = p.at(); const own = progress.props.includes(p.id); if (d2(s.x, s.z, camFocus.x, camFocus.z) < 150 * 150) showMarker(s.x, s.z, own ? '#8dff9e' : '#ffffff', 1, 5); if (door(s, 2.2)) { act.menuCD = 3; if (own && progress.economy.suspended!==p.id) { const o = out(s); enterInterior(INT[PROPS.indexOf(p)], o.x, o.z); } else propMenu(p); } }
   STORES.forEach((s0, k) => { const s = s0.at(); if (d2(s.x, s.z, camFocus.x, camFocus.z) < 120 * 120) showMarker(s.x, s.z, '#b06cff', 0.9, 4); if (door(s)) { const o = { x: s.x, z: s.z + 2.6 }; enterInterior(INT[3 + Math.min(k, 2)], o.x, o.z, { storeId: s0.id }); } });
   for (const gs of SPOT.gas || []) { if (d2(gs.x, gs.z, camFocus.x, camFocus.z) < 150 * 150) showMarker(gs.x, gs.z, '#ffd23f', 2.4, 4); const c = player.car; if (c && act.menuCD <= 0 && d2(c.x, c.z, gs.x, gs.z) < 6 * 6 && c.speed < 6) { act.menuCD = 6; if (player.money < 50) { hud.toast('A bomba custa 50 €. Não tens dinheiro.'); } else { addMoney(-50); c.health = Math.max(c.health, 100); player.nitro = 1; sfx.spray(); hud.toast('Depósito cheio: nitro carregado e carro reparado. −50 €'); } } }
   { const s = BAR_DOOR(); if (d2(s.x, s.z, camFocus.x, camFocus.z) < 120 * 120) showMarker(s.x, s.z, '#ffc847', 0.8, 3.5); if (door(s)) { const o = out(s); enterInterior(INT[7], o.x, o.z); } }
@@ -4973,8 +4974,9 @@ function drawCockpitPanels(c) {
   g.fillStyle = '#8b93a3'; g.font = '600 16px Rajdhani, sans-serif'; g.fillText('km/h', 256, 112);
   g.fillStyle = gear === 'R' ? '#ff4b5c' : '#ffb547'; g.font = '700 30px Rajdhani, sans-serif'; g.fillText(gear, 256, 150);
   // nitro
+  if(canNitro(c)){
   const n = player.nitro ?? 1; g.fillStyle = '#1a1d25'; g.fillRect(196, 164, 120, 10); g.fillStyle = c.boost ? '#7fd4ff' : '#3b82f6'; g.fillRect(196, 164, 120 * n, 10);
-  g.fillStyle = '#6b7383'; g.font = '600 12px Rajdhani, sans-serif'; g.fillText('NITRO', 256, 188);
+  g.fillStyle = '#6b7383'; g.font = '600 12px Rajdhani, sans-serif'; g.fillText('NITRO', 256, 188);}
   // avisos
   if (c.health < 35) { g.fillStyle = '#ff4b5c'; g.font = '700 14px Rajdhani, sans-serif'; g.fillText('MOTOR!', 168, 30); }
   if (wanted && wanted.level > 0) { g.fillStyle = '#ff4b5c'; g.font = '700 14px Rajdhani, sans-serif'; g.fillText('★'.repeat(wanted.level), 344, 30); }
@@ -5290,7 +5292,7 @@ function mansionUse(key) {
     case 'fridge':
       restoreHealth(); hud.toast('Comeste qualquer coisa do frigorífico: saúde cheia.'); done(); break;
     case 'stove':
-      passHours(0.5); restoreHealth(); player.armor = Math.max(player.armor || 0, 25); hud.toast('Cozinhaste um bacalhau à Brás: saúde cheia e +25 de colete.'); done(); break;
+      passHours(0.5); restoreHealth(); const gained=restoreArmor(25); hud.toast('Refeição: saúde cheia e +'+gained+' de proteção.'); done(); break;
     case 'shower':
       if (wanted.level > 0 && wanted.level <= 2 && game.time - H.showerT > 120) { H.showerT = game.time; setWanted(0); hud.toast('Banho tomado e roupa trocada: a polícia perdeu-te o rasto.'); }
       else if (wanted.level > 2) hud.toast('Com tantas estrelas não chega um banho…');
@@ -5749,6 +5751,7 @@ const hud = (() => {
   let hitT = 0;
   return {
     health() { el.hp.style.width = clamp(player.health / Math.max(1, player.maxHealth), 0, 1) * 100 + '%'; el.hpbar.classList.toggle('low', player.health < 25); el.hpbar.setAttribute('aria-valuenow', String(Math.round(player.health))); el.hpbar.setAttribute('aria-valuemax', String(player.maxHealth)); },
+    armor() { const n=clamp(player.armor,0,100);el.ar.style.width=n+'%';el.ar.parentElement.setAttribute('aria-label','Proteção '+Math.round(n)+'%');el.ar.parentElement.title='Proteção '+Math.round(n)+'%'; },
     money(delta, immediate = false) { if (immediate) { moneyShown = player.money; lastMoney = Math.round(moneyShown); el.money.textContent = fmtMoney(lastMoney); } if (delta) { el.money.classList.remove('flash'); void el.money.offsetWidth; el.money.classList.add('flash'); } },
     toast(t, d = 3) { el.toast.textContent = t; el.toast.classList.add('on'); toastT = d; },
     banner(t, s = '', d = 3, color = '#ffc847') { el.bt.textContent = t; el.bt.style.color = color; el.bs.textContent = s; el.banner.classList.add('on'); bannerT = d; },
@@ -5776,13 +5779,13 @@ const hud = (() => {
       starsEls.forEach((s, i) => s.classList.toggle('on', i < wanted.level));
       el.stars.classList.toggle('evade', wanted.evading);
       this.health();
-      el.ar.style.width = clamp(player.armor, 0, 100) + '%';
+      this.armor();
       const c = player.car;
-      el.speedo.hidden = !c;
+      el.speedo.hidden = !c; $('nitro').hidden=!canNitro(c);
       if (c) { el.kmh.textContent = Math.round(Math.abs(c.t.plane ? c.fspeed : c.fwdSpeed()) * 3.6); el.carname.textContent = c.t.plane ? `ALT ${Math.round(c.y)} m · MOTOR ${Math.round(c.throttle * 100)}%` : c.t.name.toUpperCase(); el.carhp.style.width = clamp(c.health, 0, 100) + '%'; $('nitroi').style.width = clamp((player.nitro ?? 1) * 100, 0, 100) + '%'; }
       if (isTouch) {
         const inCar = !!c, lab = (id, t) => { const b = $(id); if (b.textContent !== t) b.textContent = t; };
-        lab('tb-jump', inCar ? 'TRAVÃO' : 'SALTAR'); lab('tb-weapon', inCar ? 'NITRO' : 'ARMA'); lab('tb-radio', inCar ? 'RÁDIO' : 'MAPA'); lab('tb-run', inCar ? 'BUZINA' : touch.run ? 'ANDAR' : 'CORRER'); lab('tb-enter', inCar || (inside.I && d2(player.x, player.z, inside.I.door.x, inside.I.door.z) < 1.8 * 1.8) ? 'SAIR' : inside.I ? 'USAR' : 'ENTRAR');
+        lab('tb-jump', inCar ? 'TRAVÃO' : 'SALTAR'); lab('tb-weapon', inCar ? 'NITRO' : 'ARMA'); $('tb-weapon').style.display=inCar&&!canNitro(c)?'none':'';if(inCar&&!canNitro(c))touch.nitro=false; lab('tb-radio', inCar ? 'RÁDIO' : 'MAPA'); lab('tb-run', inCar ? 'BUZINA' : touch.run ? 'ANDAR' : 'CORRER'); lab('tb-enter', inCar || (inside.I && d2(player.x, player.z, inside.I.door.x, inside.I.door.z) < 1.8 * 1.8) ? 'SAIR' : inside.I ? 'USAR' : 'ENTRAR');
         $('tb-run').classList.toggle('on', !inCar && touch.run);
       }
       el.cross.classList.toggle('on', !w.melee && game.state === 'play' && !(c && c.t.plane) && cam.mode !== 4); el.cross.classList.toggle('aim', !c && player.aiming);
@@ -5812,7 +5815,7 @@ function initTouch() {
   hold('tb-fire', () => { touch.fire = true; mouse.leftPressed = true; }, () => (touch.fire = false));
   hold('tb-jump', () => { touch.jump = true; pressed.Space = true; }, () => (touch.jump = false));
   hold('tb-enter', () => { pressed.KeyF = true; });
-  hold('tb-weapon', () => { if (player.car) touch.nitro = true; else pressed.KeyE = true; }, () => { touch.nitro = false; });
+  hold('tb-weapon', () => { if (player.car) touch.nitro = canNitro(player.car); else pressed.KeyE = true; }, () => { touch.nitro = false; });
   hold('tb-radio', () => { if (player.car) pressed.KeyR = true; else pressed.KeyM = true; });
   hold('tb-cam', () => { pressed.KeyV = true; });
   hold('tb-run', () => { if (player.car) { pressed.KeyH = true; return; } touch.run = !touch.run; $('tb-run').classList.toggle('on', touch.run); });
@@ -5934,6 +5937,7 @@ function toggleMap() {
 }
 
 // ---------- jogador: dano, morte, prisão ----------
+function restoreArmor(amount=Infinity){const before=player.armor;player.armor=Math.min(100,Math.max(0,before)+amount);hud.armor();return Math.round(player.armor-before);}
 function restoreHealth(amount = Infinity) {
   const before = player.health;
   player.health = Math.min(player.maxHealth, Math.max(0, player.health) + amount);
@@ -6116,7 +6120,7 @@ function controlCar(dt) {
   const hb = keys.Space || touch.jump;
   const wantN = (keys.ShiftLeft || keys.ShiftRight || keys.KeyN || touch.nitro) && !game.freezeCar;
   if (player.nitro === undefined) player.nitro = 1;
-  if (wantN && player.nitro > 0.02 && !c.t.plane) { if (!c.boost) sfx.nitro(); c.boost = true; player.nitro = Math.max(0, player.nitro - dt * 0.3); }
+  if (wantN && player.nitro > 0.02 && canNitro(c)) { if (!c.boost) sfx.nitro(); c.boost = true; player.nitro = Math.max(0, player.nitro - dt * 0.3); }
   else { c.boost = false; player.nitro = Math.min(1, player.nitro + dt * 0.05); }
   c.inp.thr = game.freezeCar ? 0 : thr; c.inp.steer = st; c.inp.hb = hb || game.freezeCar;
   if (consume('KeyH')) {
