@@ -20,7 +20,7 @@
     return;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.outputEncoding = T.sRGBEncoding;
+  renderer.outputEncoding = T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
   host.append(renderer.domElement);
   const scene = new T.Scene();
   const world = new T.Group();
@@ -29,7 +29,7 @@
   scene.add(new T.HemisphereLight(0xdcefff, 0x55537d, 1.15));
   const sun = new T.DirectionalLight(0xffe4be, 1.15);
   sun.position.set(-12, 23, 13);
-  scene.add(sun);
+  scene.add(sun);const rimLight=new T.DirectionalLight(0x75b9ff,.6);rimLight.position.set(12,6,-18);scene.add(rimLight);
   const mats = new Map();
   const unitBox = new T.BoxGeometry(1, 1, 1);
   const unitSphere = new T.SphereGeometry(1, 12, 9);
@@ -38,9 +38,21 @@
   const bankGeometry = new T.ConeGeometry(1, 1, 5);
   const unitCylinder = new T.CylinderGeometry(1, 1, 1, 16);
   const unitTire = new T.TorusGeometry(.74,.26,8,18);
-  const unitTree = new T.ConeGeometry(1,1,8);
+  const unitTree = new T.ConeGeometry(1,1,10);
+  const roundedGeometry=new T.SphereGeometry(1,20,12);
   const difficulty = document.createElement('select');difficulty.id='difficulty';difficulty.setAttribute('aria-label','Dificuldade');difficulty.innerHTML='<option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option>';start.parentNode.insertBefore(difficulty,start);const level=()=>Number(difficulty.value);
   const instructions=status.textContent;
+  const title=document.querySelector('h1').textContent;
+  const guide=document.createElement('div');guide.className='arcade-intro';
+  const pictures={driving:'viaduto-turbo',football:'penaltis-da-avenida',flight:'drone-do-vale',maze:'labirinto-do-cristal'};
+  const pic=document.createElement('img');pic.alt='Imagem original de '+title;pic.src=new URL('../img/'+pictures[mode]+'.jpg',document.baseURI).href;guide.append(pic);
+  const panel=document.createElement('div');panel.className='arcade-intro-panel';const heading=document.createElement('h2');heading.textContent=title;panel.append(heading);const sub=document.createElement('p');sub.textContent='NOVA EDIÇÃO 3D · Escolhe a dificuldade';panel.append(sub);const go=document.createElement('button');go.type='button';go.textContent='Começar partida ▶';go.onclick=()=>start.click();panel.append(go);guide.append(panel);host.append(guide);
+  const version=document.createElement('small');version.className='arcade-version';version.textContent='Edição 3 · 3D';document.querySelector('header').append(version);
+  const extra=document.createElement('div');extra.className='arcade-extra';extra.hidden=true;host.append(extra);
+  const meter=document.createElement('div');meter.className='arcade-meter';const fill=document.createElement('i');meter.append(fill);extra.append(meter);const info=document.createElement('b');extra.append(info);
+  function showMeter(value,label){extra.hidden=false;fill.style.width=clamp(value,0,100)+'%';info.textContent=label;}
+  function hideMeter(){extra.hidden=true;}
+
 
   function mesh(geometry, color, x, y, z, sx, sy, sz, parent = world) {
     if (!mats.has(color)) mats.set(color, new T.MeshStandardMaterial({ color, roughness: .71 }));
@@ -67,7 +79,7 @@
     playing = false;
     release();
     status.textContent = text;
-    start.textContent = 'Jogar outra vez';
+    start.textContent = 'Jogar outra vez';hideMeter();guide.hidden=false;sub.textContent=text;go.textContent='Jogar novamente ▶';
     difficulty.disabled=false;paused=false;
     pause.disabled = true;
   }
@@ -76,9 +88,9 @@
     const model = new T.Group();
     world.add(model);
     box(0x1f2b46, 0, .34, 0, 1.75, .43, 3.1, model);
-    box(0xff674c, 0, .59, 0, 1.66, .37, 2.95, model);
-    box(0x203f5a, 0, .91, .18, 1.31, .42, 1.34, model);
-    box(0xff674c, 0, 1.12, .25, 1.25, .09, .87, model);
+    mesh(roundedGeometry,0xff674c,0,.61,0,.96,.29,1.56,model);box(0xff674c,0,.49,0,1.66,.25,2.7,model);
+    mesh(roundedGeometry,0x203f5a,0,.88,.13,.69,.38,.84,model);
+    mesh(roundedGeometry,0xff674c,0,1.1,.22,.61,.09,.63,model);
     box(0xe63c31,0,.79,-.98,1.58,.16,.88,model);box(0xff8961,0,.72,1.13,1.6,.18,.64,model);box(0x1c2436,0,.38,1.56,1.52,.14,.12,model);box(0x1d3149,0,1.01,-.33,1.17,.23,.09,model);
     for(const x of [-.79,.79]){box(0x242a35,x,.88,.13,.14,.12,.27,model);box(0x101c29,x,.69,.65,.045,.11,.34,model);}
     for (const x of [-.9, .9]) {
@@ -94,14 +106,14 @@
   }
 
   function driving() {
-    atmosphere(0x5066a1, 32, 140);
+    atmosphere(0x344c79, 45, 170);
     const highway = new T.Group();
     world.add(highway);
     const segments = [];
     const laneX = [-3.5, 0, 3.5];
     const vehicles = [];
-    const pickups = [];
-    box(0x283558, 0, -.27, -40, 240, .35, 260);
+    const pickups = [];const traffic=[];
+    box(0x172b47, 0, -4.4, -40, 240, .35, 260);
     for (let i = 0; i < 13; i++) {
       const section = new T.Group();
       highway.add(section);
@@ -122,9 +134,10 @@
     }
     const model = car();
     model.position.z = 2;
+    const turboGlow=mesh(unitSphere,0x50caff,0,.48,1.78,.6,.16,.75,model);turboGlow.visible=false;
     camera.position.set(0, 4.5, 10);
     camera.lookAt(0, .2, -13);
-    const target=[540,720,1000][level()];let lane = 1, metres = 0, shields = 3, energy = 30, wave = 0, hurt = 0, crystals=0, streak=0;
+    const target=[540,720,1000][level()];let lane = 1, metres = 0, shields = 3, energy = 30, wave = 0, hurt = 0, crystals=0, streak=0,checkpoint=0;
     for(let i=0;i<13;i++){const section=segments[i];for(const side of [-1,1]){box(0x273b57,side*6.4,-1.2,0,.75,2.4,.75,section);box(0x91a7c7,side*6.55,1.8,0,.11,2.2,.11,section);box(0xffe6aa,side*6.4,2.85,0,.65,.13,.3,section);for(let n=0;n<3;n++)box(0x789bd2,side*(12+i%3*4),1.25+n*1.05,2.84,2.5,.22,.05,section);}}
 
     function obstacle(z) {
@@ -145,6 +158,8 @@
     obstacle(-22);
     obstacle(-39);
     obstacle(-59);
+    function trafficCar(z){const v=car();v.position.set(laneX[pick(3)],0,z);v.scale.setScalar(.85);traffic.push(v);}
+    for(let i=0;i<2;i++)trafficCar(-33-i*26);
 
     return {
       act(key) {
@@ -156,16 +171,18 @@
         const turbo = held.has('action') && energy > 0;
         if (turbo) energy = Math.max(0, energy - 30 * dt);
         const speed = turbo ? 34+level()*3 : 16+level()*3 + metres / 115;
-        const travel = speed * dt;
+        const travel = speed * dt;turboGlow.visible=turbo;camera.fov+=((turbo?62:54)-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix();showMeter(energy,'TURBO '+Math.floor(energy)+'%');
         metres += travel;
         wave += travel;
         if (wave >= 19) {
           obstacle(-66);
-          wave -= 19;
+          wave -= 19;if(Math.random()<.30+level()*.1)trafficCar(-75);
         }
         model.position.x += (laneX[lane] - model.position.x) * Math.min(1, dt * 10);
         model.rotation.z = (model.position.x - laneX[lane]) * .09;
         model.visible = hurt <= 0 || Math.floor(hurt * 14) % 2 === 0;
+        if(Math.floor(metres/120)>checkpoint){checkpoint=Math.floor(metres/120);energy=Math.min(100,energy+12);status.textContent='Checkpoint '+checkpoint+' · +12% turbo';}
+        for(let i=traffic.length-1;i>=0;i--){const v=traffic[i];v.position.z+=travel*.7;if(Math.abs(v.position.z-2)<2.7&&Math.abs(v.position.x-model.position.x)<1.25&&hurt===0){hurt=.8;streak=0;shields--;status.textContent='Colisão com trânsito.';world.remove(v);traffic.splice(i,1);if(shields<=0){end('Fim da corrida. '+Math.floor(metres)+' m.');return}}else if(v.position.z>18){world.remove(v);traffic.splice(i,1)}}
         for (const section of segments) {
           section.position.z += travel;
           if (section.position.z > 20) section.position.z -= 104;
@@ -194,7 +211,7 @@
   }
 
   function football() {
-    atmosphere(0x546ea6, 29, 95);
+    atmosphere(0x314e84, 36, 110);
     for (let i = 0; i < 14; i++) box(i % 2 ? 0x278358 : 0x2e9562, 0, -.09, 12 - i * 3, 29, .16, 3.02);
     for (const x of [-9, 9]) box(0xe9f5ed, x, .015, -6, .06, .03, 26);
     box(0xe9f5ed, 0, .015, -12, 18, .03, .08);
@@ -234,7 +251,7 @@
     camera.position.set(0, 4.4, 10.5);
     camera.lookAt(0, 1.15, -9);
     let column = 1, row = 0, attempts = 0, goals = 0, elapsed = 0, shot = null, streak=0,best=0;const shots=[6,8,10][level()];
-    const columns = [-3.05, 0, 3.05];
+    const columns = [-3.05, 0, 3.05];let power=0,charging=false;
     aim.position.set(0, .97, -11.6);
 
     return {
@@ -246,23 +263,23 @@
         if (key === 'down') row = 0;
         aim.position.set(columns[column], row ? 2.64 : .97, -11.6);
         if (key === 'action') {
-          shot = { x: aim.position.x, y: aim.position.y, time: 0, checked: false };
-          attempts++;
+          charging=true;power=.12;
         }
       },
       tick(dt) {
         elapsed += dt;
+        if(charging){if(held.has('action')){power=Math.min(1,power+dt*1.1);showMeter(power*100,'FORÇA '+Math.round(power*100)+'%');}else{charging=false;shot={x:aim.position.x,y:aim.position.y,time:0,checked:false,power};attempts++;hideMeter();}}
         keeper.position.x = Math.sin(elapsed * (1.45+level()*.48+ attempts * .09)) * 3;keeper.rotation.z=-Math.cos(elapsed*2)*.08;
         if (!shot) return;
         shot.time += dt;
-        const f = Math.min(1, shot.time / .64);
+        const f = Math.min(1, shot.time / (.92-.45*shot.power));
         if (f < 1 || !shot.checked) {
           ball.position.set(shot.x * f + .38 * Math.sin(f * Math.PI), .29 + (shot.y - .29) * f + .3 * Math.sin(f * Math.PI), 3.5 - 15.1 * f);
           ball.rotation.x -= 13 * dt;
         }
         if (f >= 1 && !shot.checked) {
           shot.checked = true;
-          const reach = (shot.y>2 ? .72 : 1.23)+level()*.10;
+          const reach = (shot.y>2 ? .72 : 1.23)+level()*.14+(1-shot.power)*.35;
           if (Math.abs(shot.x - keeper.position.x) > reach) {
             goals++;streak++;best=Math.max(best,streak);
             status.textContent = 'Golo! Sequência: '+streak;
@@ -329,12 +346,12 @@
       tick(dt) {
         const horiz = Number(held.has('right')) - Number(held.has('left'));
         const vert = Number(held.has('up')) - Number(held.has('down'));
-        const speed = held.has('action') ? 3.8 : 6.7+level()*1.6;
+        const speed = held.has('action') ? 3.8 : 6.7+level()*1.6;showMeter(next/rings.length*100,'PERCURSO '+next+'/'+rings.length);
         x = clamp(x + horiz * 5.2 * dt, -8, 8);
         y = clamp(y + vert * 4.5 * dt, 1.4, 11);
         z -= speed * dt;
-        drone.rotation.z = -horiz * .21;
-        drone.rotation.x = vert * .12;
+        drone.rotation.z+=(-horiz*.32-drone.rotation.z)*Math.min(1,dt*8);
+        drone.rotation.x+=(vert*.18-drone.rotation.x)*Math.min(1,dt*8);
         rotors.forEach(rotor => { rotor.rotation.y += 29 * dt; });
         position();
         const ring = rings[next];
@@ -398,7 +415,7 @@
     box(0x65f1ff, 0, .73, .02, .3, .023, .28, robot);
     for(const x of [-.4,.4])box(0x182b41,x,.19,0,.19,.3,.64,robot);box(0x73e2ff,0,.44,.36,.37,.12,.035,robot);
     const visitedTiles=new Set([0]);const markTile=id=>{const [x,y]=loc(id);box(0x426e89,at(x),.008,at(y),.5,.025,.5)};markTile(0);
-    let tile = 0, from = 0, to = 0, progress = 1, seconds = 0, moves = 0;
+    let tile = 0, from = 0, to = 0, progress = 1, seconds = 0, moves = 0;const gems=new Map();const candidates=[...Array(cells.length).keys()].filter(n=>n!==0&&n!==exit);for(let n=0;n<3+level();n++){const index=candidates.splice(pick(candidates.length),1)[0];const [x,y]=loc(index);gems.set(index,mesh(crystalGeometry,0xffc664,at(x),.65,at(y),.5,.75,.5));}let collected=0;
     robot.position.set(at(0), 0, at(0));
     camera.position.set(0, 18.5*size/7, 13*size/7);
     camera.lookAt(0, 0, 0);
@@ -417,7 +434,7 @@
     return {
       act: move,
       tick(dt) {
-        seconds += dt;
+        seconds += dt;for(const gem of gems.values()){gem.rotation.y+=dt*2;gem.position.y=.65+Math.sin(seconds*3)*.10;}showMeter(collected/(3+level())*100,'CRISTAIS '+collected+'/'+(3+level()));
         crystal.position.y = .92 + Math.sin(seconds * 3) * .18;crystal.rotation.y+=dt*1.8;
         if (progress < 1) {
           progress = Math.min(1, progress + dt * 5.1);
@@ -425,8 +442,8 @@
           const [bx, by] = loc(to);
           robot.position.set(at(ax + (bx - ax) * progress), 0, at(ay + (by - ay) * progress));
           if (progress === 1) {
-            tile = to;if(!visitedTiles.has(tile)){visitedTiles.add(tile);markTile(tile)}
-            if (tile === exit) end('Chegaste à saída em ' + Math.round(seconds) + ' s e ' + moves + ' passos.');
+            tile = to;if(gems.has(tile)){world.remove(gems.get(tile));gems.delete(tile);collected++;status.textContent='Cristal dourado '+collected+'/'+(3+level());}if(!visitedTiles.has(tile)){visitedTiles.add(tile);markTile(tile)}
+            if(tile===exit){if(gems.size===0)end('Chegaste à saída em '+Math.round(seconds)+' s e '+moves+' passos.');else status.textContent='Faltam '+gems.size+' cristais dourados para abrir a saída.';}
           }
         } else {
           for (const key of held) {
@@ -537,7 +554,7 @@
     setup();
     playing = true;
     paused = false;
-    difficulty.disabled=true;
+    difficulty.disabled=true;guide.hidden=true;hideMeter();
     start.textContent = 'Recomeçar';
     pause.textContent = 'Pausa';
     pause.disabled = false;
