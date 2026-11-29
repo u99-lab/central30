@@ -5137,17 +5137,17 @@ function buildMansion(B, f, C, I, H) {
   f(ox - 5.9, 0.1, oz + 4, ox - 5.4, 0.9, oz + 5.2, '#f4f4f4'); B.box(ox - 5.92, 1.3, oz + 4, ox - 5.88, 2.3, oz + 5.2, C('#cfe6f5'));
   S.shower = { x: ox + 1.85, z: z1 - 1.4, label: 'Tomar banho' };
   // ---- quarto ----
-  f(x1 - 4.2, 0.1, oz + 4, x1 - 0.4, 0.6, oz + 8, '#e9e4da'); B.box(x1 - 3.3, 0.6, oz + 3.95, x1 - 0.4, 0.68, oz + 8.05, C('#b5523b'));
-  B.box(x1 - 1.1, 0.6, oz + 4.3, x1 - 0.5, 0.8, oz + 5.8, C('#ffffff')); B.box(x1 - 1.1, 0.6, oz + 6.2, x1 - 0.5, 0.8, oz + 7.7, C('#ffffff'));
-  f(x1 - 0.45, 0.1, oz + 3.8, x1 - 0.2, 1.5, oz + 8.2, '#5a3a22');
-  for (const nz of [oz + 3.2, oz + 8.8]) { f(x1 - 1, 0.1, nz - 0.4, x1 - 0.3, 0.6, nz + 0.4, '#6b4423'); B.box(x1 - 0.8, 0.6, nz - 0.15, x1 - 0.5, 1.0, nz + 0.15, C('#fff2c8')); }
+  f(x1 - 5.10, 0.1, oz + 4, x1 - 1.30, 0.6, oz + 8, '#e9e4da'); B.box(x1 - 4.20, 0.6, oz + 3.95, x1 - 1.30, 0.68, oz + 8.05, C('#b5523b'));
+  B.box(x1 - 2.00, 0.6, oz + 4.3, x1 - 1.40, 0.8, oz + 5.8, C('#ffffff')); B.box(x1 - 2.00, 0.6, oz + 6.2, x1 - 1.40, 0.8, oz + 7.7, C('#ffffff'));
+  f(x1 - 1.35, 0.1, oz + 3.8, x1 - 1.10, 1.5, oz + 8.2, '#5a3a22');
+  for (const nz of [oz + 3.2, oz + 8.8]) { f(x1 - 1.90, 0.1, nz - 0.4, x1 - 1.20, 0.6, nz + 0.4, '#6b4423'); B.box(x1 - 1.70, 0.6, nz - 0.15, x1 - 1.40, 1.0, nz + 0.15, C('#fff2c8')); }
   f(ox + 4, 0.1, z1 - 0.9, ox + 8, 2.6, z1 - 0.3, '#6b4423'); B.box(ox + 5.98, 0.3, z1 - 0.92, ox + 6.02, 2.4, z1 - 0.88, C('#3b2a1a'));
   f(ox + 9, 0.1, z1 - 1, ox + 11.5, 0.78, z1 - 0.3, '#d8d0c4'); B.box(ox + 9.7, 0.8, z1 - 0.62, ox + 10.9, 1.55, z1 - 0.56, C('#14324f'));
-  f(ox + 9.9, 0.1, z1 - 1.9, ox + 10.5, 0.5, z1 - 1.3, '#222222');
+  f(ox + 9.9, 0.1, z1 - 1.25, ox + 10.5, 0.5, z1 - 0.65, '#222222');
   B.box(ox + 5, 0.11, oz + 3, ox + 9.5, 0.13, oz + 8, C('#6b7b8c'));
-  S.bed = { x: x1 - 5, z: oz + 6, label: 'Cama: dormir / guardar' };
+  S.bed = { x: x1 - 5.90, z: oz + 6, label: 'Cama: dormir / guardar' };
   S.wardrobe = { x: ox + 6, z: z1 - 1.8, label: 'Armário: mudar de roupa' };
-  S.pc = { x: ox + 10.2, z: z1 - 2.3, label: 'Computador: banco e encomendas' };
+  S.pc = { x: ox + 10.2, z: z1 - 2.0, label: 'Computador: banco e encomendas' };
   // ---- ginásio / garagem ----
   f(ox + 6, 0.1, z0 + 5, ox + 7, 0.55, z0 + 7, '#222222'); B.box(ox + 5.4, 1.1, z0 + 5.9, ox + 7.6, 1.16, z0 + 6.1, C('#9aa0a6'));
   for (const bx of [ox + 5.4, ox + 7.4]) B.box(bx, 0.8, z0 + 5.6, bx + 0.2, 1.45, z0 + 6.4, C('#111111'));
