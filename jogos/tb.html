@@ -576,7 +576,7 @@ function readPlayer(){
 function assignRoles(){
   for(const team of[0,1]){
     const tc=cars.filter(c=>c.team===team&&c.dead<=0).sort((a,b)=>a.pos.distanceTo(ball.pos)-b.pos.distanceTo(ball.pos));
-    const roles=['attack','support','defend'];
+    const roles=tc.length===2?['attack','defend']:['attack','support','defend'];
     tc.forEach((c,k)=>{c.role=roles[Math.min(k,2)];});
   }
 }
@@ -590,7 +590,7 @@ function aiThink(c,dt){
   const bp=_t.copy(ball.pos).addScaledVector(ball.vel,0.35*lead);
   const ballToOwn=Math.abs(ball.pos.z-ownZ);
   let role=c.role;
-  if(role==='defend'&&ballToOwn<42)role='attack';
+  if(role==='defend'&&ballToOwn<18&&dBall<12)role='attack';
   let tx,tz;
   if(role==='attack'){
     const gx=0-bp.x,gz=oppZ-bp.z,n=Math.hypot(gx,gz)||1;
@@ -604,12 +604,12 @@ function aiThink(c,dt){
   }
   // guarda-redes: se a bola vai para a nossa baliza, o carro mais atrás vai cortá-la (mais vezes no difícil)
   let save=false;
-  if(c.shotSeen!==ball.shotN){c.shotSeen=ball.shotN;c.willSave=Math.random()<Math.min(.85,.1+difficulty*.5);}
-  const toOwn=-atk;if(c.willSave&&ball.vel.z*toOwn>5){const tg=(ownZ-ball.pos.z)/ball.vel.z,xg=ball.pos.x+ball.vel.x*tg;
-    if(tg>0&&tg<3.2&&Math.abs(xg)<GW+4){
+  if(c.shotSeen!==ball.shotN){c.shotSeen=ball.shotN;c.willSave=Math.random()<Math.min(1,.55+difficulty*.35);}
+  const toOwn=-atk;const danger=ball.pos.z*toOwn>8;const available=cars.filter(o=>o.team===c.team&&o.dead<=0&&!o.isPlayer&&!P2S.some(x=>x.car===o));const back=available.slice().sort((a,b)=>b.pos.z*toOwn-a.pos.z*toOwn)[0];if(back===c&&danger&&ballToOwn>10&&(c.pos.z-ball.pos.z)*toOwn<5){tx=Math.max(-GW+BR,Math.min(GW-BR,bp.x*.65));tz=ownZ+atk*9;save=true;}if(c.willSave&&ball.vel.z*toOwn>2.5){const tg=(ownZ-ball.pos.z)/ball.vel.z,xg=ball.pos.x+ball.vel.x*tg;
+    if(tg>0&&tg<5&&Math.abs(xg)<GW+4){
       const mates=cars.filter(o=>o.team===c.team&&o.dead<=0&&!o.isPlayer&&!P2S.some(x=>x.car===o));
       const keeper=mates.sort((a,b)=>b.pos.z*toOwn-a.pos.z*toOwn)[0];
-      if(keeper===c&&(c.pos.z-ball.pos.z)*toOwn>-1){
+      if(keeper===c){
         let best=null;for(let t=.05;t<=tg;t+=.05){const bx=ball.pos.x+ball.vel.x*t,bz=ball.pos.z+ball.vel.z*t;if(Math.hypot(bx-c.pos.x,bz-c.pos.z)<=4+t*32){best=[bx,bz];break;}}
         if(!best)best=[Math.max(-GW+1,Math.min(GW-1,xg)),ownZ+atk*2.5];
         tx=best[0];tz=best[1];save=true;}}}
@@ -623,11 +623,11 @@ function aiThink(c,dt){
   i.s=Math.max(-1,Math.min(1,a*2.5));
   i.f=Math.abs(a)>2.3?-1:1;
   if(Math.abs(a)>2.3)i.s=-i.s;
-  if(role==='defend'&&d<5&&!save)i.f=0;
+  if((role==='defend'||save)&&d<2.8)i.f=0;
   i.boost=(difficulty>0.7||save)&&Math.abs(a)<(save?.7:.25)&&d>(save?5:20)&&c.boost>(save?0:10);
-  if(save){i.f=Math.abs(a)>2.3&&d<12?-1:1;}
+  if(save){i.f=d<2.8?0:Math.abs(a)>2.3?-1:1;}
   i.jump=false;
-  if(dBall<10&&ball.pos.y>5&&c.onGround&&Math.random()<0.1*difficulty)i.jump=true;
+  if(save&&dBall<9&&ball.pos.y>3.5&&ball.pos.y<9&&c.onGround)i.jump=true;else if(dBall<10&&ball.pos.y>5&&c.onGround&&Math.random()<0.1*difficulty)i.jump=true;
   if(dBall<8&&!c.onGround&&c.jumps>0&&ball.pos.y>c.pos.y+1&&Math.random()<0.05*difficulty)i.jump=true;
   if(state==='play'&&c.vel.length()<2&&role!=='defend')c.stuck+=dt;else c.stuck=0;
   if(c.stuck>1.2){i.f=-1;i.s=-i.s;if(c.stuck>2.2)c.stuck=0;}
@@ -844,8 +844,8 @@ function carBall(c){
       const j=-(1+0.75)*vn*(0.92+0.08*pw);
       ball.vel.addScaledVector(_n,j);
       const speed=c.vel.length();
-      ball.vel.x+=c.vel.x*0.25*pw;ball.vel.z+=c.vel.z*0.25*pw;
-      ball.vel.y+=Math.min(6,speed*0.12)+1.5;
+      ball.vel.x+=c.vel.x*0.12*pw;ball.vel.z+=c.vel.z*0.12*pw;
+      ball.vel.y+=Math.min(4,speed*0.08)*Math.min(1,-vn/9);
       if(-vn>6){tone(140+Math.min(300,-vn*6),.12,'triangle',Math.min(.25,.05+(-vn)*.004),70);if(c.isPlayer)shake=Math.max(shake,Math.min(.5,-vn*.012));}
     }
     ball.last=c;ball.shotN=(ball.shotN||0)+1;
@@ -862,7 +862,7 @@ function stepBall(dt){
   if(ball.pos.x>W-BR){ball.pos.x=W-BR;ball.vel.x*=-0.8;}
   if(ball.pos.x<-W+BR){ball.pos.x=-W+BR;ball.vel.x*=-0.8;}
   for(const s of[-1,1]){
-    const inGoal=Math.abs(ball.pos.x)<GW&&ball.pos.y<GH;
+    const inGoal=Math.abs(ball.pos.x)<=GW-BR&&ball.pos.y<=GH-BR;
     if(s*ball.pos.z>L-BR&&!inGoal&&s*ball.pos.z<L+0.5){ball.pos.z=s*(L-BR);ball.vel.z*=-0.8;}
     if(inGoal&&s*ball.pos.z>L+GD-BR){ball.pos.z=s*(L+GD-BR);ball.vel.z*=-0.5;}
     if(s*ball.pos.z>L&&Math.abs(ball.pos.x)>GW-BR&&Math.abs(ball.pos.x)<GW+1&&ball.pos.y<GH){ball.pos.x=Math.sign(ball.pos.x)*(GW-BR);ball.vel.x*=-0.5;}
@@ -999,8 +999,8 @@ function loop(now){
     if((state==='play'||state==='goal')&&ball.vel.length()>45&&Math.random()<.7)spawnPart(ball.pos.clone(),new THREE.Vector3((Math.random()-.5)*2,(Math.random()-.5)*2,(Math.random()-.5)*2),0x9fd0ff,1.1,.4);
     if(state==='play'){
       record();
-      if(ball.pos.z<-L-BR*0.5&&Math.abs(ball.pos.x)<GW&&ball.pos.y<GH)goal(0);
-      else if(ball.pos.z>L+BR*0.5&&Math.abs(ball.pos.x)<GW&&ball.pos.y<GH)goal(1);
+      if(ball.pos.z<=-L-BR&&Math.abs(ball.pos.x)<=GW-BR&&ball.pos.y<=GH-BR)goal(0);
+      else if(ball.pos.z>=L+BR&&Math.abs(ball.pos.x)<=GW-BR&&ball.pos.y<=GH-BR)goal(1);
       if(state==='play'){
         timeLeft-=dt;
         if(timeLeft<=0){
