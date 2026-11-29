@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Água, energia e ambiente · Aprende+</title>
+<meta name="description" content="Revê ETA, ETAR, microplásticos e fontes de energia.">
+<link rel="icon" href="../../favicon.svg">
+<link rel="stylesheet" href="../kit.css">
+</head>
+<body>
+<script src="../kit.js"></script>
+<script>
+const main = K.page({ title: "Água, energia e ambiente", subject: 'cie', emoji: '♻️', intro: "Uma <b>ETA</b> trata água para abastecimento. Uma <b>ETAR</b> trata águas residuais. Fontes como o Sol, o vento e a água em movimento podem fornecer energia renovável." });
+const box = K.el('div');
+main.append(box);
+const questions = [
+  {
+    "q": "Qual destas instalações prepara água para abastecimento?",
+    "a": "ETA",
+    "e": "A ETA trata água para que possa ser usada no abastecimento.",
+    "o": [
+      "ETA",
+      "ETAR",
+      "Central eólica",
+      "Aterro"
+    ]
+  },
+  {
+    "q": "Onde são tratadas as águas residuais domésticas?",
+    "a": "ETAR",
+    "e": "A ETAR trata a água que sai dos esgotos.",
+    "o": [
+      "ETAR",
+      "ETA",
+      "Parque solar",
+      "Ecocentro"
+    ]
+  },
+  {
+    "q": "Qual é uma fonte de energia renovável?",
+    "a": "Vento",
+    "e": "O vento repõe-se naturalmente e pode mover turbinas.",
+    "o": [
+      "Vento",
+      "Carvão",
+      "Petróleo",
+      "Gás natural"
+    ]
+  },
+  {
+    "q": "Que aparelho transforma diretamente luz solar em eletricidade?",
+    "a": "Painel fotovoltaico",
+    "e": "As células fotovoltaicas convertem luz em eletricidade.",
+    "o": [
+      "Painel fotovoltaico",
+      "Turbina eólica",
+      "Bomba de água",
+      "Filtro"
+    ]
+  },
+  {
+    "q": "O que são microplásticos?",
+    "a": "Partículas pequenas de plástico",
+    "e": "Alguns microplásticos formam-se quando objetos de plástico se fragmentam.",
+    "o": [
+      "Partículas pequenas de plástico",
+      "Gotas de óleo",
+      "Grãos de sal",
+      "Pequenos seres vivos"
+    ]
+  },
+  {
+    "q": "Como podem microplásticos chegar à cadeia alimentar?",
+    "a": "Um peixe engole partículas",
+    "e": "As partículas podem ser ingeridas por animais aquáticos.",
+    "o": [
+      "Um peixe engole partículas",
+      "Formam nuvens",
+      "Dissolvem-se em oxigénio",
+      "Transformam-se em sal"
+    ]
+  },
+  {
+    "q": "Que opção evita criar resíduos de embalagens todos os dias?",
+    "a": "Usar uma garrafa reutilizável",
+    "e": "Reutilizar a garrafa evita gastar uma nova a cada utilização.",
+    "o": [
+      "Usar uma garrafa reutilizável",
+      "Comprar várias garrafas individuais",
+      "Deitar embalagens no chão",
+      "Trocar de garrafa descartável a cada pausa"
+    ]
+  },
+  {
+    "q": "De onde vem a energia aproveitada numa central hidroelétrica?",
+    "a": "Água em movimento",
+    "e": "A água faz girar as turbinas ligadas aos geradores.",
+    "o": [
+      "Água em movimento",
+      "Vento",
+      "Carvão",
+      "Luz solar direta"
+    ]
+  }
+];
+K.quiz(box, { questions });
+</script>
+</body>
+</html>
