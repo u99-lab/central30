@@ -5230,9 +5230,12 @@ function takeHomeCar(type, color) {
 function homeMenu(title, items) { openMenu(title, items.map((it) => ({ ...it, run() { const r = it.run(); if (r) closeShop(); return false; } }))); }
 function openHomeSafe(message = '') {
   const H = progress.home;
+  if(!Number.isFinite(H.safe)||H.safe<0)H.safe=0;
+  let busy=false;
   function transfer(deposit, all = false) {
+    if(busy)return false;
     const balance = deposit ? player.money : H.safe;
-    const raw = $('safe-amount').value.trim();
+    const raw = ($('safe-amount')?.value||'').trim().replace(/[\s\u00a0\u202f]/g,'');
     const amount = all ? balance : (/^\d+$/.test(raw) ? Number(raw) : NaN);
     const status = $('safe-status');
     if (!Number.isFinite(amount) || amount <= 0 || (!all && !Number.isSafeInteger(amount))) {
@@ -5247,10 +5250,8 @@ function openHomeSafe(message = '') {
     if (!Number.isFinite(nextSafe) || !Number.isFinite(nextWallet) || nextSafe < 0 || nextWallet < 0 || nextSafe > Number.MAX_SAFE_INTEGER || nextWallet > Number.MAX_SAFE_INTEGER) {
       status.textContent = 'Valor inválido.'; return false;
     }
-    H.safe = nextSafe;
-    player.money = nextWallet;
-    hud.money(deposit ? -amount : amount, true);
-    openHomeSafe((deposit ? 'Guardaste ' : 'Levantaste ') + fmtMoney(amount) + '.');
+    busy=true;
+    try{H.safe=nextSafe;player.money=nextWallet;hud.money(deposit?-amount:amount,true);$('safe-balances').textContent='Carteira: '+fmtMoney(player.money)+' · Cofre: '+fmtMoney(H.safe);$('safe-amount').value='';status.textContent=(deposit?'Guardaste ':'Levantaste ')+fmtMoney(amount)+'.';saveGame();}finally{busy=false;}
     return false;
   }
   openMenu('COFRE', [
@@ -5262,13 +5263,15 @@ function openHomeSafe(message = '') {
   const box = $('shop-items');
   const panel = document.createElement('div');
   panel.style.cssText = 'padding:12px;border:1px solid #ffffff35;border-radius:10px;display:grid;gap:8px;text-align:left;';
-  panel.innerHTML = '<strong>Carteira: ' + fmtMoney(player.money) + ' · Cofre: ' + fmtMoney(H.safe) + '</strong><label for="safe-amount">Montante em euros (€)</label><input id="safe-amount" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Ex.: 250" style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;background:#151d26;color:white;border:1px solid #ffffff55;font-size:16px"><div id="safe-status" role="status" aria-live="polite" style="min-height:1.4em;color:#ffdb8d"></div>';
+  panel.innerHTML = '<strong id="safe-balances">Carteira: ' + fmtMoney(player.money) + ' · Cofre: ' + fmtMoney(H.safe) + '</strong><label for="safe-amount">Montante em euros (€)</label><input id="safe-amount" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Ex.: 250" style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;background:#151d26;color:white;border:1px solid #ffffff55;font-size:16px"><div id="safe-status" role="status" aria-live="polite" style="min-height:1.4em;color:#ffdb8d"></div>';
   box.prepend(panel);
   $('safe-status').textContent = message;
   const input = $('safe-amount');
   input.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); });
   input.addEventListener('keyup', e => { if (e.key !== 'Escape') e.stopPropagation(); });
   input.addEventListener('focus', clearBEInput);
+  for(const b of box.querySelectorAll('button.item')){b.style.touchAction='manipulation';b.style.minHeight='44px';}
+  clearBEInput();
 }
 function mansionUse(key) {
   const H = progress.home, done = () => { sfx.pickup(); saveGame(); };
@@ -6405,15 +6408,16 @@ window.C30pause = (force) => {
   if (game.state !== 'play') return;
   if (!$('shop').hidden) { if (!force) closeShop(); return; }
   if (game.mapOpen && !force) { toggleMap(); return; }
-  if (!game.paused) setPause(true); else if (!force && !$('pause').hidden) setPause(false);
+  const next=typeof force==='boolean'?force:!game.paused;
+  if(next!==game.paused)setPause(next);
 };
-window.C30isPaused = () => game.state === 'play' && !!game.paused;
+window.C30isPaused = () => game.state === 'play' && !!game.paused && !$('pause').hidden;
 window.C30save = () => { try { saveGame(); } catch (e) {} };
 window.C30startGame = () => { if (game.state === 'title' && !$('play').disabled) startGame(); };
 
 $('resume').addEventListener('click', () => setPause(false));
 $('shop-close').addEventListener('click', closeShop);
-addEventListener('keydown', (e) => { if (!$('shop').hidden && e.target?.id !== 'safe-amount' && /^Digit[1-6]$/.test(e.code)) buyItem(+e.code.slice(5) - 1); });
+addEventListener('keydown', (e) => { if (!e.repeat && !$('shop').hidden && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target?.tagName||'') && /^Digit[1-6]$/.test(e.code)) buyItem(+e.code.slice(5) - 1); });
 $('vol').addEventListener('input', (e) => { settings.volume = e.target.value / 100; sfx.setVolume(settings.volume); saveSettings(); });
 $('sens').addEventListener('input', (e) => { settings.sens = e.target.value / 100; saveSettings(); });
 document.querySelectorAll('#qual input').forEach((r) => r.addEventListener('change', (e) => { if (!e.target.checked) return; setQualityLive(e.target.value, true); $('fps').textContent = `Qualidade atual: ${QUALITY[settings.q].name} · aplicada já, sem recarregar`; }));
