@@ -213,6 +213,7 @@ body.touch #stars { font-size: 22px; height: 24px; }
     <button class="tb" id="tb-jump" type="button">SALTAR</button>
     <button class="tb fire" id="tb-fire" type="button">FOGO</button>
     <button class="tb" id="tb-radio" type="button">RÁDIO</button>
+    <button class="tb" id="tb-lights" type="button" style="display:none">LUZES</button>
     <button class="tb" id="tb-run" type="button">CORRER</button>
     <button class="tb" id="tb-enter" type="button">ENTRAR</button>
     <button class="tb" id="tb-cam" type="button">CÂM</button>
@@ -239,7 +240,7 @@ body.touch #stars { font-size: 22px; height: 24px; }
         <dt>Espaço</dt><dd>Saltar · travão de mão</dd>
         <dt>F</dt><dd>Entrar / sair / roubar veículo</dd>
         <dt>Q E · 1-5</dt><dd>Mudar de arma</dd>
-        <dt>R · H</dt><dd>Rádio · buzina</dd>
+        <dt>R · H</dt><dd>Rádio · buzina</dd><dt>L</dt><dd>Ligar / desligar faróis</dd>
         <dt>V</dt><dd>Mudar de câmara</dd>
         <dt>M · Esc</dt><dd>Mapa · pausa</dd>
       </dl>
@@ -1766,7 +1767,7 @@ function buildWorld() {
       const ry = Math.atan2(-dz, dx);
       const m = M.trs(x, 0, z, 0, ry, 0);
       poleMesh.setMatrixAt(i, m); headMesh.setMatrixAt(i, m);
-      poolMesh.setMatrixAt(i, M.trs(x + dx * 2, 0.06, z + dz * 2, 0, 0, 0, 13, 1, 13));
+      poolMesh.setMatrixAt(i, M.trs(x + dx * 2, 0.06, z + dz * 2, 0, 0, 0, 15, 1, 15));
       lamps.push({ x, z, ry, i, c: addCircle(x, z, 0.25, { lamp: i }), down: false });
     });
     poleMesh.castShadow = true;
@@ -2118,8 +2119,8 @@ function updateEnvironment(dt, focus) {
   for (const m of envMats.windows) m.emissiveIntensity = 0.08 + night * 1.5;
   envMats.neon.color.setScalar(0.5 + night * 2.2);
   envMats.signs.color.setScalar(0.45 + night * 1.8);
-  envMats.lampHead.color.set('#fff0c8').multiplyScalar(0.6 + night * 2.5);
-  envMats.pools.opacity = night * 0.6;
+  envMats.lampHead.color.set('#fff0c8').multiplyScalar(0.6 + night * 3.2);
+  envMats.pools.opacity = night * 0.8;
   const wu = envMats.water.uniforms;
   wu.time.value += dt; wu.night.value = night; wu.detail.value = visualQ.water;
   wu.sunCol.value.copy(sunLight.color).multiplyScalar(night > 0.5 ? 0.25 : 1);
@@ -2352,7 +2353,7 @@ function renderCars(time) {
     const interior = car === player.car && cockpit && cockpit.g.visible;
     R.body.setMatrixAt(R.n, interior ? _tm.makeScale(0, 0, 0) : _cm);
     R.body.setColorAt(R.n, car.dead ? _burnt : car.color);
-    R.lights.setMatrixAt(R.n, car.dead || interior || (!car.driver && !car.siren) ? _tm.makeScale(0, 0, 0) : _cm);
+    R.lights.setMatrixAt(R.n, car.dead || interior || (car === player.car ? !car.lightsOn : (!car.driver && !car.siren)) ? _tm.makeScale(0, 0, 0) : _cm);
     R.n++;
     const t = car.t, s = t.r / 0.36;
     if (sn < MAXC && car.y - groundH(car.x, car.z) < 25) { const gh = groundH(car.x, car.z), up = Math.max(0, car.y - gh); _e.set(0, car.yaw, 0); _q.setFromEuler(_e); _pos.set(car.x, gh + 0.04, car.z); const k = 1 / (1 + up * 0.25); _scl.set(t.W * 1.9 * k, 1, t.L * 1.35 * k); _wm.compose(_pos, _q, _scl); carRender.blob.setMatrixAt(sn++, _wm); _scl.set(1, 1, 1); }
@@ -2389,9 +2390,9 @@ function renderCars(time) {
   carRender.barR.instanceMatrix.needsUpdate = carRender.barB.instanceMatrix.needsUpdate = true;
   // farol real no carro do jogador
   const pc = player.car, sp = carRender.spot;
-  if (pc && !pc.dead && night > 0.2) {
+  if (pc && !pc.dead && pc.lightsOn && !pc.t.plane) {
     const sy = Math.sin(pc.yaw), cy = Math.cos(pc.yaw);
-    sp.intensity = 90 * night;
+    sp.intensity = 90;
     sp.position.set(pc.x + sy * (pc.t.L / 2), pc.y + 1.0, pc.z + cy * (pc.t.L / 2));
     sp.target.position.set(pc.x + sy * 22, pc.y, pc.z + cy * 22);
   } else sp.intensity = 0;
@@ -2405,7 +2406,7 @@ class Car {
     this.color = new THREE.Color(color || pick(t.colors));
     this.x = x; this.z = z; this.y = groundH(x, z); this.yaw = yaw;
     this.vx = 0; this.vz = 0; this.vy = 0; this.av = 0; this.air = false; this.lastVyG = 0; this.airTime = 0;
-    this.steer = 0; this.wheelSpin = 0; this.pitch = 0; this.roll = 0; this.lastVf = 0;
+    this.lightsOn = false; this.steer = 0; this.wheelSpin = 0; this.pitch = 0; this.roll = 0; this.lastVf = 0;
     this.health = 100; this.burning = 0; this.dead = false; this.deadT = 0;
     this.driver = null; this.ai = null; this.police = !!t.police; this.siren = false;
     this.inp = { thr: 0, steer: 0, hb: false };
@@ -5364,7 +5365,7 @@ function mansionUse(key) {
         { name: 'Encomendar um desportivo', desc: 'Entregue à porta de casa, já melhorado na oficina', price: 3000, can: () => !homeOwnedCars().includes('sport'), cant: 'Já tens este carro na garagem', run() { orderHomeCar('sport', '#ff4a2b'); hud.toast('O teu desportivo está à porta.'); return true; } },
         { name: 'Encomendar uma mota', desc: 'Entregue à porta de casa', price: 1200, can: () => !homeOwnedCars().includes('moto'), cant: 'Já tens esta mota na garagem', run() { orderHomeCar('moto', '#111111'); hud.toast('A tua mota está à porta.'); return true; } },
         { name: 'Ver estatísticas', desc: `Abates ${player.stats.kills} · assaltos ${player.stats.robs || 0} · táxi ${player.stats.fares || 0} · saltos ${progress.jumps.length}`, tag: '', run() { return true; } },
-        { name: 'Desligar', desc: '', tag: '', run() { sfx.stopHomeRadio(); closeShop(); } },
+        { name: 'Desligar', desc: '', tag: '', run() { closeShop(); } },
       ]); break;
     }
     case 'bench':
@@ -5840,6 +5841,7 @@ const hud = (() => {
       if (isTouch) {
         const inCar = !!c, lab = (id, t) => { const b = $(id); if (b.textContent !== t) b.textContent = t; };
         lab('tb-jump', inCar ? 'TRAVÃO' : 'SALTAR'); lab('tb-weapon', inCar ? 'NITRO' : 'ARMA'); $('tb-weapon').style.display=inCar&&!canNitro(c)?'none':'';if(inCar&&!canNitro(c))touch.nitro=false; lab('tb-radio', inCar ? 'RÁDIO' : 'MAPA'); lab('tb-run', inCar ? 'BUZINA' : touch.run ? 'ANDAR' : 'CORRER'); lab('tb-enter', inCar || (inside.I && d2(player.x, player.z, inside.I.door.x, inside.I.door.z) < 1.8 * 1.8) ? 'SAIR' : inside.I ? 'USAR' : 'ENTRAR');
+        $('tb-lights').style.display = inCar && !c.t.plane ? '' : 'none'; lab('tb-lights', inCar && c.lightsOn ? 'LUZ ON' : 'LUZ OFF'); $('tb-lights').classList.toggle('on', !!(inCar && c.lightsOn));
         $('tb-run').classList.toggle('on', !inCar && touch.run);
       }
       el.cross.classList.toggle('on', !w.melee && game.state === 'play' && !(c && c.t.plane) && cam.mode !== 4); el.cross.classList.toggle('aim', !c && player.aiming);
@@ -5870,6 +5872,7 @@ function initTouch() {
   hold('tb-jump', () => { touch.jump = true; pressed.Space = true; }, () => (touch.jump = false));
   hold('tb-enter', () => { pressed.KeyF = true; });
   hold('tb-weapon', () => { if (player.car) touch.nitro = canNitro(player.car); else pressed.KeyE = true; }, () => { touch.nitro = false; });
+  hold('tb-lights', () => { pressed.KeyL = true; });
   hold('tb-radio', () => { if (player.car) pressed.KeyR = true; else pressed.KeyM = true; });
   hold('tb-cam', () => { pressed.KeyV = true; });
   hold('tb-run', () => { if (player.car) { pressed.KeyH = true; return; } touch.run = !touch.run; $('tb-run').classList.toggle('on', touch.run); });
@@ -6311,6 +6314,7 @@ function update(dt, rdt) {
     if (consume('KeyQ')) nextWeapon(-1);
     if (consume('KeyE')) nextWeapon(1);
     for (let i = 1; i <= 5; i++) if (consume('Digit' + i)) { if (player.owned[WEAPONS[i - 1].id]) player.wIdx = i - 1; }
+    if (consume('KeyL') && player.car && !player.car.dead && !player.car.t.plane) { player.car.lightsOn = !player.car.lightsOn; hud.toast(player.car.lightsOn ? 'Faróis ligados' : 'Faróis desligados'); }
     if (consume('KeyR') && player.car) sfx.radioNext();
     if (consume('KeyV') || consume('KeyC')) { cam.mode = (cam.mode + 1) % CAM_NAMES.length; if (cam.mode === 5) cam.yaw = (player.car || player).yaw; cam.cine = null; cam.inited = false; hud.toast(CAM_NAMES[cam.mode], 1.5); }
     const useF = consume('KeyF'), useEnter = consume('Enter');
