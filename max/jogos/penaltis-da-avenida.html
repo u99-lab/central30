@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Penáltis da Avenida</title>
+<link rel="stylesheet" href="arcada3d.css">
+<script defer src="../../engines/r128.js"></script>
+<script defer src="arcada3d.js"></script>
+</head>
+<body data-game="football">
+<main>
+<header><h1>Penáltis da Avenida</h1><strong id="hud"></strong></header>
+<div id="scene" tabindex="-1" role="region" aria-label="Área de jogo 3D"></div>
+<div class="controls" aria-label="Controlos do jogo"><button type="button" data-action="left" aria-pressed="false">◀ Esquerda</button>
+<button type="button" data-action="right" aria-pressed="false">Direita ▶</button>
+<button type="button" data-action="up" aria-pressed="false">↑ Alto</button>
+<button type="button" data-action="down" aria-pressed="false">↓ Baixo</button>
+<button type="button" data-action="action" aria-pressed="false">⚽ Rematar</button></div>
+<p id="status" role="status">Escolhe um dos seis alvos e tenta bater o guarda-redes em oito remates. A bola demora a chegar, por isso antecipa a defesa.</p>
+<div class="controls">
+<button type="button" id="start">Jogar</button>
+<button type="button" id="pause" disabled>Pausa</button>
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Labirinto do Cristal</title>
+<link rel="stylesheet" href="arcada3d.css">
+<script defer src="../../engines/r128.js"></script>
+<script defer src="arcada3d.js"></script>
+</head>
+<body data-game="maze">
+<main>
+<header><h1>Labirinto do Cristal</h1><strong id="hud"></strong></header>
+<div id="scene" tabindex="-1" role="region" aria-label="Área de jogo 3D"></div>
+<div class="controls" aria-label="Controlos do jogo"><button type="button" data-action="left" aria-pressed="false">◀ Esquerda</button>
+<button type="button" data-action="right" aria-pressed="false">Direita ▶</button>
+<button type="button" data-action="up" aria-pressed="false">↑ Cima</button>
+<button type="button" data-action="down" aria-pressed="false">↓ Baixo</button></div>
+<p id="status" role="status">Conduz o robô até ao cristal verde. Cada partida gera um labirinto diferente, com cronómetro e contador de passos.</p>
+<div class="controls">
+<button type="button" id="start">Jogar</button>
+<button type="button" id="pause" disabled>Pausa</button>
+</div>
+</main>
+</body>
+</html>
