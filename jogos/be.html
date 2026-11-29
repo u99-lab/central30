@@ -2070,7 +2070,7 @@ function keyColor(h, idx, out) {
 const _fog = new THREE.Color(), _skyc = new THREE.Color(), _grd = new THREE.Color();
 function updateEnvironment(dt, focus) {
   const h = world.hour;
-  const a = (Math.PI * (h - 6)) / 12.6;
+  const a = (Math.PI * (h - 6)) / 12;
   sunDir.set(-Math.cos(a), Math.sin(a), 0.28).normalize();
   const elev = sunDir.y;
   world.day = smooth(-0.06, 0.22, elev);
@@ -2143,7 +2143,7 @@ function updateEnvironment(dt, focus) {
   const B = animated.beacon;
   if (B) { B.beam.rotation.y += dt * 0.9; B.mat.opacity = night * 0.16; }
   // mapa de ambiente (reflexos)
-  if (Math.abs(h - world.lastEnvHour) > 0.25 && Math.abs(h - world.lastEnvHour) < 23.7) {
+  if (!Number.isFinite(world.lastEnvHour) || world.lastEnvHour < 0 || Math.min(Math.abs(h - world.lastEnvHour), 24 - Math.abs(h - world.lastEnvHour)) > 0.25) {
     world.lastEnvHour = h;
     envScene.userData.ground.material.color.copy(_grd).multiplyScalar(0.6);
     const old = scene.environment;
@@ -4329,7 +4329,7 @@ function propMenu(p) {
     ]);
   } else {
     openMenu(p.name.toUpperCase(), [
-      { name: 'Dormir até de manhã', desc: 'Recupera a saúde e guarda o jogo', tag: '08:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { hud.fade(); world.hour = 8; world.lastEnvHour = -10; restoreHealth(); spawnPropCar(p); closeShop(); hud.toast('Dormiste como uma pedra. Jogo guardado.'); } },
+      { name: 'Dormir até de manhã', desc: 'Recupera a saúde e guarda o jogo', tag: '08:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { sleepUntil(8); spawnPropCar(p); closeShop(); hud.toast('Dormiste como uma pedra. Jogo guardado.'); } },
       { name: 'Trocar de roupa', desc: 'Casaco de outra cor', tag: 'grátis', run() { player.cShirt.set(rpick(['#cf3a26', '#1f6feb', '#16a37f', '#f2b84b', '#222222', '#e8e1d0', '#8e44ad'])); return true; } },
       { name: 'Sair', desc: '', tag: '', run() { closeShop(); } },
     ]);
@@ -5213,7 +5213,40 @@ const OUTFITS = [
   ['Verão', '#f2b84b', '#c2b280'], ['Motociclista', '#3a2a20', '#1d1d1d'], ['Escarlate', '#ff4a2b', '#e8e1d0'], ['Verde tropa', '#4b5320', '#3d4a2a'],
 ];
 function applyOutfit() { const o = OUTFITS[progress.home.outfit % OUTFITS.length]; player.cShirt.set(o[1]); player.cPants.set(o[2]); }
-function passHours(h) { world.hour = (world.hour + h) % 24; world.lastEnvHour = -10; hud.fade(); }
+function setGameHour(h) {
+  world.hour = ((h % 24) + 24) % 24;
+  world.lastEnvHour = -1;
+  updateEnvironment(0, {x: player.x, z: player.z});
+  hud.fade();
+}
+function passHours(h) { setGameHour(world.hour + h); }
+function sleepUntil(h) {
+  setGameHour(h);
+  restoreHealth();
+  saveGame();
+  const mins = Math.round(h * 60) % 1440;
+  hud.toast('Acordaste às ' + String(Math.floor(mins / 60)).padStart(2,'0') + ':' + String(mins % 60).padStart(2,'0') + '.');
+  return true;
+}
+function chooseSleepTime() {
+  openMenu('ESCOLHER HORA DE ACORDAR', [
+    {name:'Dormir até à hora escolhida', can:()=>wanted.level===0, run(){
+      const value = $('wake-time').value;
+      if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)) { hud.toast('Escolhe uma hora válida.'); return false; }
+      const [h,m] = value.split(':').map(Number);
+      sleepUntil(h+m/60); closeShop(); return false;
+    }},
+    {name:'Cancelar',run(){closeShop();return false;}}
+  ]);
+  const input = document.createElement('input');
+  input.id='wake-time'; input.type='time'; input.value='08:00'; input.step='60';
+  input.setAttribute('aria-label','Hora de acordar');
+  input.style.cssText='width:100%;padding:12px;font-size:18px;background:#151d26;color:white;border:1px solid #ffffff55;border-radius:8px;box-sizing:border-box';
+  input.addEventListener('keydown',e=>{if(e.key!=='Escape')e.stopPropagation();});
+  input.addEventListener('keyup',e=>{if(e.key!=='Escape')e.stopPropagation();});
+  $('shop-items').prepend(input);
+  clearBEInput();
+}
 function homeOutside() { const s = SPOT.home, b = nearestBlock(s.x, s.z); return { x: s.x, z: s.z + (s.z > roadC(b.bj) + CELL / 2 ? 3 : -3) }; }
 function homeCarSpot() {
   const s = SPOT.home, b = nearestBlock(s.x, s.z);
@@ -5314,9 +5347,10 @@ function mansionUse(key) {
       done(); break;
     case 'bed':
       homeMenu('CAMA', [
-        { name: 'Dormir até de manhã', desc: 'Saúde cheia e jogo guardado', tag: '08:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { hud.fade(); world.hour = 8; world.lastEnvHour = -10; restoreHealth(); saveGame(); hud.toast('Bom dia! Jogo guardado.'); return true; } },
+        { name: 'Dormir até de manhã', desc: 'Saúde cheia e jogo guardado', tag: '08:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { return sleepUntil(8); } },
+        { name: 'Escolher hora de acordar', desc: 'Qualquer hora entre 00:00 e 23:59', run() { chooseSleepTime(); return false; } },
         { name: 'Dormir uma sesta', desc: 'Passa 2 horas', tag: '2 h', run() { passHours(2); restoreHealth(); return true; } },
-        { name: 'Dormir até à noite', desc: 'Acorda às 21:00', tag: '21:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { hud.fade(); world.hour = 21; world.lastEnvHour = -10; restoreHealth(); saveGame(); return true; } },
+        { name: 'Dormir até à noite', desc: 'Acorda às 21:00', tag: '21:00', can: () => wanted.level === 0, cant: 'Não dá para dormir com a polícia atrás de ti', run() { return sleepUntil(21); } },
         { name: 'Guardar o jogo', desc: '', tag: '', run() { saveGame(); hud.toast('Jogo guardado.'); return true; } },
         { name: 'Sair', desc: '', tag: '', run() { closeShop(); } },
       ]); break;
