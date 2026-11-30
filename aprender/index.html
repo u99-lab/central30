@@ -1,6 +1,26 @@
 <!doctype html>
 <html lang="pt">
 <head>
+<script>
+try {
+  const RESET = '2026-11-30-reset5';
+  const owned = k => typeof k === 'string' && (/^(?:c30(?:[._]|max[._]|aprender_|dev[._]|sec)|craques3d[._]|vfig[._]|patrao[._]|jdc[._]|aeronaut[._]|baia-escarlate-|rotadosol[._]|cq[._]|lr[-._]|central30[._])/i.test(k));
+  if (localStorage.getItem('c30.reset') !== RESET) {
+    const del = [];
+    for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if(owned(k)) del.push(k); }
+    del.forEach(k=>localStorage.removeItem(k));
+    localStorage.setItem('c30.reset', RESET);
+    window.__C30_DID_RESET=true;
+  }
+  if (sessionStorage.getItem('c30.reset') !== RESET) {
+    const del=[];
+    for (let i=0;i<sessionStorage.length;i++) { const k=sessionStorage.key(i); if(owned(k)) del.push(k); }
+    del.forEach(k=>sessionStorage.removeItem(k));
+    sessionStorage.setItem('c30.reset',RESET);
+  }
+} catch(e) {}
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aprende+</title>
