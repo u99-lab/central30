@@ -2353,7 +2353,7 @@ function renderCars(time) {
     const interior = car === player.car && cockpit && cockpit.g.visible;
     R.body.setMatrixAt(R.n, interior ? _tm.makeScale(0, 0, 0) : _cm);
     R.body.setColorAt(R.n, car.dead ? _burnt : car.color);
-    R.lights.setMatrixAt(R.n, car.dead || interior || (car === player.car ? !car.lightsOn : (!car.driver && !car.siren)) ? _tm.makeScale(0, 0, 0) : _cm);
+    R.lights.setMatrixAt(R.n, car.dead || interior || !(car.driver && car.driver.isPed ? night > 0.05 : car.lightsOn) ? _tm.makeScale(0, 0, 0) : _cm);
     R.n++;
     const t = car.t, s = t.r / 0.36;
     if (sn < MAXC && car.y - groundH(car.x, car.z) < 25) { const gh = groundH(car.x, car.z), up = Math.max(0, car.y - gh); _e.set(0, car.yaw, 0); _q.setFromEuler(_e); _pos.set(car.x, gh + 0.04, car.z); const k = 1 / (1 + up * 0.25); _scl.set(t.W * 1.9 * k, 1, t.L * 1.35 * k); _wm.compose(_pos, _q, _scl); carRender.blob.setMatrixAt(sn++, _wm); _scl.set(1, 1, 1); }
@@ -2365,7 +2365,7 @@ function renderCars(time) {
       _wm.multiply(_rm.makeRotationX(-car.wheelSpin)).multiply(_tm.makeScale(s, s, s));
       carRender.wheels.setMatrixAt(wn++, _wm);
     }
-    if (cn < MAXC && night > 0.05 && !car.dead && car.driver && car !== player.car && !car.air && !t.plane) {
+    if (cn < MAXC && night > 0.05 && !car.dead && (car.driver && car.driver.isPed ? true : car.lightsOn) && car !== player.car && !car.air && !t.plane) {
       _wm.copy(_cm).multiply(_tm.makeTranslation(0, 0.07, t.L / 2 + 6.2)).multiply(_tm.makeScale(t.W / 1.9, 1, 1));
       carRender.cones.setMatrixAt(cn++, _wm);
     }
@@ -3782,7 +3782,7 @@ function updateStreaming(dt) {
   const px = camFocus.x, pz = camFocus.z;
   // remove carros distantes
   for (let i = cars.length - 1; i >= 0; i--) {
-    const c = cars[i]; if (c === player.car || c.mission || c.parked) continue;
+    const c = cars[i]; if (c === player.car || c === player.lastCar || c.homeCar || c.mission || c.parked) continue;
     const dd = d2(c.x, c.z, px, pz);
     if (c.routeDone || (c.ai && c.ai.type === 'route' && dd > 850 * 850) || (c.ai && c.ai.type === 'traffic' && dd > 290 * 290) || (!c.ai && dd > 330 * 330) || (c.dead && dd > 160 * 160 && !inView(c.x, 1, c.z))) {
       if (!inView(c.x, 1, c.z) || dd > 400 * 400) removeCar(c);
@@ -6070,6 +6070,7 @@ function tryEnterCar() {
   const c = nearestEnterableCar(); if (!c) return;
   if (c.burning > 0) { hud.toast('Está a arder!'); return; }
   if (c.driver && c.driver.isPed) {
+    c.lightsOn = world.night > 0.05;
     const wasCop = c.driver.kind === 'cop';
     const d = ejectDriver(c);
     if (c.police || wasCop) { addWanted(2, 'jack-police', true); if (d) { d.ai.angry = player; d.homeCar = null; } }
@@ -6087,7 +6088,7 @@ function exitCar(force) {
   const c = player.car; if (!c) return;
   c.boost = false;
   cam.inited = false; cam.cine = null; cam.autoT = 0;
-  player.car = null; c.driver = null; c.inp.thr = 0; c.inp.steer = 0; c.inp.hb = true;
+  player.car = null; c.driver = null; c.parked = true; c.inp.thr = 0; c.inp.steer = 0; c.inp.hb = true;
   const lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw);
   player.x = c.x + lx * (c.t.W / 2 + 0.75); player.z = c.z + lz * (c.t.W / 2 + 0.75); player.y = c.y; player.yaw = c.yaw;
   const r = pushCircle(player.x, player.z, 0.35, player.y + 0.5);
