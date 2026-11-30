@@ -2084,7 +2084,7 @@ function updateEnvironment(dt, focus) {
   u.rayleigh.value = 1.6 + gold * 2.4;
   u.turbidity.value = 4 + gold * 6;
   u.mieCoefficient.value = 0.004 + gold * 0.006;
-  u.skyGain.value = lerp(0.04, 0.5, smooth(-0.2, 0.15, elev)) * (1 - gold * 0.25);
+  u.skyGain.value = lerp(0.015, 0.5, smooth(-0.2, 0.15, elev)) * (1 - gold * 0.25);
   sky.position.copy(camera.position);
   starPoints.position.copy(camera.position);
   starPoints.material.opacity = night * 0.95;
@@ -2099,13 +2099,13 @@ function updateEnvironment(dt, focus) {
   envMats.clouds.opacity = 0.35 + 0.5 * (1 - night * 0.6);
   // luzes
   sunLight.color.set('#fff3e2').lerp(_ca.set('#ff8a4a'), gold);
-  sunLight.intensity = 2.7 * day + 0.32 * night;
+  sunLight.intensity = 2.7 * day + 0.12 * night;
   if (night > 0.5) { sunLight.color.set('#8aa6ff'); }
   const ld = night > 0.5 ? moonDir : sunDir;
   sunLight.position.set(focus.x + ld.x * 300, ld.y * 300, focus.z + ld.z * 300);
   sunLight.target.position.set(focus.x, 0, focus.z);
   hemiLight.color.copy(_skyc); hemiLight.groundColor.copy(_grd);
-  hemiLight.intensity = 0.5 + 0.45 * day + night * 0.35;
+  hemiLight.intensity = 0.5 + 0.45 * day - night * 0.25;
   scene.fog.color.copy(_fog);
   const visualQ = QUALITY[settings.q];
   scene.fog.near = lerp(140, 70, night) * visualQ.fogScale; scene.fog.far = lerp(1500, 900, night) * visualQ.fogScale;
@@ -2114,7 +2114,7 @@ function updateEnvironment(dt, focus) {
   if (envMats.road) envMats.road.envMapIntensity = (1 + weather.rain * 1.5) * (.5 + visualQ.lighting * .5);
   hemiLight.intensity *= 1.08 - visualQ.lighting * .08;
   sunLight.intensity *= .85 + visualQ.lighting * .15;
-  renderer.toneMappingExposure = lerp(0.88 + gold * 0.08, 1.25, night);
+  renderer.toneMappingExposure = lerp(0.88 + gold * 0.08, 0.82, night);
   // emissivos
   for (const m of envMats.windows) m.emissiveIntensity = 0.08 + night * 1.5;
   envMats.neon.color.setScalar(0.5 + night * 2.2);
@@ -6356,7 +6356,7 @@ function update(dt, rdt) {
   updateTrafficLights();
   updateStreetProps(dt);
   if (game.state === 'play') updateRoadblocks(dt);
-  if (bloom) bloom.strength = 0.32 + world.night * 0.5;
+  if (bloom) bloom.strength = 0.32 + world.night * 0.2;
   player.hurtT = Math.max(0, player.hurtT - rdt * 1.2);
   hurtEl.style.opacity = String(Math.min(1, player.hurtT + (player.health < 25 && game.state === 'play' ? 0.35 + Math.sin(game.time * 6) * 0.15 : 0)));
   sfx.update(dt);
