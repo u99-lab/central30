@@ -1,25 +1,24 @@
 <!doctype html>
-<html lang="pt-PT">
+<html lang="pt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Viaduto Turbo</title>
+<title>Grande Prémio da Serra</title>
 <link rel="stylesheet" href="arcada3d.css?v=3">
 <script defer src="../../engines/r128.js"></script>
-<script defer src="arcada3d.js?v=3"></script>
+<script defer src="arcada3d.js?v=4"></script>
 </head>
-<body data-game="driving">
+<body data-game="rally">
 <main>
-<header><h1>Viaduto Turbo</h1><strong id="hud"></strong></header>
+<header><h1>Grande Prémio da Serra</h1><strong id="hud"></strong></header>
 <div id="scene" tabindex="-1" role="region" aria-label="Área de jogo 3D"></div>
 <div class="controls" aria-label="Controlos do jogo"><button type="button" data-action="left" aria-pressed="false">◀ Esquerda</button>
 <button type="button" data-action="right" aria-pressed="false">Direita ▶</button>
+<button type="button" data-action="up" aria-pressed="false">Acelerar</button>
+<button type="button" data-action="down" aria-pressed="false">Travar</button>
 <button type="button" data-action="action" aria-pressed="false">⚡ Turbo</button></div>
-<p id="status" role="status">Muda de faixa, evita as barreiras e apanha cristais para carregar o turbo. Chega aos 720 metros com três vidas.</p>
-<div class="controls">
-<button type="button" id="start">Jogar</button>
-<button type="button" id="pause" disabled>Pausa</button>
-</div>
+<p id="status" role="status">Corre três voltas contra três rivais. Acelera, trava, muda de faixa e usa o turbo para ultrapassar.</p>
+<div class="controls"><button type="button" id="start">Jogar</button><button type="button" id="pause" disabled>Pausa</button></div>
 </main>
 </body>
 </html>

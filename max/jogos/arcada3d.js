@@ -32,22 +32,17 @@
   scene.add(sun);const rimLight=new T.DirectionalLight(0x75b9ff,.6);rimLight.position.set(12,6,-18);scene.add(rimLight);
   const mats = new Map();
   const unitBox = new T.BoxGeometry(1, 1, 1);
-  const unitSphere = new T.SphereGeometry(1, 12, 9);
-  const unitRing = new T.TorusGeometry(1, .075, 6, 24);
   const crystalGeometry = new T.OctahedronGeometry(.52);
   const bankGeometry = new T.ConeGeometry(1, 1, 5);
   const unitCylinder = new T.CylinderGeometry(1, 1, 1, 16);
-  const unitTire = new T.TorusGeometry(.74,.26,8,18);
-  const unitTree = new T.ConeGeometry(1,1,10);
   const roundedGeometry=new T.SphereGeometry(1,20,12);
   const difficulty = document.createElement('select');difficulty.id='difficulty';difficulty.setAttribute('aria-label','Dificuldade');difficulty.innerHTML='<option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option>';start.parentNode.insertBefore(difficulty,start);const level=()=>Number(difficulty.value);
   const instructions=status.textContent;
   const title=document.querySelector('h1').textContent;
   const guide=document.createElement('div');guide.className='arcade-intro';
-  const pictures={driving:'viaduto-turbo',football:'penaltis-da-avenida',flight:'drone-do-vale',maze:'labirinto-do-cristal'};
+  const pictures={rally:'grande-premio-da-serra',platforms:'ilhas-do-ceu'};
   const pic=document.createElement('img');pic.alt='Imagem original de '+title;pic.src=new URL('../img/'+pictures[mode]+'.jpg',document.baseURI).href;guide.append(pic);
-  const panel=document.createElement('div');panel.className='arcade-intro-panel';const heading=document.createElement('h2');heading.textContent=title;panel.append(heading);const sub=document.createElement('p');sub.textContent='NOVA EDIÇÃO 3D · Escolhe a dificuldade';panel.append(sub);const go=document.createElement('button');go.type='button';go.textContent='Começar partida ▶';go.onclick=()=>start.click();panel.append(go);guide.append(panel);host.append(guide);
-  const version=document.createElement('small');version.className='arcade-version';version.textContent='Edição 3 · 3D';document.querySelector('header').append(version);
+  const panel=document.createElement('div');panel.className='arcade-intro-panel';const heading=document.createElement('h2');heading.textContent=title;panel.append(heading);const sub=document.createElement('p');sub.textContent='Escolhe a dificuldade';panel.append(sub);const go=document.createElement('button');go.type='button';go.textContent='Começar partida ▶';go.onclick=()=>start.click();panel.append(go);guide.append(panel);host.append(guide);
   const extra=document.createElement('div');extra.className='arcade-extra';extra.hidden=true;host.append(extra);
   const meter=document.createElement('div');meter.className='arcade-meter';const fill=document.createElement('i');meter.append(fill);extra.append(meter);const info=document.createElement('b');extra.append(info);
   function showMeter(value,label){extra.hidden=false;fill.style.width=clamp(value,0,100)+'%';info.textContent=label;}
@@ -64,10 +59,7 @@
   }
 
   const box = (...args) => mesh(unitBox, ...args);
-  const sphere = (...args) => mesh(unitSphere, ...args);
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-  const pick = n => Math.floor(Math.random() * n);
-  const directions = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
   let game, playing = false, paused = false, dirty = true, previous = performance.now();
 
   function atmosphere(color, near, far) {
@@ -105,365 +97,261 @@
     return model;
   }
 
-  function driving() {
-    atmosphere(0x344c79, 45, 170);
-    const highway = new T.Group();
-    world.add(highway);
-    const segments = [];
-    const laneX = [-3.5, 0, 3.5];
-    const vehicles = [];
-    const pickups = [];const traffic=[];
-    box(0x172b47, 0, -4.4, -40, 240, .35, 260);
-    for (let i = 0; i < 13; i++) {
-      const section = new T.Group();
-      highway.add(section);
-      box(0x29344c, 0, -.09, 0, 11, .16, 8.04, section);
-      for (const x of [-5.55, 5.55]) {
-        box(0xd0ad65, x, .03, 0, .13, .06, 8, section);
-        box(0x3d5379, x * 1.21, .36, 0, .22, .72, 7.8, section);
-        box(0x91ddfa, x * 1.21, .77, -.1, .46, .12, .55, section);
-      }
-      for (const x of [-1.75, 1.75]) box(0x9daecd, x, .004, 0, .065, .02, 3.55, section);
-      for (const side of [-1, 1]) {
-        const h = 2 + (i * (side + 4) % 11);
-        box(side === 1 ? 0x34476b : 0x384366, side * (12 + i % 3 * 4), h / 2, 0, 4, h, 5.6, section);
-        box(0x7acceb, side * (12 + i % 3 * 4), h * .69, 2.82, 2.6, .12, .04, section);
-      }
-      section.position.z = 12 - i * 8;
-      segments.push(section);
+  function rally() {
+    atmosphere(0xa3c9e2, 95, 220);
+    box(0x6e8b57, 0, -.3, 0, 220, .5, 190);
+    const tau = Math.PI * 2;
+    const laneWidth = 3;
+    const sectors = 128;
+    const tree = new T.ConeGeometry(1, 1, 7);
+    const vertices = [];
+    const indices = [];
+    function point(turn, lane = 0) {
+      const a = tau * turn;
+      return new T.Vector3((33 + lane) * Math.sin(a), 0, (24 + lane) * Math.cos(a));
     }
-    const model = car();
-    model.position.z = 2;
-    const turboGlow=mesh(unitSphere,0x50caff,0,.48,1.78,.6,.16,.75,model);turboGlow.visible=false;
-    camera.position.set(0, 4.5, 10);
-    camera.lookAt(0, .2, -13);
-    const target=[540,720,1000][level()];let lane = 1, metres = 0, shields = 3, energy = 30, wave = 0, hurt = 0, crystals=0, streak=0,checkpoint=0;
-    for(let i=0;i<13;i++){const section=segments[i];for(const side of [-1,1]){box(0x273b57,side*6.4,-1.2,0,.75,2.4,.75,section);box(0x91a7c7,side*6.55,1.8,0,.11,2.2,.11,section);box(0xffe6aa,side*6.4,2.85,0,.65,.13,.3,section);for(let n=0;n<3;n++)box(0x789bd2,side*(12+i%3*4),1.25+n*1.05,2.84,2.5,.22,.05,section);}}
-
-    function obstacle(z) {
-      const blockLane = pick(3);
-      const tokenLane = (blockLane + 1 + pick(2)) % 3;
-      const barrier = new T.Group();
-      world.add(barrier);
-      box(0xf27354, 0, .48, 0, 2.55, .86, .8, barrier);
-      for (let i = -1; i <= 1; i++) {
-        const mark = box(0xffeaad, i * .68, .49, .415, .18, .72, .035, barrier);
-        mark.rotation.z = -.42;
+    function ribbon(inner, outer, y, color) {
+      vertices.length = indices.length = 0;
+      for (let i = 0; i <= sectors; i++) {
+        const a = point(i / sectors, inner);
+        const b = point(i / sectors, outer);
+        vertices.push(a.x, y, a.z, b.x, y, b.z);
+        if (i < sectors) {
+          const k = i * 2;
+          indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+        }
       }
-      barrier.position.set(laneX[blockLane], .04, z);
-      vehicles.push(barrier);
-      const crystal = mesh(crystalGeometry, 0x77ecff, laneX[tokenLane], 1.08, z, 1, 1.35, 1);
-      pickups.push(crystal);
+      const surface = new T.BufferGeometry();
+      surface.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+      surface.setIndex(indices);
+      surface.computeVertexNormals();
+      const road = mesh(surface, color, 0, 0, 0, 1, 1, 1);
+      road.material.side = T.DoubleSide;
+      road.userData.disposeGeometry = true;
     }
-    obstacle(-22);
-    obstacle(-39);
-    obstacle(-59);
-    function trafficCar(z){const v=car();v.position.set(laneX[pick(3)],0,z);v.scale.setScalar(.85);traffic.push(v);}
-    for(let i=0;i<2;i++)trafficCar(-33-i*26);
+    ribbon(-5.05, 5.05, .02, 0x404448);
+    ribbon(-5.05, -4.85, .034, 0xfbe1bd);
+    ribbon(4.85, 5.05, .034, 0xfbe1bd);
+    ribbon(5.25, 5.48, .42, 0xc1d0ce);
+    for (let i = 0; i < 64; i++) {
+      const at = i / 64;
+      const a = point(at, 1.5), b = point(at, -1.5), next = point(at + .004);
+      const angle = Math.atan2(next.x - a.x, next.z - a.z);
+      for (const p of [a, b]) box(0xc1c7c6, p.x, .042, p.z, .085, .024, 1.47).rotation.y = angle;
+      if (i % 2 === 0) {
+        const post = point(at, 5.35);
+        box(0xadbfc0, post.x, .2, post.z, .14, .55, .16);
+      }
+    }
+    for (let ix = 0; ix < 9; ix++) {
+      for (let iz = 0; iz < 2; iz++) {
+        box((ix + iz) % 2 ? 0x222839 : 0xffffff, (iz - .5) * .48, .051, 24 + (ix - 4) * 1.03, .48, .023, 1.03);
+      }
+    }
+    for (let i = 0; i < 33; i++) {
+      const p = point(i / 33, 9 + (i * 7 % 12));
+      const h = 2.5 + (i * 6 % 11) * .44;
+      box(0x73523b, p.x, h * .27, p.z, .45, h * .54, .45);
+      const crown = mesh(tree, i % 2 ? 0x346b56 : 0x417853, p.x, h * .78, p.z, h * .34, h, h * .34);
+      crown.userData.disposeGeometry = true;
+    }
+    for (const x of [-5.8, 5.8]) {
+      box(0x2f6371, 0, 2.25, 24 + x, .43, 4.5, .43);
+      box(0x9bdcdd, 0, 4.57, 24 + x, .75, .25, .75);
+    }
+    box(0x2f6371, 0, 4.42, 24, .52, .62, 12);
+    for (let i = -4; i <= 4; i++) box(i % 2 === 0 ? 0xffdd81 : 0x4e8792, -.29, 4.43, 24 + i, .1, .23, .65);
 
+    const player = car();
+    const rivals = [0x56acf3, 0xf9cf58, 0x58d99f].map((color, i) => {
+      const model = car();
+      model.traverse(part => {
+        if (part.material?.color.getHex() === 0xff674c) {
+          if (!mats.has(color)) mats.set(color, new T.MeshStandardMaterial({ color }));
+          part.material = mats.get(color);
+        }
+      });
+      return { model, turn: -.012 + i * .017, lane: (i - 1) * laneWidth, speed: 0, top: 24.3 + i * 1.45 + level() * 2.25, finish: null };
+    });
+    let turn = -.047, lane = 0, targetLane = 0, speed = 0, boost = 100, time = 0, bump = 0;
+    function place(model, pos, offset) {
+      const a = point(pos, offset);
+      const b = point(pos + .002, offset);
+      model.position.copy(a);
+      model.rotation.y = Math.atan2(a.x - b.x, a.z - b.z);
+    }
+    function follow() {
+      place(player, turn, lane);
+      const behind = point(turn - .034, lane * .77);
+      const ahead = point(turn + .045, lane * .32);
+      camera.position.set(behind.x, 5.3, behind.z);
+      camera.lookAt(ahead.x, .35, ahead.z);
+    }
+    function position() { return 1 + rivals.filter(rival => rival.turn > turn).length; }
+    rivals.forEach(rival => place(rival.model, rival.turn, rival.lane));
+    follow();
     return {
       act(key) {
-        if (key === 'left') lane = Math.max(0, lane - 1);
-        if (key === 'right') lane = Math.min(2, lane + 1);
+        if (key === 'left') targetLane = Math.max(-laneWidth, targetLane - laneWidth);
+        if (key === 'right') targetLane = Math.min(laneWidth, targetLane + laneWidth);
       },
       tick(dt) {
-        hurt = Math.max(0, hurt - dt);
-        const turbo = held.has('action') && energy > 0;
-        if (turbo) energy = Math.max(0, energy - 30 * dt);
-        const speed = turbo ? 34+level()*3 : 16+level()*3 + metres / 115;
-        const travel = speed * dt;turboGlow.visible=turbo;camera.fov+=((turbo?62:54)-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix();showMeter(energy,'TURBO '+Math.floor(energy)+'%');
-        metres += travel;
-        wave += travel;
-        if (wave >= 19) {
-          obstacle(-66);
-          wave -= 19;if(Math.random()<.30+level()*.1)trafficCar(-75);
-        }
-        model.position.x += (laneX[lane] - model.position.x) * Math.min(1, dt * 10);
-        model.rotation.z = (model.position.x - laneX[lane]) * .09;
-        model.visible = hurt <= 0 || Math.floor(hurt * 14) % 2 === 0;
-        if(Math.floor(metres/120)>checkpoint){checkpoint=Math.floor(metres/120);energy=Math.min(100,energy+12);status.textContent='Checkpoint '+checkpoint+' · +12% turbo';}
-        for(let i=traffic.length-1;i>=0;i--){const v=traffic[i];v.position.z+=travel*.7;if(Math.abs(v.position.z-2)<2.7&&Math.abs(v.position.x-model.position.x)<1.25&&hurt===0){hurt=.8;streak=0;shields--;status.textContent='Colisão com trânsito.';world.remove(v);traffic.splice(i,1);if(shields<=0){end('Fim da corrida. '+Math.floor(metres)+' m.');return}}else if(v.position.z>18){world.remove(v);traffic.splice(i,1)}}
-        for (const section of segments) {
-          section.position.z += travel;
-          if (section.position.z > 20) section.position.z -= 104;
-        }
-        for (const list of [vehicles, pickups]) {
-          for (let i = list.length - 1; i >= 0; i--) {
-            const object = list[i];
-            object.position.z += travel;
-            if (list === pickups) object.rotation.y += dt * 2.5;
-            const hit = Math.abs(object.position.z - 2) < 1.65 && Math.abs(object.position.x - model.position.x) < 1.18;
-            if (hit && list === pickups) {energy = Math.min(100, energy + 37);crystals++;streak++;status.textContent='Cristal recolhido · sequência '+streak;}
-            if (hit && list === vehicles && hurt === 0) {
-              hurt = .8;streak=0;status.textContent='Perdeste uma vida.';
-              if (--shields === 0) end('Ficou por aqui. Percorreste ' + Math.floor(metres) + ' m.');
-            }
-            if (hit || object.position.z > 16) {
-              world.remove(object);
-              list.splice(i, 1);
-            }
+        time += dt;
+        bump = Math.max(0, bump - dt);
+        const turbo = held.has('action') && speed > 8 && boost > 3;
+        const braking = held.has('down');
+        const throttle = held.has('up');
+        if (turbo) boost = Math.max(0, boost - dt * 28);
+        else boost = Math.min(100, boost + dt * 5);
+        const acceleration = braking ? -24 : throttle ? (turbo ? 23 : 13) : -7;
+        speed = clamp(speed + acceleration * dt, 0, turbo && !braking ? 42 : 34);
+        lane += (targetLane - lane) * Math.min(1, dt * 6.4);
+        const distancePerTurn = 181 + lane * tau;
+        turn += speed * dt / distancePerTurn;
+        for (const rival of rivals) {
+          rival.speed = Math.min(rival.top + Math.sin(time * 1.2 + rival.lane) * 1.8, rival.speed + dt * 9);
+          rival.turn += rival.speed * dt / (181 + rival.lane * tau);
+          if (rival.turn >= 3 && rival.finish === null) rival.finish = time;
+          const ahead = rival.turn - turn;
+          if (bump === 0 && ahead > -.007 && ahead < .017 && Math.abs(lane - rival.lane) < 1.28 && speed > rival.speed) {
+            speed = Math.max(0, rival.speed - 5);
+            bump = .45;
+            status.textContent = 'Toque num rival! Muda de faixa para ultrapassar.';
           }
+          place(rival.model, rival.turn, rival.lane);
         }
-        if (playing && metres >= target) end('Meta alcançada! '+crystals+' cristais recolhidos.');
+        follow();
+        showMeter(boost, 'Turbo ' + Math.floor(boost) + '%');
+        if (turn >= 3) {
+          const rank = 1 + rivals.filter(rival => rival.finish !== null && rival.finish <= time).length;
+          end(rank + '.º lugar · Três voltas em ' + time.toFixed(1) + ' s.');
+        }
       },
-      stats: () => Math.min(target, Math.floor(metres)) + '/'+target+' m · Vidas ' + shields + ' · Turbo ' + Math.floor(energy) + '% · Cristais '+crystals
+      stats: () => Math.min(3, Math.max(1, Math.floor(turn) + 1)) + '/3 voltas · ' + position() + '.º · ' + Math.round(speed * 3.6) + ' km/h'
     };
   }
 
-  function football() {
-    atmosphere(0x314e84, 36, 110);
-    for (let i = 0; i < 14; i++) box(i % 2 ? 0x278358 : 0x2e9562, 0, -.09, 12 - i * 3, 29, .16, 3.02);
-    for (const x of [-9, 9]) box(0xe9f5ed, x, .015, -6, .06, .03, 26);
-    box(0xe9f5ed, 0, .015, -12, 18, .03, .08);
-    for(const x of [-7,7])box(0xffffff,x,.023,-8.5,.08,.035,7);box(0xffffff,0,.023,-5,14,.035,.08);sphere(0xffffff,0,.02,3.5,.09,.015,.09);
-    for(const side of [-1,1])for(let row=0;row<5;row++)for(let n=0;n<14;n++){const z=-17+n*2.15;box([0xaed0ff,0xffcf78,0xe9edf6,0x354c81][(n+row*3)%4],side*(16+row),1+row*.59,z,.36,.33,.32);}
-    for (const side of [-1, 1]) {
-      for (let row = 0; row < 5; row++) {
-        const color = row % 2 ? 0x3e4e83 : 0x33416f;
-        box(color, side * (16 + row), .45 + row * .59, -4, 1, .88, 37);
-        box(color, 0, .45 + row * .59, -20 - row, 32, .88, 1);
+  function platforms() {
+    atmosphere(0x9ac7e2, 34, 116);
+    box(0x4c91aa, 0, -4.2, -31, 136, .42, 152);
+    for (let i = 0; i < 21; i++) {
+      const x = (i % 2 ? 1 : -1) * (12 + i * 7 % 22);
+      const z = -i * 4.6;
+      const h = 4 + i * 3 % 12;
+      mesh(bankGeometry, i % 3 ? 0x668575 : 0x8c9b84, x, h * .5 - 4.2, z, 3.5 + i % 4, h, 4.8);
+    }
+    const course = [
+      [0, 0, 5, 5], [0,-6.3,4.7,4.9], [2.1,-12.8,4.5,4.8,1.3],
+      [-.9,-19.3,4.8,4.8], [-2.1,-25.9,4.5,5.2,1.6], [0,-32.4,5.6,5.2],
+      [2.2,-39.4,4.55,4.9,1.8], [0,-46.1,4.55,5], [-2.4,-53.1,4.75,5.1,1.45],
+      [0,-60.2,4.9,5.2], [0,-67.5,5.5,5.5]
+    ];
+    const pads = course.map(([x, z, w, d, shift = 0], i) => {
+      const model = new T.Group();
+      world.add(model);
+      model.position.set(x, 0, z);
+      const checkpoint = i === 5 || i === 9;
+      const color = checkpoint ? 0x55bd8f : shift ? 0xeaa760 : 0x6687b2;
+      box(0x465e78, 0, -.65, 0, w - .22, 1.25, d - .22, model);
+      box(color, 0, -.058, 0, w, .17, d, model);
+      for (const side of [-1, 1]) box(checkpoint ? 0xabffbc : 0xd8effb, side * (w / 2 - .12), .013, 0, .11, .04, d - .21, model);
+      if (shift) {
+        for (let k = -1; k <= 1; k++) box(0xf6ce90, k * .72, .02, 0, .32, .04, .61, model);
       }
-      box(0xdbeaff, side * 11, 4.4, -13, .2, 8.8, .2);
-      box(0xfff4c1, side * 11, 8.8, -13, 2.7, .47, .36);
-    }
-    for (const x of [-4, 4]) box(0xffffff, x, 1.63, -12, .14, 3.26, .14);
-    box(0xffffff, 0, 3.24, -12, 8.1, .14, .14);
-    for (let x = -4; x <= 4; x += .4) box(0x839fb1, x, 1.6, -13.3, .024, 3.2, .024);
-    for (let y = .1; y < 3.3; y += .27) box(0x839fb1, 0, y, -13.3, 8, .023, .023);
+      const crystal = i > 0 && i < course.length - 1
+        ? mesh(crystalGeometry, 0xffe185, 0, .78, 0, .65, .76, .65, model)
+        : null;
+      return { model, x, z, w, d, shift, checkpoint, crystal };
+    });
+    const finishZ = pads[pads.length - 1].z;
+    for (const x of [-1.5, 1.5]) box(0x27755c, x, 1.36, finishZ, .21, 2.72, .23);
+    box(0x76fbd0, 0, 2.67, finishZ, 3.3, .38, .24);
+    const robot = new T.Group();
+    world.add(robot);
+    box(0xe9b459, 0, .59, 0, .74, .74, .63, robot);
+    box(0x354a68, 0, .97, -.02, .66, .32, .53, robot);
+    box(0x8ef1ff, 0, .97, -.292, .41, .12, .03, robot);
+    for (const x of [-.24, .24]) box(0x344761, x, .18, 0, .25, .32, .55, robot);
 
-    const keeper = new T.Group();
-    world.add(keeper);
-    keeper.position.z = -11.45;
-    sphere(0xc9946e, 0, 2.24, 0, .25, .3, .25, keeper);
-    box(0x70d8ff, 0, 1.54, 0, .76, .78, .4, keeper);
-    for (const side of [-1, 1]) {
-      const arm = box(0x70d8ff, side * .63, 1.6, 0, .61, .22, .25, keeper);
-      arm.rotation.z = side * .22;
-      box(0x1f305c, side * .21, .61, 0, .28, .88, .3, keeper);
-      box(0xfff5a7, side * .98, 1.68, 0, .24, .25, .26, keeper);
+    let x = 0, y = 0, z = 1.4, vy = 0, elapsed = 0, falls = 0, gems = 0;
+    let floor = pads[0], saved = floor;
+    function follow(dt) {
+      robot.position.set(x, y, z);
+      const destination = new T.Vector3(x * .63 + 3.3, 6.65 + Math.max(0, y) * .48, z + 8.8);
+      camera.position.lerp(destination, Math.min(1, 8 * dt));
+      camera.lookAt(x * .42, .2, z - 4);
     }
-    const ball = sphere(0xffffff, 0, .29, 3.5, .28, .28, .28);
-    for (let i = 0; i < 5; i++) {
-      const a = i * Math.PI * 2 / 5;
-      sphere(0x23324d, Math.cos(a) * .84, Math.sin(a) * .84, .4, .26, .26, .17, ball);
-    }
-    const aim = mesh(unitRing, 0xffd659, 0, 1.5, -11.68, .39, .39, .39);
-    camera.position.set(0, 4.4, 10.5);
-    camera.lookAt(0, 1.15, -9);
-    let column = 1, row = 0, attempts = 0, goals = 0, elapsed = 0, shot = null, streak=0,best=0;const shots=[6,8,10][level()];
-    const columns = [-3.05, 0, 3.05];let power=0,charging=false;
-    aim.position.set(0, .97, -11.6);
+    const within = (pad, px = x, pz = z) => Math.abs(px - pad.model.position.x) <= pad.w / 2 + .19 &&
+      Math.abs(pz - pad.z) <= pad.d / 2 + .19;
+    follow(1);
 
     return {
       act(key) {
-        if (shot) return;
-        if (key === 'left') column = Math.max(0, column - 1);
-        if (key === 'right') column = Math.min(2, column + 1);
-        if (key === 'up') row = 1;
-        if (key === 'down') row = 0;
-        aim.position.set(columns[column], row ? 2.64 : .97, -11.6);
-        if (key === 'action') {
-          charging=true;power=.12;
+        if (key === 'action' && floor && within(floor)) {
+          vy = 7.2;
+          floor = null;
         }
       },
       tick(dt) {
         elapsed += dt;
-        if(charging){if(held.has('action')){power=Math.min(1,power+dt*1.1);showMeter(power*100,'FORÇA '+Math.round(power*100)+'%');}else{charging=false;shot={x:aim.position.x,y:aim.position.y,time:0,checked:false,power};attempts++;hideMeter();}}
-        keeper.position.x = Math.sin(elapsed * (1.45+level()*.48+ attempts * .09)) * 3;keeper.rotation.z=-Math.cos(elapsed*2)*.08;
-        if (!shot) return;
-        shot.time += dt;
-        const f = Math.min(1, shot.time / (.92-.45*shot.power));
-        if (f < 1 || !shot.checked) {
-          ball.position.set(shot.x * f + .38 * Math.sin(f * Math.PI), .29 + (shot.y - .29) * f + .3 * Math.sin(f * Math.PI), 3.5 - 15.1 * f);
-          ball.rotation.x -= 13 * dt;
-        }
-        if (f >= 1 && !shot.checked) {
-          shot.checked = true;
-          const reach = (shot.y>2 ? .72 : 1.23)+level()*.14+(1-shot.power)*.35;
-          if (Math.abs(shot.x - keeper.position.x) > reach) {
-            goals++;streak++;best=Math.max(best,streak);
-            status.textContent = 'Golo! Sequência: '+streak;
-          } else {
-            streak=0;status.textContent = 'Defesa do guarda-redes!';
-            ball.position.z += .7;
+        for (const pad of pads) {
+          const previous = pad.model.position.x;
+          pad.model.position.x = pad.x + Math.sin(elapsed * (.78 + level() * .46) + pad.z) * pad.shift;
+          if (floor === pad) x += pad.model.position.x - previous;
+          if (pad.crystal) {
+            pad.crystal.rotation.y += 2.7 * dt;
+            pad.crystal.position.y = .84 + .14 * Math.sin(elapsed * 3.4 + pad.z);
           }
         }
-        if (shot.time < 1.05) return;
-        if (attempts === shots) {
-          end('Fim da série. Marcaste ' + goals + ' de '+shots+' · Melhor sequência: '+best+'.');
-          return;
+        const dx = Number(held.has('right')) - Number(held.has('left'));
+        const dz = Number(held.has('down')) - Number(held.has('up'));
+        const length = Math.max(1, Math.hypot(dx, dz));
+        x += dx * 6.6 * dt / length;
+        z += dz * 6.6 * dt / length;
+        if (dx || dz) robot.rotation.y = Math.atan2(-dx, -dz);
+        if (floor && !within(floor)) floor = null;
+        if (!floor) {
+          const oldY = y;
+          vy -= 15.5 * dt;
+          y += vy * dt;
+          if (oldY >= 0 && y <= 0 && vy <= 0) {
+            floor = pads.find(pad => within(pad)) || null;
+            if (floor) {
+              y = vy = 0;
+              if (floor.checkpoint && floor !== saved) {
+                saved = floor;
+                status.textContent = 'Ponto de controlo ativado!';
+              }
+            }
+          }
         }
-        ball.position.set(0, .29, 3.5);
-        shot = null;
+        if (y < -3.7) {
+          x = saved.model.position.x; z = saved.z; y = vy = 0; floor = saved;
+          falls++;
+          status.textContent = 'Voltaste ao último ponto de controlo.';
+        }
+        for (const pad of pads) {
+          if (pad.crystal?.visible && Math.hypot(x - pad.model.position.x, z - pad.z) < .71 && y < 1.35 && y > -.4) {
+            pad.crystal.visible = false;
+            gems++;
+          }
+        }
+        follow(dt);
+        if (floor === pads[pads.length - 1] && Math.abs(z - finishZ) < .9) {
+          end('Chegaste à meta em ' + elapsed.toFixed(1) + ' s · ' + gems + '/9 cristais · ' + falls + ' quedas.');
+        }
       },
-      stats: () => 'Golos ' + goals + ' · Remates ' + attempts + '/'+shots+' · Série '+streak
+      stats: () => Math.floor(elapsed) + ' s · ' + gems + '/9 cristais · ' + falls + ' quedas'
     };
   }
 
-  function flight() {
-    atmosphere(0x8cb8db, 36, 180);
-    box(0x2b728d, 0, -1.3, -42, 180, .7, 225);
-    for (let i = 0; i < 28; i++) {
-      const x = (i % 2 ? 1 : -1) * (14 + (i * 7 % 19));
-      const z = -i * 5;
-      const h = 7 + (i * 11 % 13);
-      mesh(bankGeometry, i % 3 ? 0x648b72 : 0x809581, x, h / 2 - 1.6, z, 7 + i % 5, h, 7);
-    }
-    const drone = new T.Group();
-    world.add(drone);
-    box(0x1d2f49, 0, 0, 0, 1.1, .38, 1.2, drone);
-    box(0xffa045, 0, .23, -.04, .91, .28, .94, drone);
-    sphere(0x62e5ff, 0, .008, -.61, .23, .15, .19, drone);
-    const rotors = [];
-    for (const x of [-.97, .97]) {
-      for (const z of [-.72, .72]) {
-        const arm = box(0x4d6784, x / 2, .04, z / 2, 1.19, .14, .18, drone);
-        arm.rotation.y = -Math.atan2(z, x);
-        const hub = new T.Group();
-        hub.position.set(x, .2, z);
-        drone.add(hub);
-        box(0xffdf95, 0, 0, 0, .98, .05, .13, hub);
-        box(0x9bb2c6, 0, 0, 0, .12, .05, .8, hub);
-        rotors.push(hub);
-      }
-    }
-    for(let i=0;i<48;i++){const side=i%2?1:-1,z=-i*2.8,x=side*(11+i%6*1.8);mesh(unitCylinder,0x6d5140,x,.1,z,.16,2.2,.16);mesh(unitTree,0x346d59,x,2.3,z,.95,3.5,.95);mesh(unitTree,0x518b63,x,3.3,z,.65,2.2,.65);if(i%3===0)box(0x73aec0,0,-.92,z,3.5,.015,.08);}
-    const trail = [[0, 4], [2, 5], [3, 7], [1, 8], [-2, 6], [-4, 4], [-2, 3], [1, 4], [4, 6], [1, 7], [0, 5], [-3, 4]];if(level()===0)trail.length=8;if(level()===2)trail.push([-4,6],[-1,8],[3,6],[0,4]);
-    const rings = trail.map(([x, y], i) => {
-      const z = -18 - i * 8;
-      const ring = mesh(unitRing, i % 2 ? 0xffb741 : 0xffdc6a, x, y, z, 1.88, 1.88, 1.88);
-      box(0x658998, x, (y - 1.9) / 2 - .4, z, .1, y - 1.1, .1);
-      return ring;
-    });
-    let x = 0, y = 4, z = 2, next = 0, hits = 0;
-    function position() {
-      drone.position.set(x, y, z);
-      camera.position.set(x * .52, y + 2.25, z + 7.1);
-      camera.lookAt(x * .72, y - .3, z - 11);
-    }
-    position();
-    return {
-      tick(dt) {
-        const horiz = Number(held.has('right')) - Number(held.has('left'));
-        const vert = Number(held.has('up')) - Number(held.has('down'));
-        const speed = held.has('action') ? 3.8 : 6.7+level()*1.6;showMeter(next/rings.length*100,'PERCURSO '+next+'/'+rings.length);
-        x = clamp(x + horiz * 5.2 * dt, -8, 8);
-        y = clamp(y + vert * 4.5 * dt, 1.4, 11);
-        z -= speed * dt;
-        drone.rotation.z+=(-horiz*.32-drone.rotation.z)*Math.min(1,dt*8);
-        drone.rotation.x+=(vert*.18-drone.rotation.x)*Math.min(1,dt*8);
-        rotors.forEach(rotor => { rotor.rotation.y += 29 * dt; });
-        position();
-        const ring = rings[next];
-        if (ring && z <= ring.position.z) {
-          const success = Math.hypot(x - ring.position.x, y - ring.position.y) <= 1.69;
-          const color = success ? 0x4ce89d : 0xfa6358;
-          if (!mats.has(color)) mats.set(color, new T.MeshStandardMaterial({ color }));
-          ring.material = mats.get(color);
-          if (success) hits++;
-          next++;
-          status.textContent = success ? 'Aro atravessado!' : 'Aro falhado. Alinha o drone com o próximo.';
-          if (next === rings.length) end('Percurso concluído. Atravessaste ' + hits + ' de ' + rings.length + ' aros.');
-        }
-      },
-      stats: () => 'Aros ' + hits + '/' + trail.length + ' · Altitude ' + y.toFixed(1) + ' m'
-    };
-  }
-
-  function maze() {
-    atmosphere(0x303f59, 20, 95);
-    const size = [5,7,9][level()];
-    const cells = Array.from({ length: size * size }, () => new Set());
-    const visited = new Set([0]);
-    const stack = [0];
-    const loc = id => [id % size, Math.floor(id / size)];
-    const idAt = (x, y) => x + y * size;
-    while (stack.length) {
-      const current = stack[stack.length - 1];
-      const [x, y] = loc(current);
-      const next = Object.values(directions).map(([dx, dy]) => [x + dx, y + dy])
-        .filter(([a, b]) => a >= 0 && b >= 0 && a < size && b < size && !visited.has(idAt(a, b)));
-      if (!next.length) {
-        stack.pop();
-        continue;
-      }
-      const nextId = idAt(...next[pick(next.length)]);
-      cells[current].add(nextId);
-      cells[nextId].add(current);
-      visited.add(nextId);
-      stack.push(nextId);
-    }
-    const step = 2.35;
-    const at = n => (n - (size - 1) / 2) * step;
-    const wall = 0x517997;
-    for (let id = 0; id < cells.length; id++) {
-      const [x, y] = loc(id);
-      const wx = at(x), wz = at(y);
-      box((x + y) % 2 ? 0x222b49 : 0x29354f, wx, -.1, wz, step, .17, step);
-      if (!x) box(wall, wx - step / 2, .43, wz, .13, .86, step + .11);
-      if (!y) box(wall, wx, .43, wz - step / 2, step + .11, .86, .13);
-      if (x === size - 1 || !cells[id].has(idAt(x + 1, y))) box(wall, wx + step / 2, .43, wz, .13, .86, step + .11);
-      if (y === size - 1 || !cells[id].has(idAt(x, y + 1))) box(wall, wx, .43, wz + step / 2, step + .11, .86, .13);
-    }
-    const exit = cells.length - 1;
-    const exitRing=mesh(unitRing,0x79f7ab,at(size-1),.08,at(size-1),.83,.83,.83);exitRing.rotation.x=-Math.PI/2;
-    const crystal=mesh(crystalGeometry,0x79f7ab,at(size-1),.95,at(size-1),.9,1.5,.9);
-    const robot = new T.Group();
-    world.add(robot);
-    box(0xfdc964, 0, .39, 0, .76, .68, .7, robot);
-    box(0x213957, 0, .67, .02, .45, .09, .42, robot);
-    box(0x65f1ff, 0, .73, .02, .3, .023, .28, robot);
-    for(const x of [-.4,.4])box(0x182b41,x,.19,0,.19,.3,.64,robot);box(0x73e2ff,0,.44,.36,.37,.12,.035,robot);
-    const visitedTiles=new Set([0]);const markTile=id=>{const [x,y]=loc(id);box(0x426e89,at(x),.008,at(y),.5,.025,.5)};markTile(0);
-    let tile = 0, from = 0, to = 0, progress = 1, seconds = 0, moves = 0;const gems=new Map();const candidates=[...Array(cells.length).keys()].filter(n=>n!==0&&n!==exit);for(let n=0;n<3+level();n++){const index=candidates.splice(pick(candidates.length),1)[0];const [x,y]=loc(index);gems.set(index,mesh(crystalGeometry,0xffc664,at(x),.65,at(y),.5,.75,.5));}let collected=0;
-    robot.position.set(at(0), 0, at(0));
-    camera.position.set(0, 18.5*size/7, 13*size/7);
-    camera.lookAt(0, 0, 0);
-    function move(key) {
-      if (progress < 1 || !directions[key]) return;
-      const [x, y] = loc(tile);
-      const [dx, dy] = directions[key];
-      const nx = x + dx, ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= size || ny >= size || !cells[tile].has(idAt(nx, ny))) return;
-      from = tile;
-      to = idAt(nx, ny);
-      progress = 0;
-      moves++;
-      robot.rotation.y = Math.atan2(dx, dy);
-    }
-    return {
-      act: move,
-      tick(dt) {
-        seconds += dt;for(const gem of gems.values()){gem.rotation.y+=dt*2;gem.position.y=.65+Math.sin(seconds*3)*.10;}showMeter(collected/(3+level())*100,'CRISTAIS '+collected+'/'+(3+level()));
-        crystal.position.y = .92 + Math.sin(seconds * 3) * .18;crystal.rotation.y+=dt*1.8;
-        if (progress < 1) {
-          progress = Math.min(1, progress + dt * 5.1);
-          const [ax, ay] = loc(from);
-          const [bx, by] = loc(to);
-          robot.position.set(at(ax + (bx - ax) * progress), 0, at(ay + (by - ay) * progress));
-          if (progress === 1) {
-            tile = to;if(gems.has(tile)){world.remove(gems.get(tile));gems.delete(tile);collected++;status.textContent='Cristal dourado '+collected+'/'+(3+level());}if(!visitedTiles.has(tile)){visitedTiles.add(tile);markTile(tile)}
-            if(tile===exit){if(gems.size===0)end('Chegaste à saída em '+Math.round(seconds)+' s e '+moves+' passos.');else status.textContent='Faltam '+gems.size+' cristais dourados para abrir a saída.';}
-          }
-        } else {
-          for (const key of held) {
-            move(key);
-            if (progress < 1) break;
-          }
-        }
-      },
-      stats: () => 'Passos ' + moves + ' · ' + Math.floor(seconds) + ' s · Explorado '+visitedTiles.size+'/'+cells.length
-    };
-  }
-
-  const create = { driving, football, flight, maze }[mode];
+  const create = { rally, platforms }[mode];
 
   function resize() {
     const width = Math.max(1, host.clientWidth);
     const height = Math.max(1, host.clientHeight);
     camera.aspect = width / height;
-    camera.fov = mode === 'maze' ? Math.min(101, 53 * Math.max(1, 1.15 / camera.aspect)) :
-      mode === 'football' ? Math.min(96, 54 * Math.max(1, 1 / camera.aspect)) : 54;
+    camera.fov = Math.min(95, 54 * Math.max(1, .94 / camera.aspect));
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
     dirty = true;
@@ -472,6 +360,9 @@
   else addEventListener('resize', resize);
 
   function setup() {
+    const disposable = new Set();
+    world.traverse(object => { if (object.userData.disposeGeometry) disposable.add(object.geometry); });
+    disposable.forEach(geometry => geometry.dispose());
     world.clear();
     game = create();
     hud.textContent = game.stats();
