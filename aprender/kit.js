@@ -2,7 +2,7 @@
 (function () {
 // Reinício único dos dados da Central 30, MAX e Aprende+.
 try {
-  const RESET = '2026-11-28-reset4';
+  const RESET = '2026-11-30-reset5';
   const owned = k => typeof k === 'string' && (/^(?:c30(?:[._]|max[._]|aprender_|dev[._]|sec)|craques3d[._]|vfig[._]|patrao[._]|jdc[._]|aeronaut[._]|baia-escarlate-|rotadosol[._]|cq[._]|lr[-._]|central30[._])/i.test(k));
   if (localStorage.getItem('c30.reset') !== RESET) {
     const del = [];
