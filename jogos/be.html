@@ -5190,10 +5190,10 @@ function buildMansion(B, f, C, I, H) {
   // paredes interiores com portas (vãos)
   // portas: a parede continua por cima da passagem (verga) e há um aro de madeira à volta (antes ficava um buraco até ao teto)
   const DH = 2.45, frameC = C('#6b4423');
-  const doorX = (x, g0, g1) => { B.box(x - 0.1, DH, g0, x + 0.1, H, g1, wc); B.box(x - 0.14, 0.1, g0, x + 0.14, DH + 0.08, g0 + 0.08, frameC); B.box(x - 0.14, 0.1, g1 - 0.08, x + 0.14, DH + 0.08, g1, frameC); B.box(x - 0.14, DH, g0, x + 0.14, DH + 0.08, g1, frameC); };
-  const doorZ = (z, g0, g1) => { B.box(g0, DH, z - 0.1, g1, H, z + 0.1, wc); B.box(g0, 0.1, z - 0.14, g0 + 0.08, DH + 0.08, z + 0.14, frameC); B.box(g1 - 0.08, 0.1, z - 0.14, g1, DH + 0.08, z + 0.14, frameC); B.box(g0, DH, z - 0.14, g1, DH + 0.08, z + 0.14, frameC); };
-  const wallX = (x, za, zb, gaps = []) => { let s = za; for (const [g0, g1] of gaps.concat([[zb, zb]])) { if (g0 - s > 0.05) { B.box(x - 0.1, 0.1, s, x + 0.1, H, g0, wc); addBox(x - 0.1, s, x + 0.1, g0, 6); } if (g1 > g0 + 0.05) doorX(x, g0, g1); s = g1; } };
-  const wallZ = (z, xa, xb, gaps = []) => { let s = xa; for (const [g0, g1] of gaps.concat([[xb, xb]])) { if (g0 - s > 0.05) { B.box(s, 0.1, z - 0.1, g0, H, z + 0.1, wc); addBox(s, z - 0.1, g0, z + 0.1, 6); } if (g1 > g0 + 0.05) doorZ(z, g0, g1); s = g1; } };
+  const doorX = (x, g0, g1) => { B.box(x - 0.1, DH, g0 - 0.04, x + 0.1, H, g1 + 0.04, wc); B.box(x - 0.14, 0.1, g0, x + 0.14, DH + 0.08, g0 + 0.08, frameC); B.box(x - 0.14, 0.1, g1 - 0.08, x + 0.14, DH + 0.08, g1, frameC); B.box(x - 0.14, DH, g0, x + 0.14, DH + 0.08, g1, frameC); };
+  const doorZ = (z, g0, g1) => { B.box(g0 - 0.04, DH, z - 0.1, g1 + 0.04, H, z + 0.1, wc); B.box(g0, 0.1, z - 0.14, g0 + 0.08, DH + 0.08, z + 0.14, frameC); B.box(g1 - 0.08, 0.1, z - 0.14, g1, DH + 0.08, z + 0.14, frameC); B.box(g0, DH, z - 0.14, g1, DH + 0.08, z + 0.14, frameC); };
+  const wallX = (x, za, zb, gaps = []) => { let s = za; for (const [g0, g1] of gaps.concat([[zb, zb]])) { if (g0 - s > 0.05) { B.box(x - 0.1, 0.1, s - (s === za ? 0.1 : 0.04), x + 0.1, H, g0 + (g0 === zb ? 0.1 : 0.04), wc); addBox(x - 0.1, s, x + 0.1, g0, 6); } if (g1 > g0 + 0.05) doorX(x, g0, g1); s = g1; } };
+  const wallZ = (z, xa, xb, gaps = []) => { let s = xa; for (const [g0, g1] of gaps.concat([[xb, xb]])) { if (g0 - s > 0.05) { B.box(s - (s === xa ? 0.1 : 0.04), 0.1, z - 0.1, g0 + (g0 === xb ? 0.1 : 0.04), H, z + 0.1, wc); addBox(s, z - 0.1, g0, z + 0.1, 6); } if (g1 > g0 + 0.05) doorZ(z, g0, g1); s = g1; } };
   wallZ(oz + 2, x0, ox + 3, [[x0 + 6, x0 + 7.8], [ox - 2, ox - 0.4]]);
   wallX(ox - 6, oz + 2, z1);
   wallX(ox + 3, z0, z1, [[z0 + 3, z0 + 4.6], [oz + 0.25, oz + 1.85], [oz + 3, oz + 5.4]]); // a porta do quarto fica toda do lado do quarto (antes apanhava a ponta da parede do ginásio)
