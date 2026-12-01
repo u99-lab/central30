@@ -491,9 +491,11 @@ function kickoff(){
       c.boost=33;c.flip=null;c.onGround=true;c.wall=0;c.canSecond=false;c.mega=0;});}
   pads.forEach(p=>p.t=0);
   S.state='countdown';S.timer=3;S.lastCount=-1;
+  // recomeçar (ou novo pontapé de saída) nunca deixa o botão de repetição à vista
+  try{$('replayBtn').hidden=true;$('replayTag').hidden=true;rp=null;ballMark.visible=true;}catch(e){}
 }
 function startGame(){
-  initAudio();setup();S.score=[0,0];S.time=S.dur;S.ot=false;S.goals=0;
+  initAudio();setup();lastReplay=null;rec=[];S.score=[0,0];S.time=S.dur;S.ot=false;S.goals=0;
   orb.active=false;orb.t=25;orb.mesh.visible=false;
   $('menu').hidden=true;$('boostUI').hidden=false;$('touch').hidden=!isTouch;$('pauseBtn').hidden=!isTouch;
   kickoff();camInit=true;
