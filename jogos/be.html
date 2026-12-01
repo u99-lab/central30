@@ -5565,6 +5565,7 @@ const sfx = (() => {
     const g = ctx.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
   }
+  let hornNodes = null;
   function tone(t, f0, f1, dur, type, gain, dest = fxG, attack = 0.005) {
     const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -5586,6 +5587,17 @@ const sfx = (() => {
     boom(x, z) { if (!ctx) return; const a = Math.max(0.15, att(x, z, 400)); const t = now(); nz(t, 2.2, 1400, 40, 0.5, 1.2 * a, 'lowpass'); tone(t, 70, 22, 1.4, 'sine', 1.0 * a); nz(t + 0.05, 0.6, 4000, 800, 0.4, 0.4 * a, 'bandpass'); },
     crash(k = 0.5, x, z) { if (!ctx) return; const a = att(x, z, 150) * k; if (a < 0.02) return; const t = now(); nz(t, 0.35, 900, 200, 0.8, 0.9 * a); tone(t, 190, 120, 0.25, 'square', 0.12 * a); tone(t + 0.02, 290, 210, 0.18, 'square', 0.08 * a); },
     thud(k = 0.5, x, z) { if (!ctx) return; const a = att(x, z, 80) * k; const t = now(); nz(t, 0.18, 400, 80, 0.7, 0.8 * a, 'lowpass'); },
+    hornHold(on) {
+      if (!ctx) return; const t = now();
+      if (on && !hornNodes) {
+        const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.02); g.connect(fxG);
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400; f.connect(g);
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o1.type = o2.type = 'square'; o1.frequency.value = 392; o2.frequency.value = 494; o1.connect(f); o2.connect(f); o1.start(t); o2.start(t);
+        hornNodes = { g, o1, o2 };
+      } else if (!on && hornNodes) {
+        const n = hornNodes; hornNodes = null; n.g.gain.setTargetAtTime(0, t, 0.03); n.o1.stop(t + 0.2); n.o2.stop(t + 0.2);
+      }
+    },
     horn(x, z, k = 1) { if (!ctx) return; const a = att(x, z, 150) * k; if (a < 0.02) return; const t = now(); tone(t, 392, 392, 0.45, 'square', 0.07 * a, fxG, 0.01); tone(t, 494, 494, 0.45, 'square', 0.06 * a, fxG, 0.01); },
     scream(x, z) { if (!ctx) return; const a = att(x, z, 60) * 0.5; if (a < 0.02) return; const t = now(), b = rnd(500, 800); const o = tone(t, b, b * 1.4, 0.55, 'sawtooth', 0.05 * a, fxG, 0.05); void o; },
     cash() { if (!ctx) return; const t = now(); tone(t, 1320, 1320, 0.12, 'sine', 0.18); tone(t + 0.07, 1760, 1760, 0.2, 'sine', 0.18); },
@@ -5979,7 +5991,7 @@ function initTouch() {
   hold('tb-lights', () => { pressed.KeyL = true; });
   hold('tb-radio', () => { if (player.car) pressed.KeyR = true; else pressed.KeyM = true; });
   hold('tb-cam', () => { pressed.KeyV = true; });
-  hold('tb-run', () => { if (player.car) { pressed.KeyH = true; return; } touch.run = !touch.run; $('tb-run').classList.toggle('on', touch.run); });
+  hold('tb-run', () => { if (player.car) { touch.horn = true; return; } touch.run = !touch.run; $('tb-run').classList.toggle('on', touch.run); }, () => { touch.horn = false; });
   touch.release = () => { touch.stickId = touch.camId = null; touch.jx = touch.jy = 0; setKnob(0, 0); for (const release of touch.releases) release(); mouse.dx = mouse.dy = 0; mouse.leftPressed = false; for (const k in pressed) pressed[k] = false; };
   addEventListener('blur', touch.release);
   document.addEventListener('visibilitychange', () => { if (document.hidden) touch.release(); });
@@ -6078,6 +6090,7 @@ function setupComposer() {
 }
 // ---------- pausa / menus ----------
 function setPause(on) {
+  if (on) stopHorn();
   if (game.state === 'title' || game.state === 'boot') return;
   if (!$('shop').hidden) return;
   game.paused = on; uiBlocking = on;sfx.pause(on);
@@ -6196,7 +6209,9 @@ function boatDrySpot(c) {
   }
   return null;
 }
+function stopHorn() { if (player.hornOn) { player.hornOn = false; sfx.hornHold(false); } touch.horn = false; }
 function exitCar(force) {
+  stopHorn();
   const c = player.car; if (!c) return;
   let dry = null;
   if (c.t.boat) { dry = boatDrySpot(c); if (!dry && !force) { hud.toast('Leva a lancha até ao cais ou à praia para sair.'); return; } if (!dry) dry = { x: SHORE_X - 14, z: PIER_Z, y: PIER_H }; }
@@ -6296,10 +6311,11 @@ function controlCar(dt) {
   if (wantN && player.nitro > 0.02 && canNitro(c)) { if (!c.boost) sfx.nitro(); c.boost = true; player.nitro = Math.max(0, player.nitro - dt * 0.3); }
   else { c.boost = false; player.nitro = Math.min(1, player.nitro + dt * 0.05); }
   c.inp.thr = game.freezeCar ? 0 : thr; c.inp.steer = st; c.inp.hb = hb || game.freezeCar;
-  if (consume('KeyH')) {
-    sfx.horn(c.x, c.z, 1.3);
-    for (const o of cars) if (o.ai && o.ai.type === 'traffic' && d2(o.x, o.z, c.x, c.z) < 900) o.ai.panic = 3;
-  }
+  // buzina: toca enquanto se segura a tecla H ou o botão (antes era só um toque curto)
+  const hornOn = !!(keys.KeyH || touch.horn) && !game.paused;
+  consume('KeyH');
+  if (hornOn !== !!player.hornOn) { player.hornOn = hornOn; sfx.hornHold(hornOn); }
+  if (hornOn) { player.hornT = (player.hornT || 0) - dt; if (player.hornT <= 0) { player.hornT = 0.5; for (const o of cars) if (o.ai && o.ai.type === 'traffic' && d2(o.x, o.z, c.x, c.z) < 900) o.ai.panic = 3; } }
   if (c.police && consume('KeyG')) c.siren = !c.siren;
   const w = WEAPONS[player.wIdx];
   player.fireCd -= dt;
