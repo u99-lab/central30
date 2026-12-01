@@ -1758,8 +1758,16 @@ const XWALK=(()=>{if(!TLIGHTS)return null;const st=[];for(const t of TLIGHTS.L){
  st.forEach((q,i)=>{D.position.set(q[0],meshH(q[0],q[1])+.045,q[1]);D.rotation.set(0,q[2]?Math.PI/2:0,0);D.updateMatrix();m.setMatrixAt(i,D.matrix)});m.receiveShadow=true;m.frustumCulled=false;scene.add(m);
  // peões que atravessam: só quando os carros da rua que atravessam têm vermelho
  const pool=[],SK=[0xf1c9a5,0xc68f62,0x8d5a3b,0xe0ac7a],SH=[0x2b6cff,0xe63946,0x2a9d8f,0xf4a261,0x6d597a,0x333333];
- for(let i=0;i<(mobile?8:16);i++){const p=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.22,.26,1.05,8),lam({color:SH[i%SH.length]}));b.position.y=.95;p.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),lam({color:SK[i%SK.length]}));h.position.y=1.65;p.add(h);
-  for(const sx of [-.3,.3]){const ar=new THREE.Mesh(new THREE.CylinderGeometry(.065,.06,.7,6),b.material);ar.position.set(sx,.98,0);ar.rotation.z=sx>0?-.12:.12;p.add(ar)}const l1=new THREE.Mesh(new THREE.BoxGeometry(.13,.5,.13),lam({color:0x22252a}));l1.position.set(-.1,.25,0);p.add(l1);const l2=l1.clone();l2.position.x=.1;p.add(l2);p.userData.legs=[l1,l2];p.visible=false;scene.add(p);pool.push({m:p,t:null,u:0,dir:1,ax:0,sg:1,sp:1.2+Math.random()*.5})}
+ /* o mesmo boneco em blocos dos outros peões e do jogador (antes estes eram cilindros com cabeça redonda) */
+ const HCX=[0x2b1d14,0x5a3a20,0xc9a35a,0x111111,0xb03a2e,0x3b2a1a],PAX=[0x2b3442,0x1c1f24,0x3d5a80,0x6b4f3a];
+ const xLegG=new THREE.BoxGeometry(.2,.8,.22);xLegG.translate(0,-.4,0);const xArmG=new THREE.BoxGeometry(.13,.58,.15);xArmG.translate(0,-.29,0);
+ for(let i=0;i<(mobile?8:16);i++){const p=new THREE.Group();const shM=lam({color:SH[i%SH.length]}),skM=lam({color:SK[i%SK.length]}),haM=lam({color:HCX[i%HCX.length]}),paM=lam({color:PAX[i%PAX.length]});
+  const b=new THREE.Mesh(new THREE.BoxGeometry(.5,.62,.28),shM);b.position.y=1.15;p.add(b);const h=new THREE.Mesh(new THREE.BoxGeometry(.3,.32,.3),skM);h.position.y=1.65;p.add(h);
+  const hr=new THREE.Mesh(new THREE.BoxGeometry(.32,.1,.32),haM);hr.position.y=1.82;p.add(hr);const hb=new THREE.Mesh(new THREE.BoxGeometry(.32,.2,.06),haM);hb.position.set(0,1.72,-.14);p.add(hb);
+  for(const ex of [-.07,.07]){const e=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,.02),haM);e.position.set(ex,1.68,.152);p.add(e)}
+  for(const sx of [-.33,.33]){const ar=new THREE.Mesh(xArmG,shM);ar.position.set(sx,1.44,0);p.add(ar)}
+  const l1=new THREE.Mesh(xLegG,paM);l1.position.set(-.13,.82,0);p.add(l1);const l2=new THREE.Mesh(xLegG,paM);l2.position.set(.13,.82,0);p.add(l2);p.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  p.userData.legs=[l1,l2];p.visible=false;scene.add(p);pool.push({m:p,t:null,u:0,dir:1,ax:0,sg:1,sp:1.2+Math.random()*.5})}
  return{m,pool}})();
 function updateXWalk(dt){if(!XWALK||!TLIGHTS||W.on&&false)return;const F=focus();for(const w of XWALK.pool){
   if(!w.t){if(Math.random()>dt*.8)continue;let best=null,bd=1e9;for(const t of TLIGHTS.L){const d=Math.hypot(t.x-F.x,t.z-F.z);if(d>40&&d<260&&d<bd&&Math.random()<.5){bd=d;best=t}}if(!best)continue;
