@@ -217,8 +217,8 @@ function cyl(a,b,r,mat){const va=new THREE.Vector3(...a),vb=new THREE.Vector3(..
 function toWorld(s,lx,lz){const c=Math.cos(s.rot),n=Math.sin(s.rot);return[s.cx+lx*c+lz*n,s.cz-lx*n+lz*c]}
 function rail(a,b,id,visual){
  const vx=b[0]-a[0],vy=b[1]-a[1],vz=b[2]-a[2],lenH=Math.hypot(vx,vz),len=Math.hypot(vx,vy,vz);
- const r={a,b,vx,vy,vz,len,lenH,ux:vx/lenH,uz:vz/lenH,id,edge:!visual};RAILS.push(r);
- if(visual){cyl(a,b,.024,MAT.metal);const n=Math.max(2,Math.ceil(lenH/2.5)+1);for(let i=0;i<n;i++){const t=.04+.92*i/(n-1),x=a[0]+vx*t,y=a[1]+vy*t,z=a[2]+vz*t;cyl([x,H(x,z).h,z],[x,y,z],.02,MAT.post)}}
+ const r={a,b,vx,vy,vz,len,lenH,ux:vx/lenH,uz:vz/lenH,id,edge:!visual,posts:[]};RAILS.push(r);
+ if(visual){cyl(a,b,.024,MAT.metal);const n=Math.max(2,Math.ceil(lenH/2.5)+1);for(let i=0;i<n;i++){const t=.04+.92*i/(n-1),x=a[0]+vx*t,y=a[1]+vy*t,z=a[2]+vz*t;const by=H(x,z).h;r.posts.push([x,z,by,y]);cyl([x,by,z],[x,y,z],.02,MAT.post)}}
  return r;
 }
 function box(cx,cz,w,d,h,rot,mat,grind){
@@ -448,7 +448,8 @@ function bail(msg){
 }
 function railCross(px,pz,nx,nz,y){
  for(const r of RAILS){if(r.edge)continue;const d1=(px-r.a[0])*r.uz-(pz-r.a[2])*r.ux,d2=(nx-r.a[0])*r.uz-(nz-r.a[2])*r.ux;if(d1*d2>0)continue;
-  const tt=((nx-r.a[0])*r.ux+(nz-r.a[2])*r.uz)/r.lenH;if(tt<0||tt>1)continue;const ry=r.a[1]+r.vy*tt;if(ry-y>.04&&ry-y<.6)return true}
+  const tt=((nx-r.a[0])*r.ux+(nz-r.a[2])*r.uz)/r.lenH;if(tt<0||tt>1)continue;const ry=r.a[1]+r.vy*tt;if(ry-y>.03&&ry-y<.16)return 'bar'}
+ for(const r of RAILS)for(const q of r.posts){if(y>q[3]-.02||y+.13<q[2])continue;const dx=nx-px,dz=nz-pz,L2=dx*dx+dz*dz||1e-9,k=clamp(((q[0]-px)*dx+(q[1]-pz)*dz)/L2,0,1);if(Math.hypot(px+dx*k-q[0],pz+dz*k-q[1])<.12)return 'post'}
  return false;
 }
 function hitSide(sp){if(sp>4.6){bail('Bateu!');return}B.h+=Math.PI;B.base+=180;B.s=sp*.3;if(B.air){B.vx*=-.3;B.vz*=-.3}sfx('clack')}
@@ -461,7 +462,7 @@ function groundPhys(dt,st){
  B.h-=st*dt*(1.2+B.s*.12)*(B.manual?.6:1);
  const f2=fwd(),nx=B.x+f2[0]*B.s*dt,nz=B.z+f2[1]*B.s*dt,ng=H(nx,nz);
  if(ng.h>B.y+.07){hitSide(B.s);return}
- if(railCross(B.x,B.z,nx,nz,B.y)){hitSide(B.s>3?9:B.s);if(B.bail>0)say('Bateu no corrimão!');return}
+ const rc=railCross(B.x,B.z,nx,nz,B.y);if(rc){hitSide(B.s>3?9:B.s);say(rc==='post'?'Bateu no poste do corrimão!':'Bateu no corrimão!');return}
  if(ng.h<B.y-(B.s*dt*1.25+.02)){B.x=nx;B.z=nz;B.vx=f2[0]*B.s;B.vz=f2[1]*B.s;B.vy=B.s*sA*1.15;B.air=true;if(B.manual)endManual(false);startAir(false);return}
  B.x=nx;B.z=nz;B.y=ng.h;B.g=ng;
 }
@@ -470,7 +471,7 @@ function airPhys(dt,st){
  const spin=st*dt*7;B.h-=spin;B.airSpin+=spin/D2R;if(tr)tr.spin=B.airSpin;
  const nx=B.x+B.vx*dt,nz=B.z+B.vz*dt,ny=B.y+B.vy*dt,ng=H(nx,nz);
  if(ny<ng.h-.08&&ng.h>py+.05){hitSide(Math.hypot(B.vx,B.vz));if(B.bail<=0){B.vx=0;B.vz=0}return}
- if(railCross(B.x,B.z,nx,nz,ny)){hitSide(9);say('Bateu no corrimão!');return}
+ const rc=railCross(B.x,B.z,nx,nz,ny);if(rc){hitSide(Math.hypot(B.vx,B.vz)>3?9:2);say(rc==='post'?'Bateu no poste do corrimão!':'Bateu no corrimão!');return}
  B.x=nx;B.z=nz;B.y=ny;B.airT+=dt;B.maxH=Math.max(B.maxH,B.y-ng.h);
  if(B.vy<0)for(const r of RAILS){
   const tt=((B.x-r.a[0])*r.ux+(B.z-r.a[2])*r.uz)/r.lenH;if(tt<.01||tt>.99)continue;
