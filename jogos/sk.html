@@ -381,13 +381,13 @@ const MIS=[
 ];
 
 /* state */
-let deck=0,best=0,mi=0,score=0,state='menu',t=0,camMode=0,camYaw=0,camYv=0,muted=false,lastInput=touchDev?'touch':'key';
+let md=[],deck=0,best=0,mi=0,score=0,state='menu',t=0,camMode=0,camYaw=0,camYv=0,muted=false,lastInput=touchDev?'touch':'key';
 let tr=null,combo=null,wantManual=false,trickUntil=0,steerTouch=0;
 const B={n:new THREE.Vector3(0,1,0)};
 let lastPerfect=false,shake=0;
 const newCombo=()=>({list:[],pts:0,mult:0,grace:0,cur:null});
 function reset(){
- Object.assign(B,{x:0,z:-30,y:0,h:0,s:2.5,vx:0,vy:0,vz:0,air:false,grind:null,manual:false,bal:1,mp:0,base:0,shuv:0,shuvT:0,flip:0,flipT:0,popP:0,popDir:1,slide:0,slideT:0,bail:0,tr:0,ty:0,tp:0,vr:0,vyaw:0,vp:0,pushCd:0,airT:0,airSpin:0,maxH:0,manT:0,g:{h:0,gx:0,gz:0}});
+ Object.assign(B,{coyote:0,x:0,z:-30,y:0,h:0,s:2.5,vx:0,vy:0,vz:0,air:false,grind:null,manual:false,bal:1,mp:0,base:0,shuv:0,shuvT:0,flip:0,flipT:0,popP:0,popDir:1,slide:0,slideT:0,bail:0,tr:0,ty:0,tp:0,vr:0,vyaw:0,vp:0,pushCd:0,airT:0,airSpin:0,maxH:0,manT:0,g:{h:0,gx:0,gz:0}});
  B.n.set(0,1,0);tr=null;combo=newCombo();score=0;t=0;camYaw=0;camYv=0;
 }
 function setDeck(i){deck=i;botMat.map=deckArt[i];botMat.needsUpdate=true;wheelMat.color.set(DECKS[i].wheel)}
@@ -426,7 +426,8 @@ function pop(nollie){
  B.air=true;B.popP=1;B.popDir=nollie?-1:1;startAir(true,nollie);sfx('pop');
 }
 const canAir=()=>B.air&&tr&&B.bail<=0&&(B.y-H(B.x,B.z).h>.2||(tr.popped&&B.airT<.3));
-function popIfGround(nollie){if(state!=='play'||B.bail>0)return false;if(!B.air){pop(nollie);return true}return canAir()}
+function popIfGround(nollie){if(state!=='play'||B.bail>0)return false;if(!B.air){pop(nollie);return true}
+ if(B.coyote>0&&tr&&!tr.popped){B.coyote=0;B.vy=Math.max(B.vy,0)+POP;B.popP=1;B.popDir=nollie?-1:1;tr.popped=true;tr.nollie=!!nollie;sfx('pop');return true}return canAir()}
 function late(){if(B.airT>.25&&!tr.f&&!tr.h)tr.late=true}
 function addFlip(d){if(!canAir()||(tr.d&&tr.d!==d))return;late();B.flipT+=360*d;tr.f++;tr.d=d;tr.spin=B.airSpin;showTrick(trickName(),'');sfx('flick')}
 function addShuv(d,n){if(!canAir())return;late();B.shuvT+=180*d*n;tr.h+=n;tr.spin=B.airSpin;showTrick(trickName(),'');sfx('flick')}
@@ -447,7 +448,7 @@ function land(g){
  shake=Math.min(.35,Math.max(0,-B.vy-4)*.05);
  if(!landCheck())return;
  const vh=Math.hypot(B.vx,B.vz);
- if(vh>.8){const f=fwd(),c=(B.vx*f[0]+B.vz*f[1])/vh;if(Math.abs(c)<.5){bail('Caiu de lado!');return}if(c<0)B.base+=180;B.h=Math.atan2(B.vx,B.vz)}
+ if(vh>.8){const f=fwd(),c=(B.vx*f[0]+B.vz*f[1])/vh;if(Math.abs(c)<.42){bail('Caiu de lado!');return}if(c<0)B.base+=180;B.h=Math.atan2(B.vx,B.vz)}
  B.s=vh;B.g=g;B.y=g.h;B.air=false;B.vy=0;finishAir();sfx('land');spark(B.x,B.y+.02,B.z,4);
  if(wantManual)tryManual();if(!B.manual)combo.grace=.45;
 }
@@ -485,7 +486,7 @@ function groundPhys(dt,st){
  const f2=fwd(),nx=B.x+f2[0]*B.s*dt,nz=B.z+f2[1]*B.s*dt,ng=H(nx,nz);
  if(ng.h>B.y+.07){hitSide(B.s);return}
  const rc=railCross(B.x,B.z,nx,nz,B.y);if(rc){hitSide(B.s>3?9:B.s);say(rc==='post'?'Bateu no poste do corrimão!':'Bateu no corrimão!');return}
- if(ng.h<B.y-(B.s*dt*1.25+.02)){B.x=nx;B.z=nz;B.vx=f2[0]*B.s;B.vz=f2[1]*B.s;B.vy=B.s*sA*1.15;B.air=true;if(B.manual)endManual(false);startAir(false);return}
+ if(ng.h<B.y-(B.s*dt*1.25+.02)){B.x=nx;B.z=nz;B.vx=f2[0]*B.s;B.vz=f2[1]*B.s;B.vy=B.s*sA*1.15;B.air=true;if(B.manual)endManual(false);startAir(false);if(sA>.15)B.coyote=.22;return}
  B.x=nx;B.z=nz;B.y=ng.h;B.g=ng;
 }
 function airPhys(dt,st){
@@ -527,7 +528,7 @@ function bailPhys(dt){
 }
 const keys={left:0,right:0,up:0,brake:0};let btnSteer=0,btnPush=0;
 function step(dt){
- t+=dt;B.pushCd-=dt;if(keys.up||btnPush)push();
+ t+=dt;B.pushCd-=dt;if(B.coyote>0)B.coyote-=dt;if(keys.up||btnPush)push();
  const st=clamp((keys.right-keys.left)+steerTouch+btnSteer,-1,1);
  B.flip=approach(B.flip,B.flipT,FV*dt);B.shuv=approach(B.shuv,B.shuvT,SV*dt);B.popP*=Math.exp(-dt*7);B.slide=approach(B.slide,B.slideT,600*dt);
  const n=Math.max(3,Math.ceil(dt/.008));for(let i=0;i<n;i++){const d=dt/n;if(B.bail>0)bailPhys(d);else if(B.grind)grindPhys(d);else if(B.air)airPhys(d,st);else groundPhys(d,st)}
@@ -590,8 +591,9 @@ let shownScore=-1,shownBest=-1,comboTxt='';
 function showTrick(name,pts){$('tname').textContent=name;$('tpts').textContent=pts;trickUntil=performance.now()+1500}
 function showBank(txt){const el=$('bank');el.textContent=txt;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
 function say(msg){const el=$('msg');el.textContent=msg;el.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>el.classList.remove('on'),1500)}
-function missionText(){return mi<MIS.length?`Missão ${mi+1}/${MIS.length}: ${MIS[mi][0]}`:'Todas as missões feitas! Agora bata seu recorde.'}
-function emit(e){if(mi<MIS.length&&MIS[mi][1](e)){mi++;score+=1000;if(score>best)best=score;save();sfx('ding');const m=$('mission');m.textContent='Missão completa! +1.000';m.classList.add('ok');clearTimeout(emit.t);emit.t=setTimeout(()=>{m.classList.remove('ok');m.textContent=missionText()},2000)}}
+function syncMi(){const i=MIS.findIndex((_,k)=>!md[k]);mi=i<0?MIS.length:i}
+function missionText(){syncMi();const n=md.filter(Boolean).length;return mi<MIS.length?`Missão ${n+1}/${MIS.length}: ${MIS[mi][0]}`:'Todas as missões feitas! Agora bata seu recorde.'}
+function emit(e){let got=0;MIS.forEach((q,k)=>{if(!md[k]&&q[1](e)){md[k]=true;got++}});if(got){syncMi();score+=1000*got;if(score>best)best=score;save();sfx('ding');const m=$('mission');m.textContent=got>1?`${got} missões completas! +${fmt(1000*got)}`:'Missão completa! +1.000';m.classList.add('ok');clearTimeout(emit.t);emit.t=setTimeout(()=>{m.classList.remove('ok');m.textContent=missionText()},2000)}}
 function hud(now){
  if(score!==shownScore){$('score').textContent=fmt(score);shownScore=score}
  if(best!==shownBest){$('best').textContent=fmt(best);shownBest=best}
@@ -729,12 +731,12 @@ function showMenu(paused){$('menu').hidden=false;$('steer').hidden=true;$('map')
 function togglePause(){if(state==='play'){state='pause';showMenu(true)}else if(state==='pause')$('play').click()}
 $('play').addEventListener('click',()=>{audio();if(state==='menu')reset();state='play';$('menu').hidden=true;$('steer').hidden=false;$('map').hidden=false;$('play').blur()});
 $('restart').addEventListener('click',()=>{reset();state='play';$('menu').hidden=true;$('steer').hidden=false;$('map').hidden=false});
-$('wipe').addEventListener('click',()=>{const b=$('wipe');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Tem certeza? Toque de novo';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar memória e reiniciar'},3000);return}try{localStorage.removeItem('shapelivre4')}catch(e){}best=0;mi=0;shownBest=-1;setDeck(0);renderDecks();reset();$('mission').textContent=missionText();b.dataset.ok='';b.textContent='Memória apagada!';state='menu';showMenu(false)});
+$('wipe').addEventListener('click',()=>{const b=$('wipe');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Tem certeza? Toque de novo';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar memória e reiniciar'},3000);return}try{localStorage.removeItem('shapelivre4')}catch(e){}best=0;md=[];mi=0;shownBest=-1;setDeck(0);renderDecks();reset();$('mission').textContent=missionText();b.dataset.ok='';b.textContent='Memória apagada!';state='menu';showMenu(false)});
 $('pause').addEventListener('click',()=>{audio();togglePause()});
 $('cambtn').addEventListener('click',()=>{camMode^=1});
 $('snd').addEventListener('click',()=>{audio();muted=!muted;if(mg)mg.gain.value=muted?0:.6;$('wave').hidden=muted;$('mute').hidden=!muted});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='pause';showMenu(true)}});
-function save(){try{localStorage.setItem('shapelivre4',JSON.stringify({best,deck,mi,v:4}))}catch(e){}}
+function save(){try{localStorage.setItem('shapelivre4',JSON.stringify({best,deck,mi,md,v:4}))}catch(e){}}
 
 let last=performance.now();
 function frame(now){
@@ -747,10 +749,11 @@ function boot(data){
  if(!d){try{d=JSON.parse(localStorage.getItem('shapelivre4')||'null')}catch(e){}}
  if(d){best=d.best|0;mi=Math.min(MIS.length,Math.max(0,d.mi|0));setDeck(Math.min(DECKS.length-1,Math.max(0,d.deck|0)))}
  if(d&&d.v!==4)mi=0;
+ md=Array.isArray(d&&d.md)?MIS.map((_,k)=>!!d.md[k]):MIS.map((_,k)=>k<mi);syncMi();
  renderDecks();reset();$('mission').textContent=missionText();showMenu(false);
  requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(()=>({best,deck,mi,v:4}));
+window.claude?.hot?.snapshot?.(()=>({best,deck,mi,md,v:4}));
 try{localStorage.removeItem('shapelivre')}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
