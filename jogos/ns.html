@@ -125,7 +125,7 @@ const $=id=>document.getElementById(id);
 const V=THREE.Vector3;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 // arena dimensions (half sizes)
-const W=75,L=110,H=32,GW=22,GH=9,GD=10,CUT=20,BR=2.1,GRAV=-30;
+const W=75,L=110,H=32,GW=18,GH=7.5,GD=10,CUT=20,BR=2.1,GRAV=-30;
 const TEAMCOL=[0x2f8cff,0xff7a1a];
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)||(navigator.maxTouchPoints||0)>0;
 
@@ -724,6 +724,8 @@ function carBall(car){
   if(d>=BR)return;
   if(d<1e-4){n.set(0,1,0);d=0;}else n.multiplyScalar(1/d);
   ball.pos.set(wx,wy,wz).addScaledVector(n,BR+.01);
+  /* bola entalada debaixo do carro: nunca entra no chão; o carro fica por cima dela e a bola escorrega para fora (antes o carro empurrava-a para dentro da relva e entravam os dois na baliza) */
+  if(ball.pos.y<BR){const pen=BR-ball.pos.y;ball.pos.y=BR;car.pos.y+=pen;if(car.vel.y<0)car.vel.y=0;const hx=ball.pos.x-car.pos.x,hz=ball.pos.z-car.pos.z,hl=Math.hypot(hx,hz);if(hl>.05){ball.vel.x+=hx/hl*4;ball.vel.z+=hz/hl*4;}else{ball.vel.x+=car.fwd().x*4;ball.vel.z+=car.fwd().z*4;}}
   const rel=ball.vel.clone().sub(car.vel).dot(n);
   if(rel<0){
     const power=(car.mega>0?1.45:1)*(car.flip?1.2:1);
