@@ -45,6 +45,10 @@ body{margin:0;background:#1b0f2e;color:#fff;font:16px/1.45 Rubik,system-ui,sans-
 .foot b{font:400 22px 'Rubik Mono One',sans-serif;display:block}
 .spd{width:120px;height:6px;border-radius:3px;background:rgba(255,255,255,.28);margin-top:5px;overflow:hidden}
 .spd i{display:block;height:100%;background:var(--sun)}
+#steer{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);display:none;justify-content:space-between;padding-inline:max(16px,env(safe-area-inset-left,0px));pointer-events:none}
+#steer button{pointer-events:auto;width:76px;height:76px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(27,15,46,.45);color:#fff;font-size:30px;touch-action:none;-webkit-user-select:none;user-select:none}
+#steer button.on{background:rgba(255,79,139,.6)}
+@media (pointer:coarse){#steer:not([hidden]){display:flex}#hint{bottom:calc(env(safe-area-inset-bottom,0px) + 160px)}}
 #hint{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);font-size:14px;font-weight:600;background:rgba(27,15,46,.72);padding:8px 12px;border-radius:10px;pointer-events:none;max-width:min(360px,60vw)}
 .dot{position:fixed;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:rgba(255,79,139,.22);pointer-events:none;display:grid;place-items:center;font-size:12px;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.5)}
 .dot.front{background:rgba(46,196,182,.25)}
@@ -104,6 +108,7 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.13);border-radiu
 
 <div class="foot"><b id="kmh">0</b>km/h<div class="spd"><i id="spd"></i></div></div>
 <div id="hint" hidden></div>
+<div id="steer" hidden><button id="stL" aria-label="Virar para a esquerda">◀</button><button id="stR" aria-label="Virar para a direita">▶</button></div>
 <div class="dot" id="dot0" hidden>trás</div>
 <div class="dot front" id="dot1" hidden>frente</div>
 
@@ -122,12 +127,12 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.13);border-radiu
             <li>Ollie e o da frente <b>para o lado</b>: <b>Kickflip</b> (→) ou <b>Heelflip</b> (←).</li>
             <li>O de trás <b>para o lado</b>: <b>Shove-it</b>. Junto com o da frente: <b>360 Flip</b>.</li>
             <li>O da frente <b>para baixo</b>: <b>Nollie</b>.</li>
-            <li><b>Gire os dois dedos</b> para fazer curva, ou para girar 180 no ar.</li>
+            <li>Para <b>virar</b>: segure os botões <b>◀ ▶</b> nos cantos, ou gire os dois dedos. No ar, isso faz 180.</li>
             <li>Puxe o de trás <b>devagar</b> e segure: <b>Manual</b>.</li>
             <li>Toque rápido (ou um 3º dedo): <b>empurrar</b>.</li>
           </ul>
         </div>
-        <ul class="list"><li>Com <b>um dedo</b>: segure e arraste para os lados para virar, deslize rápido para as manobras (↑ Ollie, → Kickflip, ← Heelflip, ↓ Shove-it, ↘ 360 Flip, ↙ Varial).</li></ul>
+        <ul class="list"><li>Com <b>um dedo</b>: arraste devagar para os lados para virar, deslize rápido para as manobras (↑ Ollie, → Kickflip, ← Heelflip, ↓ Shove-it, ↘ 360 Flip, ↙ Varial).</li></ul>
       </div>
       <div>
         <h2>No PC: teclado</h2>
@@ -503,10 +508,10 @@ function bailPhys(dt){
   B.g=H(B.x,B.z);B.y=B.g.h;
  }
 }
-const keys={left:0,right:0,up:0,brake:0};
+const keys={left:0,right:0,up:0,brake:0};let btnSteer=0;
 function step(dt){
  t+=dt;B.pushCd-=dt;if(keys.up)push();
- const st=clamp((keys.right-keys.left)+steerTouch,-1,1);
+ const st=clamp((keys.right-keys.left)+steerTouch+btnSteer,-1,1);
  B.flip=approach(B.flip,B.flipT,FV*dt);B.shuv=approach(B.shuv,B.shuvT,SV*dt);B.popP*=Math.exp(-dt*7);B.slide=approach(B.slide,B.slideT,600*dt);
  for(let i=0;i<3;i++){const d=dt/3;if(B.bail>0)bailPhys(d);else if(B.grind)grindPhys(d);else if(B.air)airPhys(d,st);else groundPhys(d,st)}
  if(B.bail<=0&&!B.air&&!B.grind){
@@ -567,7 +572,7 @@ function hud(now){
  const h=$('hint');let ht='';
  if(state==='play'&&B.bail<=0){
   if(B.s<1&&!B.air&&!B.grind)ht=lastInput==='key'?'Aperte ↑ para empurrar':'Toque rápido para empurrar';
-  else if(t<8)ht=lastInput==='key'?'Espaço = Ollie · J = Kickflip · ← → para virar':'Dois dedos: puxe o de baixo para baixo = Ollie';
+  else if(t<8)ht=lastInput==='key'?'Espaço = Ollie · J = Kickflip · ← → para virar':'Segure ◀ ▶ para virar · deslize rápido ↑ = Ollie';
  }
  h.hidden=!ht;if(ht&&h.textContent!==ht)h.textContent=ht;
 }
@@ -634,9 +639,9 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{
  const p=PT.get(e.pointerId);if(!p)return;const now=performance.now();p.x=e.clientX;p.y=e.clientY;p.hist.push([now,p.x,p.y]);if(p.hist.length>20)p.hist.shift();
  if(p.mode==='one'){
-  const dx=p.x-p.x0,dy=p.y-p.y0,el=now-p.t0;
-  if(!p.steer&&!p.flicked){if(Math.hypot(dx,dy)>30&&el<230){p.flicked=true;doTrick(dirTrick(dx,dy))}else if(el>=230){p.steer=true;p.sx=p.x}}
-  if(p.steer){steerTouch=clamp((p.x-p.sx)/90,-1,1);const v=recent(p,80);if(v.dy<-28&&v.speed>.7&&now-p.flickT>300){p.flickT=now;doTrick('ollie')}}
+  const dx=p.x-p.x0,dy=p.y-p.y0,el=now-p.t0,v=recent(p,70);
+  if(!p.steer&&!p.flicked){if(Math.hypot(dx,dy)>28&&v.speed>.8&&el<350){p.flicked=true;doTrick(dirTrick(dx,dy))}else if((Math.abs(dx)>10&&v.speed<=.8)||el>=220){p.steer=true;p.sx=p.x0}}
+  if(p.steer){if(v.dist>30&&v.speed>1.1&&now-p.flickT>300){p.flickT=now;doTrick(dirTrick(v.dx,v.dy));p.sx=p.x}steerTouch=clamp((p.x-p.sx)/80,-1,1)}
  }else if(p.mode==='foot'){
   const v=recent(p,90);
   if(now-p.flickT>260&&v.dist>22&&v.speed>.45){p.flickT=now;footFlick(p,v.dx,v.dy);p.restY=p.y;if(p.man){p.man=false;releaseHold()}}
@@ -655,6 +660,10 @@ const up=e=>{
 };
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
+for(const [id,d] of [['stL',-1],['stR',1]]){const b=$(id);let pid=null;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();lastInput='touch';pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}btnSteer=d;b.classList.add('on')});
+ const off=e=>{if(pid!==null&&e.pointerId!==pid)return;pid=null;if(btnSteer===d)btnSteer=0;b.classList.remove('on')};
+ for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,off);b.addEventListener('contextmenu',e=>e.preventDefault())}
 /* keyboard */
 const KT={' ':'ollie',n:'nollie',j:'kick',l:'heel',k:'shuv',i:'tre',u:'varial'};
 addEventListener('keydown',e=>{
@@ -680,10 +689,10 @@ addEventListener('blur',()=>{keys.left=keys.right=keys.up=keys.brake=0});
 /* menu */
 function renderDecks(){$('decks').innerHTML=DECKS.map((d,i)=>`<button class="deck" data-i="${i}" aria-pressed="${i===deck}"><i style="background:linear-gradient(90deg,${d.base[0]},${d.base[1]})"></i>${d.name}</button>`).join('')}
 $('decks').addEventListener('click',e=>{const b=e.target.closest('.deck');if(!b)return;setDeck(+b.dataset.i);renderDecks();save()});
-function showMenu(paused){$('menu').hidden=false;$('play').textContent=paused?'Continuar':'Começar';$('restart').hidden=!paused}
+function showMenu(paused){$('menu').hidden=false;$('steer').hidden=true;btnSteer=0;$('play').textContent=paused?'Continuar':'Começar';$('restart').hidden=!paused}
 function togglePause(){if(state==='play'){state='pause';showMenu(true)}else if(state==='pause')$('play').click()}
-$('play').addEventListener('click',()=>{audio();if(state==='menu')reset();state='play';$('menu').hidden=true;$('play').blur()});
-$('restart').addEventListener('click',()=>{reset();state='play';$('menu').hidden=true});
+$('play').addEventListener('click',()=>{audio();if(state==='menu')reset();state='play';$('menu').hidden=true;$('steer').hidden=false;$('play').blur()});
+$('restart').addEventListener('click',()=>{reset();state='play';$('menu').hidden=true;$('steer').hidden=false});
 $('wipe').addEventListener('click',()=>{const b=$('wipe');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Tem certeza? Toque de novo';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar memória e reiniciar'},3000);return}try{localStorage.removeItem('shapelivre4')}catch(e){}best=0;mi=0;shownBest=-1;setDeck(0);renderDecks();reset();$('mission').textContent=missionText();b.dataset.ok='';b.textContent='Memória apagada!';state='menu';showMenu(false)});
 $('pause').addEventListener('click',()=>{audio();togglePause()});
 $('cambtn').addEventListener('click',()=>{camMode^=1});
