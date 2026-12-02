@@ -1319,19 +1319,27 @@ function buildAdBoardStrip(x1, z1, x2, z2, ry) {
   for (let i = 0; i < count; i++) {
     const startIdx = (i + Math.floor(Math.random()*3)) % AD_PANELS.length;
     const { ctx, texture } = makeAdPanelTexture(AD_PANELS[startIdx]);
-    dynamicAdPanels.push({ ctx, texture, panelIdx: startIdx, timer: 1 + Math.random() * 2 });
     const geo = new THREE.PlaneGeometry(segLen * 0.96, boardH);
-    const mat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+    const mat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.FrontSide, transparent: true });
+    dynamicAdPanels.push({ ctx, texture, panelIdx: startIdx, timer: 1 + Math.random() * 2, mat, x: x1 + dirX * segLen * (i + 0.5), z: z1 + dirZ * segLen * (i + 0.5) });
     const board = new THREE.Mesh(geo, mat);
     const cx = x1 + dirX * segLen * (i + 0.5);
     const cz = z1 + dirZ * segLen * (i + 0.5);
     board.position.set(cx, boardH/2 + 0.05, cz);
     board.rotation.y = ry;
     scene.add(board);
+    // o painel tem duas faces (uma para cada lado), para nunca se ler ao contrário (antes, vistas pela câmara, as letras apareciam espelhadas)
+    const back = new THREE.Mesh(geo, mat);
+    back.position.copy(board.position);
+    back.rotation.y = ry + Math.PI;
+    scene.add(back);
   }
 }
 function updateAdBoards(dt) {
+  // painéis mesmo à frente da câmara ficam quase transparentes, para não taparem a bola e os jogadores junto à linha
+  const cam = (typeof camera !== 'undefined' && camera) ? camera.position : null;
   dynamicAdPanels.forEach(p => {
+    if (cam && p.mat) { const near = Math.hypot(cam.x - p.x, cam.z - p.z) < 16 && cam.y < 14; const want = near ? 0.22 : 1; p.mat.opacity += (want - p.mat.opacity) * Math.min(1, dt * 6); p.mat.depthWrite = p.mat.opacity > 0.9; }
     p.timer -= dt;
     if (p.timer <= 0) {
       p.panelIdx = (p.panelIdx + 1 + Math.floor(Math.random()*2)) % AD_PANELS.length;
@@ -1949,8 +1957,12 @@ function advanceToNextMatch() {
 
 function updateAwayTeamColors(nextOpp) {
   const TEAMS_ref = TEAMS;
-  TEAMS_ref.away.primary = nextOpp.primary;
-  TEAMS_ref.away.secondary = nextOpp.secondary;
+  // equipamento alternativo: se a cor do adversário é parecida com a nossa, veste a segunda cor (ou branco/preto) para se distinguirem
+  const _cd=(a,b)=>Math.hypot(((a>>16)&255)-((b>>16)&255),((a>>8)&255)-((b>>8)&255),(a&255)-(b&255));
+  let _kit=nextOpp.primary,_trim=nextOpp.secondary;
+  if(_cd(_kit,TEAMS_ref.home.primary)<120){const alts=[nextOpp.secondary,0xffffff,0x111111,0x1d4fa0,0xffd500].filter(c=>typeof c==='number');_kit=alts.sort((x,y)=>_cd(y,TEAMS_ref.home.primary)-_cd(x,TEAMS_ref.home.primary))[0];_trim=nextOpp.primary;}
+  TEAMS_ref.away.primary = _kit;
+  TEAMS_ref.away.secondary = _trim;
   TEAMS_ref.away.name = nextOpp.name;
   if (typeof refreshCrowdColors === 'function') refreshCrowdColors();
   // Update cards HUD label
@@ -1959,14 +1971,15 @@ function updateAwayTeamColors(nextOpp) {
   awayPlayers.forEach((p, i) => {
     const isGoalie = i === 0;
     const _op=nextOpp.primary,_yel=((_op>>16)&255)>200&&((_op>>8)&255)>170&&(_op&255)<110;
-    const shirtColor = isGoalie ? (_yel?0x39d353:0xffd500) : nextOpp.primary;
+    const shirtColor = isGoalie ? (_yel?0x39d353:0xffd500) : _kit;
     p.children.forEach(child => {
       if (child.material && child.geometry) {
         const geo = child.geometry;
         if (geo.type === 'BoxGeometry' && geo.parameters && geo.parameters.height === 0.65) {
           child.material.color.setHex(shirtColor);
         }
-        if (geo.type === 'CylinderGeometry' && geo.parameters && geo.parameters.radiusTop === 0.08) {
+        /* só os braços (antes apanhava também as canelas e as meias, que têm a mesma grossura) */
+        if (geo.type === 'CylinderGeometry' && geo.parameters && geo.parameters.radiusTop === 0.08 && (!p._armMeshes || p._armMeshes.includes(child))) {
           child.material.color.setHex(shirtColor);
         }
       }
@@ -2360,26 +2373,27 @@ function createPlayer(team, number, isGoalie=false, skill=72) {
   g.legs = [];
   [-1,1].forEach((side, li) => {
     const legGroup = new THREE.Group();
-    legGroup.position.set(side * 0.16, 0.46, 0);
+    // a perna roda a partir da anca (0,6 m) e a chuteira assenta no chão (antes ficava 19 cm debaixo da relva)
+    legGroup.position.set(side * 0.16, 0.6, 0);
 
     const thighGeo = new THREE.CylinderGeometry(0.1, 0.09, 0.32, 8);
     const thigh = new THREE.Mesh(thighGeo, shortsMat);
-    thigh.position.y = 0;
+    thigh.position.y = -0.12;
     legGroup.add(thigh);
 
     const shinGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.3, 8);
     const shin = new THREE.Mesh(shinGeo, legMat);
-    shin.position.y = -0.3;
+    shin.position.y = -0.4;
     legGroup.add(shin);
 
     const sockGeo = new THREE.CylinderGeometry(0.08, 0.075, 0.15, 8);
     const sock = new THREE.Mesh(sockGeo, sockMat);
-    sock.position.y = -0.48;
+    sock.position.y = -0.47;
     legGroup.add(sock);
 
     const bootGeo = new THREE.BoxGeometry(0.14, 0.1, 0.22);
     const boot = new THREE.Mesh(bootGeo, bootMat);
-    boot.position.set(0, -0.6, 0.04);
+    boot.position.set(0, -0.545, 0.04);
     legGroup.add(boot);
 
     g.add(legGroup);
@@ -4826,7 +4840,7 @@ function updateBall(dt) {
       v.add(magnus);v.multiplyScalar(Math.exp(-.055*h));
     }else{
       ballState.onGround=true;v.y=0;
-      const speed=Math.hypot(v.x,v.z),next=Math.max(0,speed-.75*h);
+      /* atrito da relva mais real: trava mais (antes um passe de 10 m rolava mais de 50 m) e trava mais ainda quando vai depressa */const speed=Math.hypot(v.x,v.z),next=Math.max(0,speed-(1.2+.04*speed)*h);
       if(speed>0){v.x*=next/speed;v.z*=next/speed;}
     }
     ball.position.addScaledVector(v,h);
