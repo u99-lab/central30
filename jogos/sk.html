@@ -48,7 +48,15 @@ body{margin:0;background:#1b0f2e;color:#fff;font:16px/1.45 Rubik,system-ui,sans-
 #steer{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);display:none;justify-content:space-between;padding-inline:max(16px,env(safe-area-inset-left,0px));pointer-events:none}
 #steer button{pointer-events:auto;width:76px;height:76px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(27,15,46,.45);color:#fff;font-size:30px;touch-action:none;-webkit-user-select:none;user-select:none}
 #steer button.on{background:rgba(255,79,139,.6)}
-@media (pointer:coarse){#steer:not([hidden]){display:flex}#hint{bottom:calc(env(safe-area-inset-bottom,0px) + 160px)}}
+#steer .push{width:112px;border-radius:38px;background:rgba(255,210,63,.85);color:#2a1630;border-color:#fff;font-size:24px;display:grid;place-items:center;line-height:1;padding:6px 0}
+#steer .push small{font:800 13px Rubik,sans-serif}
+#steer .push.on{background:#ffe27a}
+#go{position:fixed;left:50%;top:34%;transform:translateX(-50%);text-align:center;pointer-events:none;background:rgba(27,15,46,.72);border:2px solid var(--sun);border-radius:18px;padding:12px 20px;animation:goPulse 1.2s ease-in-out infinite;max-width:calc(100vw - 32px)}
+#go b{display:block;font:800 clamp(20px,3.4vw,30px)/1.15 Rubik,sans-serif;color:var(--sun)}
+#go span{display:block;font-size:14px;margin-top:4px;opacity:.9}
+@keyframes goPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#go{animation:none}}
+@media (pointer:coarse){#steer:not([hidden]){display:flex}#hint{bottom:calc(env(safe-area-inset-bottom,0px) + 160px)!important}}
 #hint{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);font-size:14px;font-weight:600;background:rgba(27,15,46,.72);padding:8px 12px;border-radius:10px;pointer-events:none;max-width:min(360px,60vw)}
 .dot{position:fixed;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:rgba(255,79,139,.22);pointer-events:none;display:grid;place-items:center;font-size:12px;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.5)}
 .dot.front{background:rgba(46,196,182,.25)}
@@ -108,7 +116,8 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.13);border-radiu
 
 <div class="foot"><b id="kmh">0</b>km/h<div class="spd"><i id="spd"></i></div></div>
 <div id="hint" hidden></div>
-<div id="steer" hidden><button id="stL" aria-label="Virar para a esquerda">◀</button><button id="stR" aria-label="Virar para a direita">▶</button></div>
+<div id="go" hidden><b id="goT">Toque no ecrã para andar</b><span id="goS">cada toque dá um empurrão</span></div>
+<div id="steer" hidden><button id="stL" aria-label="Virar para a esquerda">◀</button><button id="stP" class="push" aria-label="Empurrar">⬆<small>Empurrar</small></button><button id="stR" aria-label="Virar para a direita">▶</button></div>
 <div class="dot" id="dot0" hidden>trás</div>
 <div class="dot front" id="dot1" hidden>frente</div>
 
@@ -129,7 +138,7 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.13);border-radiu
             <li>O da frente <b>para baixo</b>: <b>Nollie</b>.</li>
             <li>Para <b>virar</b>: segure os botões <b>◀ ▶</b> nos cantos, ou gire os dois dedos. No ar, isso faz 180.</li>
             <li>Puxe o de trás <b>devagar</b> e segure: <b>Manual</b>.</li>
-            <li>Toque rápido (ou um 3º dedo): <b>empurrar</b>.</li>
+            <li>Para <b>andar</b>: toque rápido no ecrã ou segure o botão <b>Empurrar</b> (também serve um 3º dedo).</li>
           </ul>
         </div>
         <ul class="list"><li>Com <b>um dedo</b>: arraste devagar para os lados para virar, deslize rápido para as manobras (↑ Ollie, → Kickflip, ← Heelflip, ↓ Shove-it, ↘ 360 Flip, ↙ Varial).</li></ul>
@@ -508,9 +517,9 @@ function bailPhys(dt){
   B.g=H(B.x,B.z);B.y=B.g.h;
  }
 }
-const keys={left:0,right:0,up:0,brake:0};let btnSteer=0;
+const keys={left:0,right:0,up:0,brake:0};let btnSteer=0,btnPush=0;
 function step(dt){
- t+=dt;B.pushCd-=dt;if(keys.up)push();
+ t+=dt;B.pushCd-=dt;if(keys.up||btnPush)push();
  const st=clamp((keys.right-keys.left)+steerTouch+btnSteer,-1,1);
  B.flip=approach(B.flip,B.flipT,FV*dt);B.shuv=approach(B.shuv,B.shuvT,SV*dt);B.popP*=Math.exp(-dt*7);B.slide=approach(B.slide,B.slideT,600*dt);
  for(let i=0;i<3;i++){const d=dt/3;if(B.bail>0)bailPhys(d);else if(B.grind)grindPhys(d);else if(B.air)airPhys(d,st);else groundPhys(d,st)}
@@ -571,10 +580,11 @@ function hud(now){
  const sp=B.grind?B.grind.sp:B.air?Math.hypot(B.vx,B.vz):B.s;$('kmh').textContent=Math.round(sp*3.6);$('spd').style.width=Math.min(100,sp/VMAX*100)+'%';
  const h=$('hint');let ht='';
  if(state==='play'&&B.bail<=0){
-  if(B.s<1&&!B.air&&!B.grind)ht=lastInput==='key'?'Aperte ↑ para empurrar':'Toque rápido para empurrar';
-  else if(t<8)ht=lastInput==='key'?'Espaço = Ollie · J = Kickflip · ← → para virar':'Segure ◀ ▶ para virar · deslize rápido ↑ = Ollie';
+  if(t<8)ht=lastInput==='key'?'Espaço = Ollie · J = Kickflip · ← → para virar':'Segure ◀ ▶ para virar · deslize rápido ↑ = Ollie';
  }
  h.hidden=!ht;if(ht&&h.textContent!==ht)h.textContent=ht;
+ const slow=state==='play'&&B.bail<=0&&!B.air&&!B.grind&&!B.manual&&(B.s<1.2||t<4),g=$('go');g.hidden=!slow;if(slow)h.hidden=true;
+ if(slow){const key=lastInput==='key',tt=key?'Carrega ↑ ou W para andar':(B.s<1.2?'Toque no ecrã para andar':'Toque no ecrã para ir mais depressa'),ts=key?'mantém carregado para ir mais depressa · ← → para virar':'ou segure o botão Empurrar · ◀ ▶ para virar';if($('goT').textContent!==tt)$('goT').textContent=tt;if($('goS').textContent!==ts)$('goS').textContent=ts}
 }
 
 /* sound */
@@ -660,6 +670,10 @@ const up=e=>{
 };
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
+{const b=$('stP');let pid=null;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();lastInput='touch';pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}btnPush=1;push();b.classList.add('on')});
+ const off=e=>{if(pid!==null&&e.pointerId!==pid)return;pid=null;btnPush=0;b.classList.remove('on')};
+ for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,off);b.addEventListener('contextmenu',e=>e.preventDefault())}
 for(const [id,d] of [['stL',-1],['stR',1]]){const b=$(id);let pid=null;
  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();lastInput='touch';pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}btnSteer=d;b.classList.add('on')});
  const off=e=>{if(pid!==null&&e.pointerId!==pid)return;pid=null;if(btnSteer===d)btnSteer=0;b.classList.remove('on')};
