@@ -95,7 +95,7 @@ h1 .hot{display:block;color:var(--rim);text-shadow:0 0 40px rgba(255,106,28,.35)
 .fb{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;animation:fbpop 1.25s cubic-bezier(.2,.9,.3,1) forwards;}
 .fb .big{font-family:var(--display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(46px,9vw,100px);line-height:.85;letter-spacing:.01em;
   text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px currentColor;}
-.fb .sub{font-size:15px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--fg);text-shadow:0 2px 10px rgba(0,0,0,.8);}
+.fb .sub{font-size:15px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--fg);text-shadow:0 2px 10px rgba(0,0,0,.8);max-width:min(92vw,760px);text-align:center;line-height:1.5;}
 .fb.make .big{color:var(--make)} .fb.gold .big{color:var(--gold)} .fb.miss .big{color:var(--miss)} .fb.info .big{color:var(--fg)} .fb.fire .big{color:#ffb12b}
 @keyframes fbpop{0%{opacity:0;transform:scale(.55) translateY(10px)}14%{opacity:1;transform:scale(1.06)}24%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
 
@@ -1254,14 +1254,14 @@ function makePlayer(team,num,skin,hs,attrs){
   return P;
 }
 
-const M={built:false,pool:[[],[]],players:[],ctrl:null,offense:0,hoop:0,attack:[0,0],mustClear:false,shotClock:14,shotLive:true,clock:240,score:[0,0],phase:'check',timer:null,
+const M={built:false,pool:[[],[]],players:[],bench:[[],[]],ctrl:null,offense:0,hoop:0,attack:[0,0],mustClear:false,shotClock:14,shotLive:true,clock:240,score:[0,0],phase:'check',timer:null,
   owner:null,flight:null,lastTouch:0,holdT:0,sudden:false,msg:'',charging:false,chargeT:0,value:0,meterHideT:0,stats:null,camF:new V3(0,0,7),
   press:{shoot:false,pass:false,sw:false},held:{shoot:false,pass:false,sw:false,sprint:false},rel:{shoot:false},mouseShoot:false,
   joy:{id:null,ox:0,oy:0,vx:0,vy:0},inpDir:new V3()};
 let mball=null,ring=null,arrow=null;
 const POOL_DEF=[
-  [[7,1,1.0,{spd:1.03,shoot:0.8,athl:0.8}],[23,3,1.04,{spd:1.0,shoot:0.72,athl:0.82}],[4,0,0.97,{spd:1.06,shoot:0.85,athl:0.6}],[11,2,1.07,{spd:0.96,shoot:0.6,athl:0.85}],[32,4,1.1,{spd:0.92,shoot:0.5,athl:0.9}]],
-  [[10,0,1.02,{spd:1.0,shoot:0.8,athl:0.6}],[3,4,1.06,{spd:0.97,shoot:0.65,athl:0.85}],[21,2,0.98,{spd:1.04,shoot:0.82,athl:0.6}],[8,1,1.08,{spd:0.95,shoot:0.6,athl:0.8}],[15,3,1.11,{spd:0.92,shoot:0.48,athl:0.88}]]];
+  [[7,1,1.0,{spd:1.03,shoot:0.8,athl:0.8}],[23,3,1.04,{spd:1.0,shoot:0.72,athl:0.82}],[4,0,0.97,{spd:1.06,shoot:0.85,athl:0.6}],[11,2,1.07,{spd:0.96,shoot:0.6,athl:0.85}],[32,4,1.1,{spd:0.92,shoot:0.5,athl:0.9}],[5,2,0.97,{spd:1.04,shoot:0.8,athl:0.62}],[9,0,1.02,{spd:1.0,shoot:0.72,athl:0.72}],[12,4,1.08,{spd:0.95,shoot:0.58,athl:0.85}],[14,1,1.0,{spd:1.02,shoot:0.75,athl:0.7}],[18,3,1.05,{spd:0.97,shoot:0.64,athl:0.8}],[20,2,0.98,{spd:1.03,shoot:0.77,athl:0.66}],[33,4,1.11,{spd:0.91,shoot:0.47,athl:0.9}]],
+  [[10,0,1.02,{spd:1.0,shoot:0.8,athl:0.6}],[3,4,1.06,{spd:0.97,shoot:0.65,athl:0.85}],[21,2,0.98,{spd:1.04,shoot:0.82,athl:0.6}],[8,1,1.08,{spd:0.95,shoot:0.6,athl:0.8}],[15,3,1.11,{spd:0.92,shoot:0.48,athl:0.88}],[1,4,0.96,{spd:1.05,shoot:0.78,athl:0.62}],[6,0,1.03,{spd:0.99,shoot:0.7,athl:0.75}],[13,3,1.09,{spd:0.94,shoot:0.55,athl:0.86}],[17,1,1.0,{spd:1.02,shoot:0.74,athl:0.7}],[22,2,1.05,{spd:0.97,shoot:0.62,athl:0.8}],[25,4,0.99,{spd:1.03,shoot:0.76,athl:0.66}],[30,0,1.12,{spd:0.9,shoot:0.45,athl:0.9}]]];
 function buildMatch(){
   if(M.built)return;M.built=true;
   for(let t=0;t<2;t++)M.pool[t]=POOL_DEF[t].map(([n,sk,hs,a])=>makePlayer(t,n,sk,hs,a));
@@ -1269,10 +1269,18 @@ function buildMatch(){
   ring=new THREE.Mesh(new THREE.RingGeometry(0.42,0.52,40),new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:0.9,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;ring.renderOrder=1;ring.visible=false;scene.add(ring);
   arrow=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.22,3),new THREE.MeshBasicMaterial({color:0xffd34d}));arrow.rotation.x=Math.PI;arrow.visible=false;scene.add(arrow);
+  // bancos de suplentes: um por equipa, do lado contrário à câmara de TV
+  M.benchGroup=new THREE.Group();scene.add(M.benchGroup);
+  for(let t=0;t<2;t++){const z0=t===0?3.2:17.2,col=t===0?0xff6a1c:0x1f56b0;
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.45,6),new THREE.MeshStandardMaterial({color:0x22262e,roughness:0.7}));seat.position.set(-9.05,0.225,z0+2.25);seat.castShadow=seat.receiveShadow=true;M.benchGroup.add(seat);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.6,6),new THREE.MeshStandardMaterial({color:col,roughness:0.6}));back.position.set(-9.33,0.75,z0+2.25);back.castShadow=true;M.benchGroup.add(back);
+}
+  M.benchGroup.visible=false;
 }
 function showMatchObjects(v){
   if(!M.built)return;
-  M.pool.flat().forEach(P=>P.root.visible=v&&M.players.includes(P));
+  M.pool.flat().forEach(P=>P.root.visible=v&&(M.players.includes(P)||M.bench.flat().includes(P)));
+  if(M.benchGroup)M.benchGroup.visible=v&&isFull();
   mball.visible=v&&!!M.owner;ring.visible=v;arrow.visible=v;
 }
 /* coordenadas relativas à cesta atacada: na cesta do fundo tudo gira 180° */
@@ -1326,6 +1334,10 @@ function switchDefender(){
 function setupMatch(){
   buildMatch();
   const N=teamSize;M.players=[...M.pool[0].slice(0,N),...M.pool[1].slice(0,N)];
+  M.bench=isFull()?[M.pool[0].slice(5),M.pool[1].slice(5)]:[[],[]];
+  M.pool.flat().forEach(P=>{P.fatigue=0;P.benchWalk=false;});
+  M.bench.forEach((L,t)=>L.forEach((P,k)=>{P.seat=new V3(-9.0,0,(t===0?3.2:17.2)+k*0.75);}));
+  M.bench.flat().forEach(P=>{P.pos.copy(P.seat);P.vel.set(0,0,0);P.face=Math.PI/2;P.action=null;P.y=0;P.holdBall=false;});
   M.players.forEach((P,i)=>{P.idx=i;P.man=i<N?i+N:i-N;});
   showMatchObjects(true);
   const info=SIZE_INFO[N];
@@ -1343,7 +1355,22 @@ function boundarySpot(p){
   return new V3(x,0,z);
 }
 function baselineSpot(h){return new V3((Math.random()<0.5?-1:1)*rand(1.6,3),0,h===0?-1.96:HOOP_Z2+1.96);}
+/* substituições: na bola morta saem os mais cansados e entram os mais frescos do banco */
+function doSubs(){
+  if(!isFull())return;const msgs=[];
+  for(let t=0;t<2;t++){let n=0;
+    const tired=teamOf(t).filter(P=>P.fatigue>0.6).sort((a,b)=>b.fatigue-a.fatigue);
+    for(const P of tired){if(n>=2)break;const fresh=M.bench[t].filter(B=>!B.benchWalk&&B.fatigue<0.35).sort((a,b)=>a.fatigue-b.fatigue)[0];if(!fresh)break;
+      const i=M.players.indexOf(P);fresh.idx=P.idx;fresh.man=P.man;M.players[i]=fresh;M.bench[t][M.bench[t].indexOf(fresh)]=P;
+      Object.assign(fresh,{action:null,y:0,vy:0,ballistic:false,holdBall:false,stamina:1,catchCD:0,stealCD:0,jumpCD:0,benchWalk:false});fresh.vel.set(0,0,0);fresh.ai.spot=null;fresh.ai.lag.copy(fresh.pos);
+      P.seat=fresh.seat;fresh.seat=null;
+      Object.assign(P,{action:null,y:0,holdBall:false,stance:false,benchWalk:true});
+      if(M.ctrl===P)M.ctrl=fresh;
+      msgs.push(`${TEAMS[t].name}: entra o ${fresh.num}, sai o ${P.num}`);n++;}}
+  if(msgs.length){feedback('Substituição',msgs.join(' · '),'info');setMsg('Substituição');}
+}
 function checkBall(team,instant,spot){
+  if(!instant)doSubs();
   const info=SIZE_INFO[teamSize],full=isFull(),inbound=full&&!!spot;
   M.offense=team;M.hoop=M.attack[team];M.mustClear=false;M.shotClock=info.shot;M.shotLive=true;M.charging=false;
   for(let i=balls.length-1;i>=0;i--)if(balls[i].match)removeBall(i);M.flight=null;
@@ -1479,7 +1506,7 @@ function startLayup(P,o){P.action='layup';P.actT=0;P.actData={o,released:false};
 function layupErr(P,D){return randn()*(2.0+contestOf(P)*2.2)*(P.team===1?D.lay:1);}
 function startAIShot(P,D){
   const rd=rimDistW(P.pos);
-  const sig=D.sig*(1+Math.max(0,rd-4)*0.07)/(0.8+0.4*P.shoot)+contestOf(P)*1.2;
+  const sig=D.sig*(1+Math.max(0,rd-4)*0.07)/(0.8+0.4*P.shoot)*(1+0.35*(P.fatigue||0))+contestOf(P)*1.2;
   P.action='shoot';P.actT=0;P.actData={o:clamp(randn()*sig,-4.5,4.5),released:false};
 }
 function startDunk(P){
@@ -1543,7 +1570,7 @@ function readMoveInput(){
   M.inpDir.copy(dir);
   return {dir,sprint};
 }
-function matchZone(P){const D=rimDistW(P.pos);return zoneFor(D)*(1-0.45*Math.min(1,contestOf(P)));}
+function matchZone(P){const D=rimDistW(P.pos);return zoneFor(D)*(1-0.45*Math.min(1,contestOf(P)))*(1-0.25*(P.fatigue||0));}
 function humanRelease(P){
   if(!M.charging)return;
   M.charging=false;const w=matchZone(P),o=(M.value-0.8)/w;
@@ -1758,7 +1785,8 @@ function movePlayer(P,dt,out){
   const D=P.team===1?DIFFS[diffKey]:mateD(),C=hoopC();
   if(P.action==='layup'||P.action==='dunk'){P.pos.addScaledVector(P.vel,dt);}
   else{
-    let sp=(P.team===1?D.spd:1)*P.spd*(out.sprint&&P.stamina>0.05?6.5:4.7);
+    if(M.phase==='live')P.fatigue=Math.min(1,(P.fatigue||0)+dt*(0.0024+(out.sprint&&Math.hypot(P.vel.x,P.vel.z)>3?0.005:0)));
+    let sp=(P.team===1?D.spd:1)*P.spd*(out.sprint&&P.stamina>0.05?6.5:4.7)*(1-0.18*(P.fatigue||0));
     if(M.owner===P)sp*=0.93;if(P.stance)sp*=0.9;
     if(P.action==='shoot'||(P.holdBall&&M.phase!=='setup'))sp=0;if(P.action==='steal'||P.action==='pass')sp*=0.5;
     const air=P.y>0.02,k=1-Math.exp(-(air?0.6:10)*dt);
@@ -1893,6 +1921,18 @@ function animatePlayer(P,dt){
 function matchVisuals(dt){
   if(!M.built||!M.players.length)return;
   for(const P of M.players)animatePlayer(P,dt);
+  for(const P of M.bench.flat()){
+    P.fatigue=Math.max(0,(P.fatigue||0)-dt*0.012);
+    if(P.benchWalk){const dx=P.seat.x-P.pos.x,dz=P.seat.z-P.pos.z,dd=Math.hypot(dx,dz);
+      if(dd<0.15){P.benchWalk=false;P.vel.set(0,0,0);P.face=Math.PI/2;P.pos.copy(P.seat);}
+      else{const sp=Math.min(3.2,dd*3);P.vel.set(dx/dd*sp,0,dz/dd*sp);P.pos.addScaledVector(P.vel,dt);P.face=Math.atan2(dx,dz);}
+      animatePlayer(P,dt);continue;}
+    P.vel.set(0,0,0);animatePlayer(P,dt);
+    // sentado no banco
+    P.hips.position.y=0.55;P.hips.rotation.x=-0.05;P.legL.hp.rotation.x=P.legR.hp.rotation.x=-1.5;P.legL.kn.rotation.x=P.legR.kn.rotation.x=1.5;
+    P.armL.sh.rotation.set(-0.35,0,0.1);P.armR.sh.rotation.set(-0.35,0,-0.1);P.armL.el.rotation.x=P.armR.el.rotation.x=-1.1;
+    P.root.updateMatrixWorld(true);
+  }
   if(M.owner){mball.visible=true;ballPosOf(M.owner,mball.position);if(!M.owner.action)mball.rotation.x+=dt*8;}else mball.visible=false;
   const C=M.ctrl;
   if(C){ring.position.set(C.pos.x,0.012,C.pos.z);arrow.position.set(C.pos.x,2.38*C.hs+C.y+0.3+Math.sin(clock*5)*0.04,C.pos.z);arrow.rotation.y+=dt*2;}
