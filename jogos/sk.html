@@ -314,7 +314,7 @@ function deckParts(){
  const hw=z=>{const a=Math.abs(z);return a<=zs?r:r*Math.sqrt(Math.max(0,1-((a-zs)/ey)**2))};
  const ky=(x,z)=>Math.max(0,Math.abs(z)-.25)*.42+.004*(x/r)**2;
  const mk=(off,top)=>{const pos=[],uv=[],idx=[];
-  for(let i=0;i<=N;i++){const z=-hl+2*hl*i/N,w=hw(z);for(let j=0;j<=Mc;j++){const x=-w+2*w*j/Mc;pos.push(x,ky(x,z)+off,z);uv.push(x/(2*r)+.5,z/(2*hl)+.5)}}
+  for(let i=0;i<=N;i++){const z=-hl+2*hl*i/N,w=hw(z);for(let j=0;j<=Mc;j++){const x=-w+2*w*j/Mc;pos.push(x,ky(x,z)+off,z);uv.push(top?x/(2*r)+.5:.5-x/(2*r),z/(2*hl)+.5)}}
   for(let i=0;i<N;i++)for(let j=0;j<Mc;j++){const a=i*(Mc+1)+j,b=a+1,c=a+Mc+1,d=c+1;if(top)idx.push(a,c,b,b,c,d);else idx.push(a,b,c,b,d,c)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g};
  const ring=[];for(let i=0;i<=N;i++){const z=-hl+2*hl*i/N;ring.push([hw(z),z])}
