@@ -114,7 +114,7 @@ K.screen=(html,handlers)=>{const s=$('k-screen');if(html==null){s.hidden=true;s.
 $('k-screen').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;K.audio();K.sfx.click();const f=scrH[b.dataset.a];if(f)f(b.dataset.v,b);});
 let flT=0;K.flash=(text,sub='',ms=1500,color='#fff')=>{const f=$('k-flash');f.style.setProperty('--fc',color);f.innerHTML='<b>'+text+'</b>'+(sub?'<span>'+sub+'</span>':'');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');clearTimeout(flT);flT=setTimeout(()=>f.classList.remove('on'),ms);};
 let toT=0;K.toast=t=>{const e=$('k-toast');e.textContent=t;e.classList.add('on');clearTimeout(toT);toT=setTimeout(()=>e.classList.remove('on'),2600);};
-K.keysHelp=rows=>'<div class="k-keys">'+rows.map(r=>r[0].split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+' '+r[1]).join(' &nbsp;·&nbsp; ')+'</div>';
+K.keysHelp=rows=>{if(K.touch){const t=[];rows.forEach((r,i)=>{if(/RATO|CLIQUE/.test(r[0])){const d=r[1]==='ou'&&rows[i+1]?rows[i+1][1]:r[1];t.push('<kbd>'+(/RATO/.test(r[0])?'DEDO':'TOQUE')+'</kbd> '+d.replace(/clique/g,'toque'));}});t.push('<kbd>🎮</kbd> botões no ecrã');return '<div class="k-keys">'+t.join(' &nbsp;·&nbsp; ')+'</div>';}return '<div class="k-keys">'+rows.map(r=>r[0].split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+' '+r[1]).join(' &nbsp;·&nbsp; ')+'</div>';};
 // ---------- 3D
 const mats=new Map();
 K.mat=(c,o)=>{if(c&&c.isMaterial)return c;const k=c+(o?JSON.stringify(o):'');let m=mats.get(k);if(!m){m=new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));mats.set(k,m);}return m;};
