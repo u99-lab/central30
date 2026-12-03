@@ -30,6 +30,8 @@
   #menu{position:fixed;inset:0;background:linear-gradient(160deg,#0a0e27,#1a0033 60%,#2b0040);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;z-index:50;overflow-y:auto;padding:10px 0;}
   #menu h1{font-size:clamp(26px,5vw,44px);margin:0;background:linear-gradient(90deg,#ff4d2e,#ffd23f,#00d4ff);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:2px;font-weight:900;}
   #menu p{opacity:.7;margin:2px 0 6px;font-size:13px;}
+  @media(min-width:1150px) and (min-height:640px) and (pointer:fine){#menu>*{zoom:1.2}}
+  @media(min-width:1600px) and (min-height:900px) and (pointer:fine){#menu>*{zoom:1.6}}
   .menuBtn{margin:6px;padding:10px 24px;font-size:15px;border:none;border-radius:10px;background:#ff4d2e;color:#fff;font-weight:700;cursor:pointer;letter-spacing:1px;transition:transform .15s,background .15s;}
   .menuBtn:hover{transform:scale(1.05);background:#ff6a4a;}
   .menuBtn.alt{background:#1e2a4a;}
