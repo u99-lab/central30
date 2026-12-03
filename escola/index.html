@@ -168,6 +168,8 @@ kbd { display: inline-block; background: var(--acc); color: #111; border-radius:
   #tP { right: calc(16px + env(safe-area-inset-right, 0px)); top: calc(184px + env(safe-area-inset-top, 0px)); width: 46px; height: 46px; }
   #qopts { grid-template-columns: 1fr; }
 }
+
+#dialog .cont .tc{display:none}@media (pointer:coarse){#dialog .cont .kb{display:none}#dialog .cont .tc{display:inline}}
 </style>
 <style id="c30-phone-fix">@media (max-height:500px){#compass{top:206px!important}#floor{top:136px!important;bottom:auto!important;right:16px!important}}</style></head>
 <body>
@@ -185,7 +187,7 @@ kbd { display: inline-block; background: var(--acc); color: #111; border-radius:
   <div id="prompt" class="panel"></div>
   <div id="inv"></div>
 </div>
-<div id="dialog" class="panel"><span id="dwho"></span><div id="dtext"></div><div class="cont">E / clique para continuar ▸</div></div>
+<div id="dialog" class="panel"><span id="dwho"></span><div id="dtext"></div><div class="cont"><span class="kb">E / clique</span><span class="tc">Toca</span> para continuar ▸</div></div>
 <div id="quiz"><div class="card"><div id="qtitle"></div><div id="qtext"></div><div id="qopts"></div><div class="small" style="color:#555;text-shadow:none">Teclas 1–4 ou clica na resposta</div></div></div>
 <div id="bigmap"><div class="t">Mapa (M fecha) · <span style="color:#ffd84a">●</span> número = piso · ↑↓ = escadas</div><canvas id="bigc"></canvas></div>
 <div id="clickhint" class="panel">🖱️ Clica no ecrã para controlar a câmara</div>
