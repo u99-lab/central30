@@ -343,9 +343,11 @@ body{overflow:hidden;background:#1a1a2e;font-family:'Courier New',monospace}
 </style>
 <style id="c30-ipad-fix">/* o dinheiro fica abaixo dos piscas da Central (centro de cima); no iPad vai para o canto e escondem-se as ajudas do teclado; as armas afastam-se da coluna de botões da direita */
 #money-hud{top:84px!important}
-@media (pointer:coarse){#money-hud{left:16px!important;right:auto!important;top:14px!important;transform:none!important}#ctrl{display:none!important}#inv-hud{right:72px!important}}</style><style id="c30-phone-fix">@media (max-height:500px){#map{transform:scale(.62);transform-origin:top left}#speed-sign{left:112px!important}}</style></head>
+@media (pointer:coarse){#money-hud{left:16px!important;right:auto!important;top:14px!important;transform:none!important}#ctrl{display:none!important}#inv-hud{right:72px!important}}</style><style id="c30-phone-fix">@media (max-height:500px){#map{transform:scale(.62);transform-origin:top left}#speed-sign{left:112px!important}#snd-hud{bottom:auto!important;top:112px!important}#dash{left:190px!important;right:330px!important;bottom:20px!important;height:44px!important;padding:0 4px!important;background:#02020ab0!important;border:1px solid #00e5ff33!important;border-radius:10px;box-shadow:none!important;justify-content:space-evenly!important}#dash::before{display:none}#dash .pod:nth-child(1),#dash .pod:nth-child(3),#dash .pod:nth-child(5),#dash .pod:nth-child(6),#dash canvas{display:none!important}#dash .pod{gap:1px!important}#dash .pod-val{font-size:20px!important}#dash .pod-unit,#dash .pod-label{font-size:7px!important;letter-spacing:1px!important}#gear-display{font-size:22px!important;line-height:1!important}#inv-hud{top:186px!important;left:12px!important;right:auto!important;flex-direction:row!important;align-items:flex-start!important;transform:scale(.8);transform-origin:top left}}</style></head>
 <body>
 <script>
+/* ecrãs baixos (telemóvel deitado): o painel fica compacto por cima do jogo, a vista usa a altura toda */
+function C30DH(){return window.innerHeight<=500?0:150;}
 /* Central 30 · som de motor: rotações com mudanças, tons graves e quentes (menos zumbido), rugido filtrado,
    textura de explosões suave, "pops" discretos quando se levanta o pé e o nitro bem audível (mais rotação, sopro e escape). */
 window.C30Engine=window.C30Engine||function(ac,out){
@@ -1611,7 +1613,7 @@ var SND = (function(){
 // ═══════════════════════════════════════════════════════
 // RENDERER
 // ═══════════════════════════════════════════════════════
-var W=window.innerWidth,H=window.innerHeight-150;
+var W=window.innerWidth,H=window.innerHeight-C30DH();
 var renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(W,H);
@@ -6590,7 +6592,7 @@ function setSplitMode(mode){
     // Solo
     c2el.style.display='none'; sl.style.display='none'; p2h.style.display='none';
     p2CarGroup.visible=false;
-    var sw=window.innerWidth, sh=window.innerHeight-150;
+    var sw=window.innerWidth, sh=window.innerHeight-C30DH();
     renderer.setSize(sw,sh);
     camera.aspect=sw/sh;
     camera.updateProjectionMatrix();
@@ -6613,7 +6615,7 @@ function setSplitMode(mode){
     if(mode===3){
       // Online: cada jogador vê o seu ecrã inteiro (o J1 aqui, o J2 no aparelho dele)
       sl.style.display='none'; p2h.style.display='none';
-      var fw=window.innerWidth, fh=window.innerHeight-150;
+      var fw=window.innerWidth, fh=window.innerHeight-C30DH();
       renderer.setSize(fw,fh); camera.aspect=fw/fh; camera.updateProjectionMatrix();
       document.getElementById('c').style.cssText='display:block;position:relative;width:'+fw+'px;height:'+fh+'px;top:auto;left:auto';
       renderer2.setPixelRatio(1); renderer2.setSize(1280,720,false); camera2.aspect=1280/720; camera2.updateProjectionMatrix();
@@ -6626,7 +6628,7 @@ function setSplitMode(mode){
     c2el.style.display='block'; sl.style.display='block'; p2h.style.display='block';
     if(mode===1){
       // Horizontal: top/bottom
-      var hw=window.innerWidth, hh=Math.floor((window.innerHeight-150)/2);
+      var hw=window.innerWidth, hh=Math.floor((window.innerHeight-C30DH())/2);
       renderer.setSize(hw,hh); camera.aspect=hw/hh; camera.updateProjectionMatrix();
       renderer2.setSize(hw,hh); camera2.aspect=hw/hh; camera2.updateProjectionMatrix();
       // Canvas P1: tamanho exacto, sem CSS width:100% a esticá-lo
@@ -6636,7 +6638,7 @@ function setSplitMode(mode){
       p2h.style.cssText='display:block;position:fixed;top:'+(hh+4)+'px;right:14px;z-index:40;pointer-events:none';
     } else {
       // Vertical: left/right
-      var vw=Math.floor(window.innerWidth/2), vh=window.innerHeight-150;
+      var vw=Math.floor(window.innerWidth/2), vh=window.innerHeight-C30DH();
       renderer.setSize(vw,vh); camera.aspect=vw/vh; camera.updateProjectionMatrix();
       renderer2.setSize(vw,vh); camera2.aspect=vw/vh; camera2.updateProjectionMatrix();
       // Canvas P1: tamanho exacto, sem CSS width:100% a esticá-lo
@@ -7764,7 +7766,7 @@ function animate(){
 
 window.addEventListener('resize',function(){
   if(splitMode===0){
-    var nW=window.innerWidth, nH=window.innerHeight-150;
+    var nW=window.innerWidth, nH=window.innerHeight-C30DH();
     renderer.setSize(nW,nH); camera.aspect=nW/nH; camera.updateProjectionMatrix();
     document.getElementById('c').style.cssText='display:block;position:relative;width:'+nW+'px;height:'+nH+'px;top:auto;left:auto';
   } else {
@@ -8557,7 +8559,7 @@ window.claimDailyBonus=claimDailyBonus;
     setTimeout(function(){
       tov.style.display='none';
       try{ tRenderer.dispose(); }catch(e){}
-      var nW=window.innerWidth, nH=window.innerHeight-150;
+      var nW=window.innerWidth, nH=window.innerHeight-C30DH();
       renderer.setSize(nW,nH);
       camera.aspect=nW/nH; camera.updateProjectionMatrix();
       if(!window._gameStarted){ window._gameStarted=true; setGraphicsQuality(graphicsQuality); animate(); }
