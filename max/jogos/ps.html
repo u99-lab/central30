@@ -164,8 +164,9 @@ K.burst=(pos,colors,n=14,sp=5,up=5,life=1)=>{if(!Array.isArray(colors))colors=[c
 K.confetti=pos=>K.burst(pos,[0xff3d5a,0xffd23f,0x3dffa2,0x4fa3ff,0xffffff,0xb98bff],60,7,11,2.2);
 const upFx=dt=>{for(const p of fx){if(!p.on)continue;p.t+=dt;if(p.t>p.l||p.m.position.y<-1){p.on=false;p.m.visible=false;continue;}p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*8;p.m.rotation.z+=dt*6;}};
 K.loop=(update,render)=>{let last=performance.now();const f=now=>{requestAnimationFrame(f);const dt=Math.min(.05,(now-last)/1000);last=now;if(!K.paused){K.time+=dt;update(dt);upFx(dt);}
- if(K.shake>0.001){const c=K.camera;c.position.x+=K.rand(-1,1)*K.shake;c.position.y+=K.rand(-1,1)*K.shake;K.shake*=Math.pow(.02,dt);}
- if(render)render();else K.renderer.render(K.scene,K.camera);for(const k in edge)edge[k]=false;};requestAnimationFrame(f);};
+ /* tremor só durante o desenho: antes somava-se à câmara e, nos jogos de câmara fixa, ela ficava deslocada para sempre */
+ let sx=0,sy=0;if(K.shake>0.001){const c=K.camera;sx=K.rand(-1,1)*K.shake;sy=K.rand(-1,1)*K.shake;c.position.x+=sx;c.position.y+=sy;if(!K.paused)K.shake*=Math.pow(.02,dt);}
+ if(render)render();else K.renderer.render(K.scene,K.camera);if(sx||sy){K.camera.position.x-=sx;K.camera.position.y-=sy;}for(const k in edge)edge[k]=false;};requestAnimationFrame(f);};
 })();
 </script>
 <script>

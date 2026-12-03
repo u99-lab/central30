@@ -164,8 +164,9 @@ K.burst=(pos,colors,n=14,sp=5,up=5,life=1)=>{if(!Array.isArray(colors))colors=[c
 K.confetti=pos=>K.burst(pos,[0xff3d5a,0xffd23f,0x3dffa2,0x4fa3ff,0xffffff,0xb98bff],60,7,11,2.2);
 const upFx=dt=>{for(const p of fx){if(!p.on)continue;p.t+=dt;if(p.t>p.l||p.m.position.y<-1){p.on=false;p.m.visible=false;continue;}p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*8;p.m.rotation.z+=dt*6;}};
 K.loop=(update,render)=>{let last=performance.now();const f=now=>{requestAnimationFrame(f);const dt=Math.min(.05,(now-last)/1000);last=now;if(!K.paused){K.time+=dt;update(dt);upFx(dt);}
- if(K.shake>0.001){const c=K.camera;c.position.x+=K.rand(-1,1)*K.shake;c.position.y+=K.rand(-1,1)*K.shake;K.shake*=Math.pow(.02,dt);}
- if(render)render();else K.renderer.render(K.scene,K.camera);for(const k in edge)edge[k]=false;};requestAnimationFrame(f);};
+ /* tremor só durante o desenho: antes somava-se à câmara e, nos jogos de câmara fixa, ela ficava deslocada para sempre */
+ let sx=0,sy=0;if(K.shake>0.001){const c=K.camera;sx=K.rand(-1,1)*K.shake;sy=K.rand(-1,1)*K.shake;c.position.x+=sx;c.position.y+=sy;if(!K.paused)K.shake*=Math.pow(.02,dt);}
+ if(render)render();else K.renderer.render(K.scene,K.camera);if(sx||sy){K.camera.position.x-=sx;K.camera.position.y-=sy;}for(const k in edge)edge[k]=false;};requestAnimationFrame(f);};
 })();
 </script>
 <script>
@@ -215,8 +216,10 @@ function endGame(){state='end';K.play(false);const sc=players.map(p=>{const s=sc
 function menu(){state='menu';K.play(false);resetPins(true);K.screen(`<div class="k-title">Bowling da <em>Avenida</em></div><div class="k-lead">Mexe a bola para o lado, aponta, dá efeito e acerta na força.</div><button class="k-go" data-a="vs">🎳 Contra o Rui</button><button class="k-alt" data-a="solo">Treino sozinho</button><table class="k-tab"><tr><td>Melhor jogo</td><td>${S.data.best}</td></tr><tr><td>Strikes</td><td>${S.data.strikes}</td></tr><tr><td>Vitórias</td><td>${S.data.wins}</td></tr></table>${K.keysHelp([['A D','posição / pontaria'],['Q E','efeito'],['ESPAÇO','manter = força, largar = lançar'],['P','pausa']])}`,{vs:()=>startGame(true),solo:()=>startGame(false)});}
 K.onQuit=menu;
 let charging=false,ptrOn=false;const cv=K.renderer.domElement;
-cv.addEventListener('pointerdown',e=>{K.audio();if(state==='play'&&phase==='aim'&&!players[turn].cpu){ptrOn=true;charging=true;aim.pow=0;pdir=1;}});
-cv.addEventListener('pointermove',e=>{if(state==='play'&&phase==='aim'&&!players[turn].cpu&&!charging){aim.x=K.clamp((e.clientX/innerWidth-.5)*1.4,-.42,.42);aim.ang=K.clamp((.5-e.clientY/innerHeight)*-.0,-.12,.12);}});
+/* com o dedo: o sítio onde pousas e arrastas para o lado escolhe a posição da bola (antes, no telemóvel, a bola saía sempre do meio) */
+const aimX=e=>{aim.x=K.clamp((e.clientX/innerWidth-.5)*1.4,-.42,.42);};
+cv.addEventListener('pointerdown',e=>{K.audio();if(state==='play'&&phase==='aim'&&!players[turn].cpu){aimX(e);ptrOn=true;charging=true;aim.pow=0;pdir=1;}});
+cv.addEventListener('pointermove',e=>{if(state==='play'&&phase==='aim'&&!players[turn].cpu&&(!charging||ptrOn))aimX(e);});
 addEventListener('pointerup',()=>{if(charging&&ptrOn){ptrOn=false;release();}});
 function release(){charging=false;phase='roll';const sp=4+aim.pow*7,err=Math.max(0,Math.abs(aim.pow-.72)-.08),dev=(Math.random()-.5)*(.004+err*.035);aim.ang+=dev;bl.x+=(Math.random()-.5)*.01;/* mais justo: a força perto do verde já não desvia a bola */bl.vx=Math.sin(aim.ang)*sp;bl.vz=-Math.cos(aim.ang)*sp;bl.spin=aim.spin;bl.live=true;rollT=0;K.sfx.whoosh();}
 function update(dt){const pl=players[turn];
@@ -225,7 +228,7 @@ function update(dt){const pl=players[turn];
   else{if(K.down('KeyA','ArrowLeft'))aim.x-=dt*.6;if(K.down('KeyD','ArrowRight'))aim.x+=dt*.6;aim.x=K.clamp(aim.x,-.42,.42);if(K.down('KeyW','ArrowUp'))aim.ang+=dt*.15;if(K.down('KeyS','ArrowDown'))aim.ang-=dt*.15;aim.ang=K.clamp(aim.ang,-.1,.1);
    if(K.hit('KeyQ'))aim.spin=Math.max(-1,aim.spin-.5);if(K.hit('KeyE'))aim.spin=Math.min(1,aim.spin+.5);if(K.hit('Space')){charging=true;aim.pow=0;pdir=1;}
    if(charging){aim.pow+=pdir*dt*.8;if(aim.pow>=1){aim.pow=1;pdir=-1;}if(aim.pow<=0){aim.pow=0;pdir=1;}if(!K.down('Space')&&!ptrOn)release();}}
-  bl.x=aim.x;ball.position.set(bl.x,BR,-.2);{const L=LL-1.2;guide.visible=!pl.cpu;guide.scale.y=L;guide.rotation.z=-aim.ang;guide.position.x=aim.x+Math.sin(aim.ang)*L/2;guide.position.z=-.2-Math.cos(aim.ang)*L/2;}const pw=K.$('pw');if(pw)pw.style.width=aim.pow*100+'%';const hh=K.$('hh');if(hh)hh.textContent=pl.cpu?'Vez do Rui…':'Efeito: '+(aim.spin<0?'◀ '.repeat(-aim.spin*2):aim.spin>0?'▶ '.repeat(aim.spin*2):'nenhum')+' · mantém ESPAÇO (ou o dedo) e larga no verde';}
+  bl.x=aim.x;ball.position.set(bl.x,BR,-.2);{const L=LL-1.2;guide.visible=!pl.cpu;guide.scale.y=L;guide.rotation.z=-aim.ang;guide.position.x=aim.x+Math.sin(aim.ang)*L/2;guide.position.z=-.2-Math.cos(aim.ang)*L/2;}const pw=K.$('pw');if(pw)pw.style.width=aim.pow*100+'%';const hh=K.$('hh');if(hh)hh.textContent=pl.cpu?'Vez do Rui…':'Efeito: '+(aim.spin<0?'◀ '.repeat(-aim.spin*2):aim.spin>0?'▶ '.repeat(aim.spin*2):'nenhum')+(K.touch?' · pousa o dedo onde queres a bola, arrasta para o lado e larga no verde':' · mantém ESPAÇO e larga no verde');}
  if(phase!=='aim')guide.visible=false;
  if(phase==='roll'){rollT+=dt;const st=4;for(let s=0;s<st;s++){const h=dt/st;
    if(bl.live){if(!bl.gutter){bl.vx+=bl.spin*h*.45*(bl.z<-LL*.45?1.6:.5);if(bl.z<-LL+4&&Math.abs(bl.x)<.22)bl.vx+=(-bl.x*.7-bl.vx*.2)*h;bl.x+=bl.vx*h;bl.z+=bl.vz*h;if(Math.abs(bl.x)>LW/2-.02){bl.gutter=true;bl.x=Math.sign(bl.x)*(LW/2+.12);bl.vx=0;K.tone(160,.3,'sine',.12,90);}}else{bl.z+=bl.vz*h;}
