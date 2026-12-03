@@ -60,6 +60,7 @@ body{margin:0;background:#1b0f2e;color:#fff;font:16px/1.45 Rubik,system-ui,sans-
 #steer .mini{width:40px;height:40px;font-size:18px;border-width:2px;background:rgba(27,15,46,.6)}
 @media (max-height:430px){#steer{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}#steer button{width:62px;height:62px;font-size:24px}#steer .push{width:96px;height:112px}#steer .tk{width:54px;height:54px}#steer .mini{width:34px;height:34px}#steer .col{gap:6px}}
 #go{position:fixed;left:50%;top:34%;transform:translateX(-50%);text-align:center;pointer-events:none;background:rgba(27,15,46,.72);border:2px solid var(--sun);border-radius:18px;padding:12px 20px;animation:goPulse 1.2s ease-in-out infinite;max-width:calc(100vw - 32px)}
+@media (max-height:430px){#go{top:20%;padding:8px 16px}}
 #go b{display:block;font:800 clamp(20px,3.4vw,30px)/1.15 Rubik,sans-serif;color:var(--sun)}
 #go span{display:block;font-size:14px;margin-top:4px;opacity:.9}
 @keyframes goPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
@@ -127,7 +128,7 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.13);border-radiu
 <div class="foot"><b id="kmh">0</b>km/h<div class="spd"><i id="spd"></i></div></div>
 <div id="hint" hidden></div>
 <canvas id="map" width="260" height="260" hidden aria-hidden="true"></canvas>
-<div id="go" hidden><b id="goT">Toque no ecrã para andar</b><span id="goS">cada toque dá um empurrão</span></div>
+<div id="go" hidden><b id="goT">Segura Acelerar para andar</b><span id="goS">ou toca no ecrã · ◀ ▶ para virar</span></div>
 <div id="steer" hidden><div class="grp"><button id="stL" aria-label="Virar para a esquerda">◀</button><button id="stR" aria-label="Virar para a direita">▶</button><button id="swap" class="mini" aria-label="Trocar os lados dos botões">⇄</button></div><div class="grp act"><div class="col"><button id="tkO" class="tk" aria-label="Saltar (Ollie)">⤒<small>Saltar</small></button><button id="tkF" class="tk" aria-label="Flip (Kickflip)">↻<small>Flip</small></button></div><button id="stP" class="push" aria-label="Acelerar">⬆<small>Acelerar</small></button></div></div>
 <div class="dot" id="dot0" hidden>trás</div>
 <div class="dot front" id="dot1" hidden>frente</div>
@@ -623,7 +624,7 @@ function hud(now){
  }
  h.hidden=!ht;if(ht&&h.textContent!==ht)h.textContent=ht;
  const slow=state==='play'&&B.bail<=0&&!B.air&&!B.grind&&!B.manual&&(B.s<1.2||t<4),g=$('go');g.hidden=!slow;if(slow)h.hidden=true;
- if(slow){const key=lastInput==='key',tt=key?'Carrega ↑ ou W para andar':(B.s<1.2?'Toque no ecrã para andar':'Toque no ecrã para ir mais depressa'),ts=key?'mantém carregado para ir mais depressa · ← → para virar':'ou segure o botão Empurrar · ◀ ▶ para virar';if($('goT').textContent!==tt)$('goT').textContent=tt;if($('goS').textContent!==ts)$('goS').textContent=ts}
+ if(slow){const key=lastInput==='key',tt=key?'Carrega ↑ ou W para andar':(B.s<1.2?'Segura Acelerar para andar':'Segura Acelerar para ir mais depressa'),ts=key?'mantém carregado para ir mais depressa · ← → para virar':'ou toca no ecrã · ◀ ▶ para virar';if($('goT').textContent!==tt)$('goT').textContent=tt;if($('goS').textContent!==ts)$('goS').textContent=ts}
 }
 
 /* sound */
