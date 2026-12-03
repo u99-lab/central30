@@ -1068,7 +1068,7 @@ window.C30online={host,join,leave,publicPlay,state:()=>({role,code,isPublic,room
 <script>
 // Depois de pôr o código certo aparece «Parabéns! Já podes aceder aos jogos.» (só quando o ecrã do código apareceu nesta visita)
 (function(){const box=document.getElementById('c30aviso');const close=()=>{box.hidden=true};document.getElementById('c30avisoOk').onclick=close;
-  const g0=document.getElementById('c30gate');if(!g0||!g0.isConnected){const L=window.__C30_TRIAL_LEFT;if(typeof L==='number'){box.querySelector('p').innerHTML=L>0?'<b>Estás a experimentar a Central 30.</b> Podes entrar mais '+L+(L===1?' vez':' vezes')+' sem código; depois vais precisar do código.':'<b>Esta é a última entrada para experimentar.</b> Da próxima vez vais precisar do código.';box.hidden=false;setTimeout(close,9000)}return;}
+  const g0=document.getElementById('c30gate');if(!g0||!g0.isConnected){const L=window.__C30_TRIAL_LEFT;if(typeof L==='number'){box.querySelector('p').innerHTML=L>0?'<b>Estás a experimentar a Central 30.</b> Podes entrar mais '+L+(L===1?' vez':' vezes')+' sem código; depois vais precisar do código.':'<b>Esta é a última entrada para experimentar.</b> Da próxima vez vais precisar do código.';const show=()=>{const m=document.getElementById('c30mode');if(m&&m.isConnected&&!m.hidden&&getComputedStyle(m).display!=='none'){setTimeout(show,400);return}box.hidden=false;setTimeout(close,9000)};setTimeout(show,1200)}return;}
   (function wait(){const g=document.getElementById('c30gate');if(g&&g.isConnected&&getComputedStyle(g).display!=='none'&&!g.hidden){setTimeout(wait,400);return}setTimeout(()=>{box.hidden=false;setTimeout(close,12000)},400)})()})();
 </script>
 <script id="c30offline">
