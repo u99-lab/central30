@@ -5,7 +5,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 #k-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #k-hud{position:fixed;inset:0;pointer-events:none;z-index:2}
 #k-hud .k-tl,#k-hud .k-tr,#k-hud .k-tc,#k-hud .k-bc,#k-hud .k-bl,#k-hud .k-br{position:absolute;display:flex;gap:8px;align-items:center}
-.k-tl{top:calc(12px + env(safe-area-inset-top,0px));left:12px}.k-tr{top:calc(12px + env(safe-area-inset-top,0px));right:12px}
+.k-tl{top:calc(12px + env(safe-area-inset-top,0px));left:12px}.k-tr{top:calc(12px + env(safe-area-inset-top,0px));right:12px}body.k-hasp #k-hud .k-tr{right:62px}
 .k-tc{top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%)}
 .k-bc{bottom:18px;left:50%;transform:translateX(-50%)}.k-bl{bottom:18px;left:14px}.k-br{bottom:18px;right:14px}
 .k-pill{background:#0b1020cc;border:2px solid #ffffff2e;border-radius:14px;padding:7px 13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;backdrop-filter:blur(6px)}
@@ -83,7 +83,7 @@ K.setPause=v=>{v=!!v;if(v&&!K.inGame)v=false;K.paused=v;$('k-pause').hidden=!v;K
 window.C30pause=f=>K.setPause(f===undefined?!K.paused:f);window.C30isPaused=()=>K.paused;
 $('k-resume').onclick=()=>K.setPause(false);$('k-quit').onclick=()=>{K.setPause(false);K.onQuit&&K.onQuit();};
 $('k-pbtn').onclick=()=>K.setPause(!K.paused);
-K.play=v=>{K.inGame=!!v;$('k-pbtn').style.display=v&&K.touch?'block':'none';$('k-pad').classList.toggle('on',!!v&&K.touch);if(!v){K.setPause(false);K.hud('');}};
+K.play=v=>{K.inGame=!!v;$('k-pbtn').style.display=v&&K.touch?'block':'none';document.body.classList.toggle('k-hasp',!!(v&&K.touch));$('k-pad').classList.toggle('on',!!v&&K.touch);if(!v){K.setPause(false);K.hud('');}};
 // ---------- comandos
 const keys=K.keys={},edge={};
 addEventListener('keydown',e=>{if(e.repeat)return;K.audio();if(!keys[e.code])edge[e.code]=true;keys[e.code]=true;if(/^(Space|Arrow)/.test(e.code))e.preventDefault();if(e.code==='KeyP'||(e.code==='Escape'&&parent===window))K.setPause(!K.paused);});
