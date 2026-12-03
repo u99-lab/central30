@@ -733,6 +733,9 @@ body:has(#intro-overlay:not(.hidden)):has(#career-overlay.hidden) :is(#standings
  <div class="intro-item"><div class="intro-item-icon">04</div><div><div class="intro-item-title">Constrói a época</div><div class="intro-item-desc">O <b>Centro do clube</b> reúne o mercado, as competições, os presentes e as missões. Ouve os postes: guardam um pequeno segredo.</div></div></div>
  <button id="intro-play-btn" onclick="closeIntro()">ENTRAR EM CAMPO →</button>
 </div></div>
+<script>/* no telemóvel o guia fala dos botões no ecrã em vez das teclas */
+(function(){try{if(!(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1))return;const d=document.querySelectorAll('#intro-modal .intro-item-desc');const T=['Move-te com o <b>manípulo</b> à esquerda. Mantém <b>Driblar</b> para conduzir a bola de perto e <b>Sprint</b> para acelerar. Dois toques em Driblar fazem uma roleta.','Carrega e solta <b>Rematar</b>. A linha indica a trajetória inicial. Em <b>⋯ Mais</b> tens efeito e remate rasteiro.','<b>Passar</b> dá a bola ao colega disponível. <b>Trocar</b> muda de jogador; <b>Carrinho</b> faz o desarme. A câmara está em <b>⋯ Mais</b>.'];T.forEach((t,i)=>{if(d[i])d[i].innerHTML=t;});}catch(e){}})();
+</script>
 
 <!-- BUDGET DISPLAY -->
 <div id="budget-display">💰 <span id="budget-val">25.000.000€</span></div>
