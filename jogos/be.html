@@ -2390,7 +2390,7 @@ function renderCars(time) {
       const front = WP[w][2] === 1;
       _wm.copy(_cm).multiply(_tm.makeTranslation(WP[w][0], t.r, WP[w][1]));
       if (front) _wm.multiply(_rm.makeRotationY(car.steer));
-      _wm.multiply(_rm.makeRotationX(-car.wheelSpin)).multiply(_tm.makeScale(s, s, s));
+      _wm.multiply(_rm.makeRotationX(car.wheelSpin)).multiply(_tm.makeScale(s, s, s));
       carRender.wheels.setMatrixAt(wn++, _wm);
     }
     if (cn < MAXC && night > 0.05 && !car.dead && (car.driver && car.driver.isPed ? true : car.lightsOn) && car !== player.car && !car.air && !t.plane) {

@@ -51,12 +51,20 @@ body{margin:0;background:#1b0f2e;color:#fff;font:16px/1.45 Rubik,system-ui,sans-
 #steer .push{width:112px;border-radius:38px;background:rgba(255,210,63,.85);color:#2a1630;border-color:#fff;font-size:24px;display:grid;place-items:center;line-height:1;padding:6px 0}
 #steer .push small{font:800 13px Rubik,sans-serif}
 #steer .push.on{background:#ffe27a}
+#steer .grp{display:flex;gap:12px;align-items:flex-end}
+#steer.lefty{flex-direction:row-reverse}#steer.lefty .grp{flex-direction:row-reverse}#steer .mini{align-self:flex-start}
+#steer .col{display:flex;flex-direction:column;gap:10px;align-items:center}
+#steer .push{height:132px}
+#steer .tk{width:66px;height:66px;font-size:22px;display:grid;place-items:center;line-height:1;padding:4px 0;background:rgba(255,79,139,.5)}
+#steer .tk small{font:800 11px Rubik,sans-serif}
+#steer .mini{width:40px;height:40px;font-size:18px;border-width:2px;background:rgba(27,15,46,.6)}
+@media (max-height:430px){#steer{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}#steer button{width:62px;height:62px;font-size:24px}#steer .push{width:96px;height:112px}#steer .tk{width:54px;height:54px}#steer .mini{width:34px;height:34px}#steer .col{gap:6px}}
 #go{position:fixed;left:50%;top:34%;transform:translateX(-50%);text-align:center;pointer-events:none;background:rgba(27,15,46,.72);border:2px solid var(--sun);border-radius:18px;padding:12px 20px;animation:goPulse 1.2s ease-in-out infinite;max-width:calc(100vw - 32px)}
 #go b{display:block;font:800 clamp(20px,3.4vw,30px)/1.15 Rubik,sans-serif;color:var(--sun)}
 #go span{display:block;font-size:14px;margin-top:4px;opacity:.9}
 @keyframes goPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
 @media (prefers-reduced-motion:reduce){#go{animation:none}}
-@media (pointer:coarse){#steer:not([hidden]){display:flex}#hint{bottom:calc(env(safe-area-inset-bottom,0px) + 160px)!important}}
+@media (pointer:coarse){#steer:not([hidden]){display:flex}#hint{bottom:calc(env(safe-area-inset-bottom,0px) + 214px)!important}}
 #map{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 84px);width:130px;height:130px;border-radius:12px;pointer-events:none}
 @media(max-width:700px),(max-height:520px){#map{display:none}}
 #hint{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);font-size:14px;font-weight:600;background:rgba(27,15,46,.72);padding:8px 12px;border-radius:10px;pointer-events:none;max-width:min(360px,60vw)}
@@ -120,7 +128,7 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.13);border-radiu
 <div id="hint" hidden></div>
 <canvas id="map" width="260" height="260" hidden aria-hidden="true"></canvas>
 <div id="go" hidden><b id="goT">Toque no ecrã para andar</b><span id="goS">cada toque dá um empurrão</span></div>
-<div id="steer" hidden><button id="stL" aria-label="Virar para a esquerda">◀</button><button id="stP" class="push" aria-label="Empurrar">⬆<small>Empurrar</small></button><button id="stR" aria-label="Virar para a direita">▶</button></div>
+<div id="steer" hidden><div class="grp"><button id="stL" aria-label="Virar para a esquerda">◀</button><button id="stR" aria-label="Virar para a direita">▶</button><button id="swap" class="mini" aria-label="Trocar os lados dos botões">⇄</button></div><div class="grp act"><div class="col"><button id="tkO" class="tk" aria-label="Saltar (Ollie)">⤒<small>Saltar</small></button><button id="tkF" class="tk" aria-label="Flip (Kickflip)">↻<small>Flip</small></button></div><button id="stP" class="push" aria-label="Acelerar">⬆<small>Acelerar</small></button></div></div>
 <div class="dot" id="dot0" hidden>trás</div>
 <div class="dot front" id="dot1" hidden>frente</div>
 
@@ -141,7 +149,7 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.13);border-radiu
             <li>O da frente <b>para baixo</b>: <b>Nollie</b>.</li>
             <li>Para <b>virar</b>: segure os botões <b>◀ ▶</b> nos cantos, ou gire os dois dedos. No ar, isso faz 180.</li>
             <li>Puxe o de trás <b>devagar</b> e segure: <b>Manual</b>.</li>
-            <li>Para <b>andar</b>: toque rápido no ecrã ou segure o botão <b>Empurrar</b> (também serve um 3º dedo).</li>
+            <li>Para <b>andar</b>: segure o botão <b>Acelerar</b> (ou toque rápido no ecrã). <b>Saltar</b> e <b>Flip</b> estão por cima dele; o <b>⇄</b> troca o acelerador para o outro lado.</li>
           </ul>
         </div>
         <ul class="list"><li>Com <b>um dedo</b>: arraste devagar para os lados para virar, deslize rápido para as manobras (↑ Ollie, → Kickflip, ← Heelflip, ↓ Shove-it, ↘ 360 Flip, ↙ Varial).</li></ul>
@@ -496,7 +504,8 @@ function airPhys(dt,st){
  if(ny<ng.h-.08&&ng.h>py+.05){hitSide(Math.hypot(B.vx,B.vz));if(B.bail<=0){B.vx=0;B.vz=0}return}
  const rc=railCross(B.x,B.z,nx,nz,ny);if(rc){hitSide(Math.hypot(B.vx,B.vz)>3?9:2);say(rc==='post'?'Bateu no poste do corrimão!':'Bateu no corrimão!');return}
  B.x=nx;B.z=nz;B.y=ny;B.airT+=dt;B.maxH=Math.max(B.maxH,B.y-ng.h);
- if(B.vy<0)for(const r of RAILS){
+ if(B.noGrind>0)B.noGrind-=dt;
+ if(B.vy<0&&!(B.noGrind>0))for(const r of RAILS){
   const tt=((B.x-r.a[0])*r.ux+(B.z-r.a[2])*r.uz)/r.lenH;if(tt<.01||tt>.99)continue;
   const cx=r.a[0]+r.vx*tt,cz=r.a[2]+r.vz*tt,cy=r.a[1]+r.vy*tt;
   if(Math.hypot(B.x-cx,B.z-cz)<.22&&py>=cy-.02&&B.y<=cy+.03){B.x=cx;B.z=cz;B.y=cy;startGrind(r,tt);return}
@@ -510,7 +519,10 @@ function grindPhys(dt){
  g.t+=g.sign*g.sp*dt/r.len;
  const tt=clamp(g.t,0,1);B.x=r.a[0]+r.vx*tt;B.z=r.a[2]+r.vz*tt;B.y=r.a[1]+r.vy*tt-(g.kind==='Boardslide'?.077:.012);
  if(Math.random()<.5)spark(B.x,r.a[1]+r.vy*tt,B.z,1);
- if(g.t<0||g.t>1||g.sp<.35){const v=grindVel();endGrind();B.vx=v[0];B.vy=v[1];B.vz=v[2];B.air=true;B.slideT=0;startAir(false)}
+ if(g.t<0||g.t>1||g.sp<.35){const stall=g.sp<.35&&g.t>=0&&g.t<=1;const v=grindVel();endGrind();B.vx=v[0];B.vy=v[1];B.vz=v[2];
+  /* parou no meio do corrimão: sai para o lado e não volta a agarrar-se logo ao mesmo corrimão (antes ficava preso a entrar e sair) */
+  if(stall){const sd=Math.random()<.5?-1:1;B.vx+=r.uz*sd*.5;B.vz+=-r.ux*sd*.5;B.vy=Math.max(B.vy,1.2);B.noGrind=.6}
+  B.air=true;B.slideT=0;startAir(false)}
 }
 function bailPhys(dt){
  B.bail-=dt;B.vy-=GA*dt;
@@ -552,7 +564,10 @@ function placeBoard(dt){
  root.position.set(B.x,B.y,B.z).addScaledVector(B.n,.085);
  shuvO.rotation.y=(B.base+B.shuv+B.slide+B.ty)*D2R;manP.rotation.x=-.2*B.mp;
  popO.rotation.x=-.42*B.popP*B.popDir+B.tp*D2R;flipO.rotation.z=(B.flip+B.tr)*D2R;
+ /* a cair, o shape gira: levanta-o o que for preciso para nenhuma ponta entrar no chão */
+ if(B.bail>0){root.updateMatrixWorld(true);skBox.setFromObject(flipO);const gh=H(B.x,B.z).h;if(skBox.min.y<gh+.004)root.position.y+=gh+.004-skBox.min.y}
 }
+const skBox=new THREE.Box3();
 function camera(dt){
  let ty=B.h;
  if(B.air||B.bail>0){const vh=Math.hypot(B.vx,B.vz);ty=vh>.6?Math.atan2(B.vx,B.vz):camYaw}
@@ -604,7 +619,7 @@ function hud(now){
  const sp=B.grind?B.grind.sp:B.air?Math.hypot(B.vx,B.vz):B.s;$('kmh').textContent=Math.round(sp*3.6);$('spd').style.width=Math.min(100,sp/VMAX*100)+'%';
  const h=$('hint');let ht='';
  if(state==='play'&&B.bail<=0){
-  if(t<8)ht=lastInput==='key'?'Espaço = Ollie · J = Kickflip · ← → para virar':'Segure ◀ ▶ para virar · deslize rápido ↑ = Ollie';
+  if(t<8)ht=lastInput==='key'?'Espaço = Ollie · J = Kickflip · ← → para virar':'Acelerar = andar · ◀ ▶ = virar · Saltar = Ollie';
  }
  h.hidden=!ht;if(ht&&h.textContent!==ht)h.textContent=ht;
  const slow=state==='play'&&B.bail<=0&&!B.air&&!B.grind&&!B.manual&&(B.s<1.2||t<4),g=$('go');g.hidden=!slow;if(slow)h.hidden=true;
@@ -698,6 +713,12 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();lastInput='touch';pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}btnPush=1;push();b.classList.add('on')});
  const off=e=>{if(pid!==null&&e.pointerId!==pid)return;pid=null;btnPush=0;b.classList.remove('on')};
  for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,off);b.addEventListener('contextmenu',e=>e.preventDefault())}
+/* botões simples: Saltar e Flip; ⇄ troca o acelerador de lado (fica guardado) */
+for(const [id,k] of [['tkO','ollie'],['tkF','kick']]){const b=$(id);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();lastInput='touch';if(state==='play')doTrick(k);b.classList.add('on')});
+ for(const t of['pointerup','pointercancel','pointerleave'])b.addEventListener(t,()=>b.classList.remove('on'));b.addEventListener('contextmenu',e=>e.preventDefault())}
+{const st=$('steer');let lefty=false;try{lefty=localStorage.getItem('shapelivre.lefty')==='1'}catch(_){}st.classList.toggle('lefty',lefty);
+ $('swap').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();lefty=!lefty;st.classList.toggle('lefty',lefty);try{localStorage.setItem('shapelivre.lefty',lefty?'1':'0')}catch(_){}})}
 for(const [id,d] of [['stL',-1],['stR',1]]){const b=$(id);let pid=null;
  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();lastInput='touch';pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}btnSteer=d;b.classList.add('on')});
  const off=e=>{if(pid!==null&&e.pointerId!==pid)return;pid=null;if(btnSteer===d)btnSteer=0;b.classList.remove('on')};
