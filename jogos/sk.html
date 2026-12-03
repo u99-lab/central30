@@ -60,7 +60,7 @@ body{margin:0;background:#1b0f2e;color:#fff;font:16px/1.45 Rubik,system-ui,sans-
 #steer .mini{width:40px;height:40px;font-size:18px;border-width:2px;background:rgba(27,15,46,.6)}
 @media (max-height:430px){#steer{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}#steer button{width:62px;height:62px;font-size:24px}#steer .push{width:96px;height:112px}#steer .tk{width:54px;height:54px}#steer .mini{width:34px;height:34px}#steer .col{gap:6px}}
 #go{position:fixed;left:50%;top:34%;transform:translateX(-50%);text-align:center;pointer-events:none;background:rgba(27,15,46,.72);border:2px solid var(--sun);border-radius:18px;padding:12px 20px;animation:goPulse 1.2s ease-in-out infinite;max-width:calc(100vw - 32px)}
-@media (max-height:430px){#go{top:20%;padding:8px 16px}}
+@media (max-height:430px){#go{top:20%;padding:8px 16px}}@media (max-height:430px) and (pointer:coarse){.foot{left:50%;transform:translateX(-50%);text-align:center;bottom:calc(env(safe-area-inset-bottom,0px) + 30px)}}
 #go b{display:block;font:800 clamp(20px,3.4vw,30px)/1.15 Rubik,sans-serif;color:var(--sun)}
 #go span{display:block;font-size:14px;margin-top:4px;opacity:.9}
 @keyframes goPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
