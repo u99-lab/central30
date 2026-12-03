@@ -462,6 +462,7 @@ function obox(mat, cx, y0, cz, len, h, wid, rotY, s = 2) {
   addGeo(mat, unitBox, _m4, { su: s });
 }
 const STAIRS = [];
+const NAV = []; // edifícios (rect + portas do piso 0) para a seta contornar paredes
 
 // ---------- minimap data ----------
 const mapRects = [];
@@ -604,7 +605,24 @@ function Building(cfg) {
     const [sx, sz] = B.w(L0 + 6.5, (c[0] + c[1]) / 2);
     sign('ESCADAS ↑', sx, 2.6, sz, 1.1, 0.28, B.rot('+l'), { bg: '#2c6e3f' });
     const mid = r => (r[0] + r[1]) / 2, W = (l, d, y) => { const [x, z] = B.w(l, d); return new THREE.Vector3(x, y, z); };
-    STAIRS.push({ serves: B.serves || [], H, base: W(L0 + 5.4, mid(l2), 1), up2: W(L0 + 5.6, mid(l3), H + 1), down1: W(L0 + 0.5, mid(l2), H + 1), down2: W(L0 + 0.5, mid(c), 2 * H + 1) });
+    STAIRS.push({ serves: B.serves || [], H, base: W(L0 + 5.4, mid(l2), 1), up2: W(L0 + 5.6, mid(l3), H + 1), down1: W(L0 + 0.5, mid(l2), H + 1), down2: W(L0 + 0.5, mid(c), 2 * H + 1) ,
+      // caminho pela escada (corredor → degraus → patamar → passagem), para a seta não atravessar a parede nem o corrimão
+      chain: [W(L0 + 5.4, mid(c), 1), W(L0 + 5.4, mid(l2), 1), W(L0 + 0.5, mid(l2), H + 1), W(L0 + 0.5, mid(c), H + 1), W(L0 + 5.4, mid(c), H + 1)]
+        .concat(B.floors > 2 ? [W(L0 + 5.6, mid(l3), H + 1), W(L0 + 0.5, mid(l3), 2 * H + 1), W(L0 + 0.5, mid(c), 2 * H + 1), W(L0 + 5.4, mid(c), 2 * H + 1)] : []),
+      zone: (() => { const [ax, az] = B.w(L0, D0), [bx, bz] = B.w(L0 + 6, D1); return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) }; })() });
+  }
+  { // portas exteriores (e ligações a outros edifícios): ponto fora e ponto dentro (para a seta não apontar através das paredes)
+    const o = 1.6, dps = [];
+    for (const e of ext) {
+      let lo, dd, li, di;
+      if (e.side === 'D0') { lo = li = e.at; dd = D0 - o; di = D0 + o; }
+      else if (e.side === 'D1') { lo = li = e.at; dd = D1 + o; di = D1 - o; }
+      else if (e.side === 'L0') { dd = di = e.at; lo = L0 - o; li = L0 + o; }
+      else { dd = di = e.at; lo = L1 + o; li = L1 - o; }
+      const [ox, oz] = B.w(lo, dd), [ix, iz] = B.w(li, di);
+      dps.push({ f: e.f, out: new THREE.Vector3(ox, e.f * H + 1, oz), in: new THREE.Vector3(ix, e.f * H + 1, iz) });
+    }
+    if (dps.length) NAV.push({ x0: Math.min(mx0, mx1), z0: Math.min(mz0, mz1), x1: Math.max(mx0, mx1), z1: Math.max(mz0, mz1), doors: dps });
   }
   return B;
 }
@@ -673,7 +691,10 @@ FURN.lab = R => {
   for (let k = 0; k < 3; k++) for (let j = 0; j < 5; j++) { const [wx, wz] = R.B.w(la + 1.25 + k * 2.6, da + 1.8 + j * (db - da - 3.6) / 4); spots.push([wx, y, wz]); }
   seatedSpots[R.n] = spots;
   board(R, BOARD[R.n]);
-  B.lbox(C(0xe3e3e3), la + 0.3, y, db - 0.9, la + 4, y + 2.2, db - 0.3, { s: 1 }); // cabinet
+  // armário na parede oposta ao corredor (no Bloco B o corredor fica do lado db e o armário tapava a porta)
+  const corDb = Math.abs((B.cor[0] + B.cor[1]) / 2 - db) < Math.abs((B.cor[0] + B.cor[1]) / 2 - da);
+  if (corDb) B.lbox(C(0xe3e3e3), la + 0.3, y, da + 0.3, la + 4, y + 2.2, da + 0.9, { s: 1 });
+  else B.lbox(C(0xe3e3e3), la + 0.3, y, db - 0.9, la + 4, y + 2.2, db - 0.3, { s: 1 }); // cabinet
 };
 FURN.info = R => {
   const { B, la, lb, da, db, y } = R;
@@ -948,6 +969,7 @@ function bushAt(x, z, s) { const g = new THREE.SphereGeometry(1, 7, 5); _m4.make
 (function pavilhao() {
   const x0 = 64, x1 = 94, z0 = -90, z1 = -60, H = 9, zs = -68, mx = 79;
   mapRects.push({ x0, z0, x1, z1, c: '#b8a08a' }); mapLabels.push({ t: 'Pavilhão', x: mx, z: -77 });
+  NAV.push({ x0, z0, x1, z1, pav: true, doors: [{ f: 0, out: new THREE.Vector3(x0 - 2, 1, -83.5), in: new THREE.Vector3(x0 + 2, 1, -83.5) }] });
   const wl = (a, b, c, d, e, f) => { box(M.white, a, 0, c, d, 4, f, { s: 3 }); box(M.brick, a, 4, c, d, H, f, { s: 3 }); };
   wl(x0, 0, z0, x1, 0, z0 + 0.3); wl(x0, 0, z1 - 0.3, x1, 0, z1); wl(x1 - 0.3, 0, z0, x1, 0, z1);
   wl(x0, 0, z0, x0 + 0.3, 0, -85.2); wl(x0, 0, -81.8, x0 + 0.3, 0, z1);
@@ -1515,7 +1537,7 @@ function currentPeriod() { for (let i = 0; i < SCHEDULE.length; i++) if (G.t >= 
 function nextClass() { return SCHEDULE.find(p => p.t === 'aula' && !G.attended[p.key] && !G.missed[p.key] && G.t < p.e); }
 
 const pos = (x, y, z) => new THREE.Vector3(x, y, z);
-const npcPos = id => NPCS[id].mesh.position.clone();
+const npcPos = id => NPCS[id].mesh.position.clone().add(new THREE.Vector3(0, 1, 0)); // +1 m como os outros destinos: a seta fica por cima da cabeça (antes ficava na cara)
 const MISSIONS = {
   livro: {
     title: '📕 O livro perdido', step: -1, reward: 50,
@@ -2057,22 +2079,153 @@ function drawBig() {
   bigc.drawImage(mapCanvas, 0, 0);
   drawMarkers(bigc, x => (x - MAP.x0) * MS, z => (z - MAP.z0) * MS, 2);
 }
-// se o destino está noutro piso dos Blocos A/B, a seta leva primeiro às escadas (lado oeste)
+// ===== seta: escadas, portas entre edifícios e saída das salas =====
+// se o destino está noutro piso dos Blocos A/B, a seta leva primeiro às escadas (lado oeste) e depois pelos degraus e patamares
+const pfloor = y => Math.max(0, Math.round(y / 3.5));
+const stairFor = (x, z) => STAIRS.find(S => S.serves.some(r => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]));
+const inStairZone = S => P.x > S.zone.x0 && P.x < S.zone.x1 && P.z > S.zone.z0 && P.z < S.zone.z1;
+const chainTop = S => (S.chain.length - 1) / 4;
+const exitOf = (S, f) => S.chain[Math.min(S.chain.length - 1, f * 4)];
+// dentro da zona das escadas: próximo ponto da cadeia até à saída do piso f (null = já chegaste)
+function chainRoute(S, f) {
+  const C = S.chain, g = Math.min(C.length - 1, f * 4);
+  // distância (na horizontal) ao troço i, só se estiveres à altura dele: num lanço de escada, o ponto à tua altura
+  const segD = i => {
+    const a = C[i], b = C[i + 1], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, py = P.feet + 1 - a.y;
+    let u;
+    if (Math.abs(ey) > 0.5) { if (py < Math.min(0, ey) - 0.8 || py > Math.max(0, ey) + 0.8) return 1e9; u = clamp(py / ey, 0, 1); }
+    else { if (Math.abs(py) > 0.8) return 1e9; u = clamp(((P.x - a.x) * ex + (P.z - a.z) * ez) / (ex * ex + ez * ez || 1), 0, 1); }
+    return Math.hypot(P.x - a.x - ex * u, P.z - a.z - ez * u);
+  };
+  // já no troço final (passagem/corredor do piso certo): chegaste
+  if (g > 0 && segD(g - 1) < 1.0 && Math.abs(P.feet + 1 - C[g].y) < 0.7) return null;
+  let bi = 0, bd = 1e9;
+  for (let i = 0; i < C.length - 1; i++) { const d = segD(i); if (d < bd) { bd = d; bi = i; } }
+  let n = g > bi ? bi + 1 : bi;
+  if (bd > 1.5) n = g > bi ? bi : bi + 1; // fora do caminho: volta primeiro ao início do troço (ex.: debaixo do patamar)
+  const near = k => Math.hypot(P.x - C[k].x, P.z - C[k].z) < 1.0 && Math.abs(P.feet + 1 - C[k].y) < 0.7;
+  if (n !== g && near(n)) n += g > n ? 1 : -1;
+  if (n === g && near(g)) return null;
+  return C[n];
+}
 function routeVia(t) {
   if (!t) return t;
-  const st = STAIRS.find(S => S.serves.some(r => t.x >= r[0] && t.x <= r[2] && t.z >= r[1] && t.z <= r[3]));
-  if (!st) return t;
-  const tf = Math.round((t.y - 1) / st.H), pf = Math.round(P.feet / st.H);
+  const stT = stairFor(t.x, t.z), pf = pfloor(P.feet);
+  const tf = stT ? Math.round((t.y - 1) / stT.H) : pfloor(t.y - 1);
+  const top = stT ? chainTop(stT) : 0;
+  const stZ = STAIRS.find(inStairZone);
+  if (stZ) {
+    // a meio das escadas: segue os degraus até ao piso certo (o do destino, ou um piso ligado ao edifício do destino)
+    const f = stZ === stT ? tf : Math.min(pf, top);
+    const r = chainRoute(stZ, f); if (r) return r;
+  }
   if (tf === pf) return t;
-  if (tf > pf) return pf === 0 ? st.base : st.up2;
-  return pf >= 2 ? st.down2 : st.down1;
+  if (pf > top) { const stP = stairFor(P.x, P.z); if (stP && stP !== stT) return exitOf(stP, pf); } // desce primeiro no teu edifício
+  return stT ? exitOf(stT, pf) : t;
 }
-function targetPos() { return routeVia(outdoorVia(targetPos0())); }
+function targetPos() { const t0 = targetPos0(); return roomExit(t0, navVia(routeVia(outdoorVia(t0)))); }
+// a seta passa pelas portas: sai do pavilhão pela entrada, contorna o Bloco B por trás e entra nos edifícios pelas portas
+const inNav = (b, x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
+function segHits(b, ax, az, cx, cz) {
+  for (let i = 1; i < 24; i++) { const k = i / 24, x = ax + (cx - ax) * k, z = az + (cz - az) * k; if (x > b.x0 + 0.2 && x < b.x1 - 0.2 && z > b.z0 + 0.2 && z < b.z1 - 0.2) return true; }
+  return false;
+}
+// já estás à porta (perto de a, ou a meio caminho entre a e b)?
+function atDoor(a, b) {
+  const ex = b.x - a.x, ez = b.z - a.z, L = Math.hypot(ex, ez), px = P.x - a.x, pz = P.z - a.z;
+  if (Math.hypot(px, pz) < 1.8) return true;
+  const u = (px * ex + pz * ez) / L, perp = Math.abs(px * ez - pz * ex) / L;
+  return u >= 0 && u <= L * 1.2 && perp < 1.3;
+}
+// grafo de edifícios por piso: porta de X cujo ponto "fora" fica dentro de Y = ligação X→Y; no piso 0, as outras dão para a rua (-1)
+const navLinks = {};
+function linksFor(f) {
+  if (navLinks[f]) return navLinks[f];
+  const L = [];
+  NAV.forEach((X, xi) => X.doors.forEach(d => {
+    if (d.f !== f) return;
+    const yi = NAV.findIndex((Y, k) => k !== xi && inNav(Y, d.out.x, d.out.z));
+    if (yi >= 0) L.push({ a: xi, b: yi, d });
+    else if (f === 0) { L.push({ a: xi, b: -1, d }); L.push({ a: -1, b: xi, d, enter: true }); }
+  }));
+  L.sort((p, q) => (p.a < 0 || p.b < 0) - (q.a < 0 || q.b < 0)); // ligações por dentro primeiro
+  return (navLinks[f] = L);
+}
+function navVia(t) {
+  if (!t || Math.abs(t.y - 1 - P.feet) > 1.6) return t;
+  const f = pfloor(P.feet), V = (x, z) => new THREE.Vector3(x, 1, z);
+  // fora da vedação (lado poente): entra primeiro pelo portão
+  if (f === 0 && P.x < -25.2 && t.x > -25.2 && P.z > -108 && P.z < 92) return P.z > 38.6 && P.z < 47.4 ? V(-22, 43) : V(-29, 43);
+  const pi = NAV.findIndex(b => inNav(b, P.x, P.z)), ti = NAV.findIndex(b => inNav(b, t.x, t.z));
+  if (pi === ti) {
+    if (pi < 0 && f === 0 && P.z < -46 && P.x > 28 && P.x < 111 && t.z > -46) { const wx = P.x < 66 ? 27 : 112; return Math.abs(P.x - wx) > 2 ? V(wx, -49) : V(wx, -38); } // contorna o Bloco B por trás
+    return t;
+  }
+  if (pi >= 0 && NAV[pi].pav && f === 0 && P.z > -67.9) return V([67, 75, 83, 90].reduce((a, c) => Math.abs(c - P.x) < Math.abs(a - P.x) ? c : a), -70); // balneários -> pavilhão
+  // caminho mais curto (em nº de portas) do edifício onde estás até ao do destino
+  const L = linksFor(f), prev = new Map([[pi, null]]), q = [pi];
+  while (q.length && !prev.has(ti)) { const c = q.shift(); for (const e of L) if (e.a === c && !prev.has(e.b)) { prev.set(e.b, e); q.push(e.b); } }
+  if (!prev.has(ti)) return t;
+  let e = prev.get(ti); while (e.a !== pi) e = prev.get(e.a);
+  const hop = e.b, dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+  const cand = L.filter(k => k.a === pi && k.b === hop).map(k => k.d);
+  if (pi >= 0) { // sair do edifício onde estás pela porta certa
+    let best = cand[0], bc = 1e9;
+    for (const d of cand) { const c = dist(P.x, P.z, d.in.x, d.in.z) + dist(d.out.x, d.out.z, t.x, t.z); if (c < bc) { bc = c; best = d; } }
+    return atDoor(best.in, best.out) ? best.out : best.in;
+  }
+  // na rua: o caminho até à porta não pode atravessar o edifício (senão vai primeiro a um canto)
+  if (f === 0 && P.z < -46 && P.x > 28 && P.x < 111 && NAV[hop].z0 > -46) { const wx = P.x < 66 ? 27 : 112; return Math.abs(P.x - wx) > 2 ? V(wx, -49) : V(wx, -38); }
+  const tb = NAV[hop];
+  let best = null, bc = 1e9;
+  for (const d of cand) {
+    if (atDoor(d.out, d.in)) return d.in;
+    if (segHits(tb, P.x, P.z, d.out.x, d.out.z)) continue;
+    const c = dist(P.x, P.z, d.out.x, d.out.z) + dist(d.out.x, d.out.z, t.x, t.z);
+    if (c < bc) { bc = c; best = d.out; }
+  }
+  if (best) return best;
+  for (const [cx, cz] of [[tb.x0 - 2.5, tb.z0 - 2.5], [tb.x1 + 2.5, tb.z0 - 2.5], [tb.x0 - 2.5, tb.z1 + 2.5], [tb.x1 + 2.5, tb.z1 + 2.5]]) {
+    if (segHits(tb, P.x, P.z, cx, cz)) continue;
+    for (const d of cand) {
+      if (segHits(tb, cx, cz, d.out.x, d.out.z)) continue;
+      const c = dist(P.x, P.z, cx, cz) + dist(cx, cz, d.out.x, d.out.z) + dist(d.out.x, d.out.z, t.x, t.z);
+      if (c < bc) { bc = c; best = V(cx, cz); }
+    }
+  }
+  return best || t;
+}
+// se estás dentro de uma sala e o destino é fora dela, sai primeiro pela porta da sala
+function roomExit(fin, t) {
+  if (!t) return t;
+  for (const n in rooms) {
+    const r = rooms[n];
+    if (r.door === undefined || !r.B || r.la === undefined || Math.abs(P.feet - r.y) > 1.5) continue;
+    const cm = (r.B.cor[0] + r.B.cor[1]) / 2, dw = Math.abs(r.da - cm) < Math.abs(r.db - cm) ? r.da : r.db, into = dw + (dw === r.da ? 1.5 : -1.5);
+    const [ix, iz] = r.B.w(r.door, into), inner = new THREE.Vector3(ix, r.y + 1, iz), door = new THREE.Vector3(r.dx, r.y + 1, r.dz);
+    const inside = inRoom(r);
+    let gap = false; // ainda no vão da porta, do lado do corredor
+    if (!inside) {
+      const ex = inner.x - door.x, ez = inner.z - door.z, L = Math.hypot(ex, ez), px = P.x - door.x, pz = P.z - door.z;
+      const u = (px * ex + pz * ez) / L, perp = Math.abs(px * ez - pz * ex) / L;
+      gap = u > 0.3 && u <= L / 2 + 0.2 && perp < 1.0;
+    }
+    if (!inside && !gap) continue;
+    if (fin && Math.abs(fin.y - 1 - r.y) < 1.5) { const [x0, z0] = r.B.w(r.la, r.da), [x1, z1] = r.B.w(r.lb, r.db); if (fin.x > Math.min(x0, x1) && fin.x < Math.max(x0, x1) && fin.z > Math.min(z0, z1) && fin.z < Math.max(z0, z1)) return t; }
+    return gap || atDoor(inner, door) ? door : inner;
+  }
+  return t;
+}
 // destinos atrás do Bloco B (pavilhão): a seta leva primeiro à passagem entre as Oficinas e o Bloco B (ou à do lado nascente)
 function outdoorVia(t) {
   if (!t || t.z > -48 || P.z < -46 || P.feet > 1 || P.x < -20) return t;
   const wp = P.x < 66 ? pos(27, 1, -38) : pos(112, 1, -38);
   return Math.hypot(P.x - wp.x, P.z - wp.z) > 2.5 ? wp : pos(wp.x, 1, -52);
+}
+function inRoom(r) {
+  if (!r.B || r.la === undefined || Math.abs(P.feet - r.y) > 1.5) return false;
+  const [x0, z0] = r.B.w(r.la, r.da), [x1, z1] = r.B.w(r.lb, r.db);
+  return P.x > Math.min(x0, x1) && P.x < Math.max(x0, x1) && P.z > Math.min(z0, z1) && P.z < Math.max(z0, z1);
 }
 function targetPos0() {
   if (G.sitting) return null;
@@ -2081,7 +2234,16 @@ function targetPos0() {
   // during class time (or 10 min before) the class has priority
   if (nc && (G.t >= nc.s - 10 || cp === -1)) {
     const r = rooms[nc.room];
-    return nc.room === 'Pavilhão' ? pos(79, 1, -80) : (r.dx !== undefined ? pos(r.dx, r.y + 1, r.dz) : pos(r.cx, r.y + 1, r.cz));
+    if (nc.room === 'Pavilhão') return pos(79, 1, -80);
+    // primeiro a porta da sala; à porta ou já lá dentro, a seta passa para o lugar (onde aparece "Sentar")
+    if (r.dx === undefined || inRoom(r)) return pos(r.cx, r.y + 1, r.cz);
+    const door = pos(r.dx, r.y + 1, r.dz);
+    if (r.B && r.door !== undefined && Math.abs(P.feet - r.y) < 1.5) {
+      const cm = (r.B.cor[0] + r.B.cor[1]) / 2, dw = Math.abs(r.da - cm) < Math.abs(r.db - cm) ? r.da : r.db, into = dw + (dw === r.da ? 1.5 : -1.5);
+      const [ix, iz] = r.B.w(r.door, into), inner = pos(ix, r.y + 1, iz);
+      if (atDoor(door, inner)) return inner; // entra a direito pela porta
+    }
+    return door;
   }
   if (G.tracked && active(G.tracked)) { const m = MISSIONS[G.tracked]; return m.steps[m.step].at(); }
   return null;
@@ -2098,8 +2260,8 @@ function targetName() {
 // { t: ponto para onde a seta aponta agora, fin: destino final, ff: piso do destino, pf: o teu piso, stairs: true se a seta aponta para as escadas }
 function targetInfo() {
   const fin = outdoorVia(targetPos0()); if (!fin) return null;
-  const t = routeVia(fin), ff = floorOf(fin.y - 1), pf = floorOf(P.feet);
-  return { t, fin, ff, pf, stairs: t !== fin && ff !== pf, name: targetName() };
+  const rt = routeVia(fin), t = roomExit(fin, navVia(rt)), ff = floorOf(fin.y - 1), pf = floorOf(P.feet);
+  return { t, fin, ff, pf, stairs: rt !== fin && ff !== pf, name: targetName() };
 }
 function targetLabel(I) {
   if (I.stairs) return `${I.ff > I.pf ? '↑' : '↓'} Escadas para o Piso ${I.ff}`;

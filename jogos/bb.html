@@ -1827,7 +1827,7 @@ function matchUpdate(dt){
       else{endMatch();return;}
     }
     if(M.owner&&M.mustClear){const l=lpOf(M.owner);if(isThree(l.x,l.z)){M.mustClear=false;if(M.owner.team===0)setMsg('Bola limpa');}}
-    if(M.owner&&M.phase==='live'){const o=M.owner;if(courtOut(o.pos.x,o.pos.z,0)||(mball&&mball.visible&&courtOut(mball.position.x,mball.position.z,0))){turnover(1-o.team,'Fora',boundarySpot(o.pos));}}
+    if(M.owner&&M.phase==='live'){const o=M.owner;if(courtOut(o.pos.x,o.pos.z,0)||(mball&&mball.visible&&mball.position.y<=BALL_R+0.08&&courtOut(mball.position.x,mball.position.z,0))){turnover(1-o.team,'Fora',boundarySpot(o.pos));}}
   }
   const inp=readMoveInput();
   for(const P of M.players){
@@ -1871,7 +1871,7 @@ function matchPost(dt){
   checkBlocks();
   const b=M.flight;
   if(!b||M.phase!=='live'||b.scored)return;
-  if(courtOut(b.p.x,b.p.z,-0.12)&&b.p.y<2){turnover(1-M.lastTouch,'Bola fora',boundarySpot(b.p));return;}
+  /* regra a sério: só é fora quando a bola toca no chão fora da linha (no ar ainda se pode salvar) */if(courtOut(b.p.x,b.p.z,-0.12)&&b.p.y<=BALL_R+0.05){turnover(1-M.lastTouch,'Bola fora',boundarySpot(b.p));return;}
   if(b.age>9){turnover(1-M.offense,'Bola presa',boundarySpot(b.p));return;}
   if(b.shot&&clock-b.t0<0.35)return;
   if(b.shot&&nearestRimDist(b.p)<0.55&&b.p.y>2.95)return;
