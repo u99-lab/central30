@@ -194,7 +194,7 @@ h1 .hot{display:block;color:var(--rim);text-shadow:0 0 40px rgba(255,106,28,.35)
 .diff button{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
 .diff button[aria-pressed="true"]{background:var(--rim);border-color:var(--rim);color:#1b0c02;}
 .big-score .n.wide{font-size:84px;}
-@media (max-width:560px){
+@media (max-width:560px),(max-height:500px) and (max-width:900px){
   #scorebug{left:max(12px,env(safe-area-inset-left,0px));transform:none;}
   .sb-team{padding:5px 9px 3px;gap:6px}.sb-name{font-size:10px;letter-spacing:.1em}.sb-pts{font-size:30px}.sb-mid{padding:3px 8px;min-width:52px}.sb-clock{font-size:17px}
   #stamina{top:calc(env(safe-area-inset-top,0px) + 70px)}
