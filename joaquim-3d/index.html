@@ -129,6 +129,8 @@ h1 em{font-style:normal;color:var(--accent);display:block}
 @media (max-width:560px){ #missions{width:min(250px,calc(100vw - 24px));font-size:12px} #inv{max-width:40vw} .chip{font-size:11px;padding:4px 8px} #dlgtxt{font-size:15px}
   .screen{background:#0e1822e0}}
 @media (prefers-reduced-motion:reduce){ #toast{transition:none} }
+
+.keys.tconly{display:none}@media (pointer:coarse){.keys.kbonly{display:none!important}.keys.tconly{display:grid}}
 </style>
 </head>
 <body>
@@ -160,12 +162,13 @@ h1 em{font-style:normal;color:var(--accent);display:block}
     <div class="eyebrow">Escola Secundária Vale Verde · Ribeira Alta</div>
     <h1>Dia de <em>Chuva <span class="tag3d">3D</span></em></h1>
     <p class="lead">Um dia inteiro de aulas, e choveu a noite toda. Chega a horas e faz os mini-testes de Matemática, Português e Inglês. No intervalo grande há jogo contra o 8ºB no pavilhão, mas primeiro tens de tratar de tudo. Depois vem o almoço na cantina, os penáltis em Educação Física e, no fim, o boletim do dia.</p>
-    <div class="keys">
+    <div class="keys kbonly">
       <div><b>WASD / Setas</b>andar (Shift para correr)</div>
       <div><b>E / Espaço</b>falar · no jogo: chutar (segura para carregar)</div>
       <div><b>Q</b>no jogo: passe · roda do rato: zoom</div>
       <div><b>1 2 3 4</b>responder nos testes</div>
     </div>
+    <div class="keys tconly"><div><b>Manípulo</b>andar (empurra até ao fim para correr)</div><div><b>Botões</b>falar · no jogo: chutar e passar</div><div><b>Toque</b>responder nos testes</div></div>
     <div class="row"><button class="btn" id="play">Jogar</button><button class="btn ghost" id="skip">Ir direto ao jogo de futsal</button></div>
     <div id="loading" hidden>Não foi possível carregar o motor 3D. Verifica a ligação e recarrega a página.</div>
   </div>
