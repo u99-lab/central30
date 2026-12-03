@@ -22,6 +22,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 #k-screen,#k-pause{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 50% 30%,#0b102066,#0b1020e6);overflow:auto}
 #k-screen[hidden],#k-pause[hidden]{display:none}
 .k-box{width:min(560px,100%);max-height:100%;overflow:auto;background:#141b34f2;border:3px solid #ffffff22;border-radius:26px;padding:26px 24px;text-align:center;box-shadow:0 30px 80px #000a}
+@media(min-width:1200px) and (min-height:760px) and (pointer:fine){.k-box{zoom:1.2;max-height:calc((100vh - 32px)/1.2)}}
+@media(min-width:1600px) and (min-height:950px) and (pointer:fine){.k-box{zoom:1.45;max-height:calc((100vh - 32px)/1.45)}}
+
 .k-title{font:900 clamp(30px,6vw,46px)/1 system-ui,sans-serif;letter-spacing:-.03em;margin-bottom:6px}
 .k-title em{font-style:normal;color:var(--kc,#ffd23f)}
 .k-lead{color:#b9c2e6;font-weight:600;margin-bottom:18px}
