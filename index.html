@@ -3,14 +3,14 @@
 try {
   const RESET = '2026-12-02-reset7';
   const owned = k => typeof k === 'string' && (/^(?:c30(?:[._]|max[._]|aprender_|dev[._]|sec)|craques3d[._]|vfig[._]|patrao[._]|jdc[._]|aeronaut[._]|baia-escarlate-|rotadosol[._]|cq[._]|lr[-._]|central30[._])/i.test(k));
-  if (localStorage.getItem('c30.reset') !== RESET) {
+  if ((localStorage.getItem('c30.reset')||'') < RESET) {
     const del = [];
     for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if(owned(k)) del.push(k); }
     del.forEach(k=>localStorage.removeItem(k));
     localStorage.setItem('c30.reset', RESET);
-    window.__C30_DID_RESET=true;
+    if (del.length) window.__C30_DID_RESET=true;
   }
-  if (sessionStorage.getItem('c30.reset') !== RESET) {
+  if ((sessionStorage.getItem('c30.reset')||'') < RESET) {
     const del=[];
     for (let i=0;i<sessionStorage.length;i++) { const k=sessionStorage.key(i); if(owned(k)) del.push(k); }
     del.forEach(k=>sessionStorage.removeItem(k));
