@@ -1554,7 +1554,7 @@ const MISSIONS = {
       { txt: 'O Tiago quer jogar à bola. Vai ter com ele ao recinto de jogos (à frente da escola)', at: () => npcPos('tiago') },
       { txt: 'Pede material de limpeza ao Sr. Carlos, no Pavilhão', at: () => npcPos('carlos') },
       { txt: 'Pede a chave da arrecadação à D. Rosa, na Secretaria (Bloco A, piso 0)', at: () => npcPos('rosa') },
-      { txt: 'Abre a Arrecadação do Pavilhão e apanha o rodo e o balde', at: () => G.inv.has('rodo') ? pos(84.4, 0.5, -61.5) : pos(83, 1, -68.5) },
+      { txt: 'Abre a Arrecadação do Pavilhão e apanha o rodo e o balde', at: () => !arrSolid.off ? pos(83, 1, -68.5) : !G.inv.has('rodo') ? pos(84.6, 0.5, -61.3) : pos(85.6, 0.5, -62.0) },
       { txt: () => `Tira a água das poças do campo de futsal — mantém E premido (${puddles.filter(p => p.done).length}/8)`, at: () => { const p = puddles.find(p => !p.done); return p ? p.m.position.clone() : npcPos('tiago'); } },
       { txt: 'O campo está seco! Fala com o Tiago', at: () => npcPos('tiago') },
       { txt: () => `Marca 3 golos ao Rafa! (clique ou F para chutar) — ${G.goals}/3`, at: () => pos(FIELD.x0, 1.2, FIELD.cz) },
