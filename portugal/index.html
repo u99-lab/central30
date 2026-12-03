@@ -1814,15 +1814,24 @@ const PEDS=(()=>{const L=ROADS.filter(r=>r.urb&&!r.bridge&&r.pts.length>1&&!(r.n
  // grelha de pontos dos passeios: quem fica longe volta a aparecer perto do jogador
  const PG=new Map(),PGC=200;paths.forEach(p=>{for(let k=0;k<p.P.length-1;k++){const a=p.P[k],b=p.P[k+1],L=p.cum[k+1]-p.cum[k];for(let d=0;d<L;d+=60){const t=d/L,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,key=Math.floor(x/PGC)*65536+Math.floor(z/PGC);(PG.get(key)||PG.set(key,[]).get(key)).push([p,p.cum[k]+d])}}});
  return{B,H,G2,G3,HR,AL,AR,meshes,peds,N,PG,PGC,D:new THREE.Object3D(),limb:new THREE.Object3D(),mat:new THREE.Matrix4()}})();
+/* troços do passeio que caem dentro da faixa de outra rua (cruzamentos): o peão pára no lancil e volta para trás, em vez de atravessar pelo meio da estrada */
+function pedBlk(p,sd){const key=sd>0?'b1':'b0';if(p[key])return p[key];const n=Math.ceil(p.len)+1,a=new Uint8Array(n);let k=0;
+ for(let i=0;i<n;i++){const s=Math.min(i,p.len);while(k<p.cum.length-2&&p.cum[k+1]<s)k++;const A=p.P[k],B=p.P[k+1],L=(p.cum[k+1]-p.cum[k])||1,t=Math.max(0,Math.min(1,(s-p.cum[k])/L)),dx=(B[0]-A[0])/L,dz=(B[1]-A[1])/L,w2=p.r.w/2+1.6,x=A[0]+(B[0]-A[0])*t-dz*sd*w2,z=A[1]+(B[1]-A[1])*t+dx*sd*w2;
+  const q=nearRoad(x,z,1);if(q&&q.s&&q.s.r!==p.r&&!q.s.r.bridge&&!(q.s.r.name||'').startsWith('Passeio')&&q.d<q.s.r.w/2+.5)a[i]=1}
+ p[key]=a;return a}
+function pedFree(p,sd,s){const a=pedBlk(p,sd),i0=Math.max(0,Math.min(a.length-1,Math.round(s)));if(!a[i0])return s;for(let d=1;d<a.length;d++){if(i0-d>=0&&!a[i0-d])return i0-d;if(i0+d<a.length&&!a[i0+d])return i0+d}return -1}
 function updatePeds(dt){if(!PEDS)return;const F=focus(),VIS=mobile?170:260,D=PEDS.D,spd=W.on?0:Math.hypot(P.vx,P.vz);let any=false;
  for(let i=0;i<PEDS.N;i++){const pd=PEDS.peds[i],p=pd.p;
   // cada peão tem a sua faixa no passeio e pára num sítio diferente ao fim da rua (antes ficavam colados uns aos outros)
   if(pd.lane==null){pd.lane=Math.random()*1.6;pd.e=1.5+Math.random()*6}
+  if(pd.vis){const bl=pedBlk(p,pd.sd),cur=Math.max(0,Math.min(bl.length-1,Math.round(pd.s)));
+   if(bl[cur]){let f=pedFree(p,pd.sd,pd.s);if(f<0){pd.sd=-pd.sd;f=pedFree(p,pd.sd,pd.s)}if(f>=0){pd.s=f;pd.seg=0}}
+   else if(pd.pause<=0){const nx=Math.max(0,Math.min(bl.length-1,Math.round(pd.s+pd.dir*(pd.sp*dt+.6))));if(bl[nx]){pd.dir=-pd.dir;pd.pause=1+Math.random()*3}}}
   if(pd.pause>0)pd.pause-=dt;else{pd.s+=pd.dir*pd.sp*dt;if(pd.s<pd.e){pd.s=pd.e;pd.dir=1;pd.pause=1+Math.random()*3}else if(pd.s>p.len-pd.e){pd.s=p.len-pd.e;pd.dir=-1;pd.pause=1+Math.random()*3}else if(Math.random()<dt*.02)pd.pause=2+Math.random()*5}
   // ponto na rua (procura o troço a partir do último)
   let k=pd.seg;while(k<p.cum.length-2&&p.cum[k+1]<pd.s)k++;while(k>0&&p.cum[k]>pd.s)k--;pd.seg=k;const a=p.P[k],b=p.P[k+1],L=(p.cum[k+1]-p.cum[k])||1,t=Math.max(0,Math.min(1,(pd.s-p.cum[k])/L)),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L;
   const w2=p.r.w/2+1.1+pd.off+pd.lane*.65;let x=a[0]+(b[0]-a[0])*t-dz*pd.sd*w2,z=a[1]+(b[1]-a[1])*t+dx*pd.sd*w2;
-  const far=Math.abs(x-F.x)>VIS||Math.abs(z-F.z)>VIS;if(far&&Math.random()<.25){const R2=Math.ceil(VIS/PEDS.PGC)-1,ci=Math.floor(F.x/PEDS.PGC)+Math.round((Math.random()*2-1)*R2),cj=Math.floor(F.z/PEDS.PGC)+Math.round((Math.random()*2-1)*R2),lst=PEDS.PG.get(ci*65536+cj);if(lst&&lst.length){const e=lst[(Math.random()*lst.length)|0];pd.p=e[0];pd.s=Math.min(e[0].len-2,Math.max(2,e[1]));pd.seg=0;pd.off=0;pd.pause=0;pd.sd=Math.random()<.5?-1:1;pd.lane=Math.random()*1.6;pd.e=1.5+Math.random()*6;continue}}
+  const far=Math.abs(x-F.x)>VIS||Math.abs(z-F.z)>VIS;if(far&&Math.random()<.25){const R2=Math.ceil(VIS/PEDS.PGC)-1,ci=Math.floor(F.x/PEDS.PGC)+Math.round((Math.random()*2-1)*R2),cj=Math.floor(F.z/PEDS.PGC)+Math.round((Math.random()*2-1)*R2),lst=PEDS.PG.get(ci*65536+cj);if(lst&&lst.length){const e=lst[(Math.random()*lst.length)|0];pd.p=e[0];pd.s=Math.min(e[0].len-2,Math.max(2,e[1]));pd.seg=0;pd.off=0;pd.pause=0;pd.sd=Math.random()<.5?-1:1;pd.lane=Math.random()*1.6;pd.e=1.5+Math.random()*6;{let f=pedFree(pd.p,pd.sd,pd.s);if(f<0){pd.sd=-pd.sd;f=pedFree(pd.p,pd.sd,pd.s)}if(f>=0)pd.s=Math.min(pd.p.len-2,Math.max(2,f))}continue}}
   if(far){if(pd.vis){pd.vis=false;D.position.set(0,-999,0);D.scale.set(.001,.001,.001);D.updateMatrix();for(const m of PEDS.meshes)m.setMatrixAt(i,D.matrix);any=true}continue}
   // foge do carro: dá uns passos para dentro do passeio
   const dc=Math.hypot(x-P.x,z-P.z);if(dc<6&&spd>2){pd.offT=1.6;if(pd.pause<=0&&dc<3.5){pd.pause=.6}}if(pd.offT>0){pd.offT-=dt;pd.off=Math.min(2.2,pd.off+dt*4)}else pd.off=Math.max(0,pd.off-dt*1.5);
