@@ -1357,4 +1357,17 @@ function failed(){stop();clearTimeout(retry);retry=setTimeout(start,1000)}
 addEventListener('message',e=>{if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;const d=e.data?.eliteCover;if(typeof d==='string'&&d.startsWith('data:image/jpeg;base64,')&&d.length<2000000){cover=d;stop();apply()}else if(e.data?.eliteCoverFailed)failed()});
 new MutationObserver(()=>{if(cover)apply();else start()}).observe(document.body,{childList:true,subtree:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden)start()});start()})();
 </script>
+<script id="c30rot">
+/* Jogos feitos para a horizontal: no telemóvel em vertical aparece um aviso para rodar (dá para ignorar) */
+(function(){const LAND=new Set(['cr','be','rs','ea','mr','an','pr','cl','sl','tb','ns','bf','aa','bb','fb','lr']);const skip=new Set();
+ const el=document.createElement('div');el.id='c30rotBox';el.hidden=true;el.setAttribute('role','dialog');
+ el.innerHTML='<div class="ic">📱</div><b>Roda o telemóvel</b><p>Este jogo foi feito para jogar na horizontal.</p><button type="button">Jogar assim mesmo</button>';
+ const st=document.createElement('style');st.textContent='#c30rotBox{position:fixed;inset:0;z-index:2147481500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:#07111af2;color:#eef3ee;font:500 15px/1.45 Inter,system-ui,sans-serif}#c30rotBox[hidden]{display:none}#c30rotBox .ic{font-size:46px;animation:c30rot 1.6s ease-in-out infinite}#c30rotBox b{font-size:21px}#c30rotBox p{margin:0;color:#a9b8b4}#c30rotBox button{margin-top:10px;background:transparent;color:#eef3ee;border:1px solid #ffffff55;border-radius:999px;padding:9px 18px;font:600 14px Inter,system-ui,sans-serif}@keyframes c30rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}';
+ document.head.appendChild(st);document.body.appendChild(el);
+ el.querySelector('button').onclick=()=>{try{skip.add(active&&active.id)}catch(e){}el.hidden=true;};
+ const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
+ const check=()=>{let id=null;try{id=active&&active.id}catch(e){}const show=!!(touch&&id&&LAND.has(id)&&!skip.has(id)&&innerHeight>innerWidth*1.1);if(el.hidden===show)el.hidden=!show;};
+ addEventListener('resize',check);addEventListener('orientationchange',()=>setTimeout(check,200));setInterval(check,700);
+})();
+</script>
 </body></html>
