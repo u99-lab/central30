@@ -1586,7 +1586,14 @@ let state = 'loading', race = null, shake = 0, stageDef = null, session = { mode
 const CAREER_KEY = 'poeira.career';
 function loadCareer() {
   const c = store.get(CAREER_KEY);
-  return Object.assign({ money: 15000, owned: ['bica'], car: 'bica', livery: 0, diff: 1, champs: {}, cur: null }, c || {});
+  const def = { money: 15000, owned: ['bica'], car: 'bica', livery: 0, diff: 1, champs: {}, cur: null }, out = Object.assign({}, def);
+  if (c && typeof c === 'object' && !Array.isArray(c)) for (const k in c) { const d = def[k], x = c[k];
+    if (d === undefined || d === null ? true : Array.isArray(d) ? Array.isArray(x) : typeof d === 'number' ? Number.isFinite(x) : (typeof x === typeof d && x !== null && !Array.isArray(x))) out[k] = x; }
+  out.owned = out.owned.filter(id => typeof id === 'string' && CARS.some(car => car.id === id)); if (!out.owned.includes('bica')) out.owned.unshift('bica');
+  if (!out.owned.includes(out.car)) out.car = 'bica';
+  const cu = out.cur; if (cu !== null && !(cu && typeof cu === 'object' && CHAMPS[cu.ci] && CHAMPS[cu.ci].rallies[cu.ri] && Number.isInteger(cu.si) && cu.si >= 0 && cu.total && typeof cu.total === 'object')) out.cur = null;
+  if (!out.champs || typeof out.champs !== 'object' || Array.isArray(out.champs)) out.champs = {};
+  return out;
 }
 let career = loadCareer();
 const saveCareer = () => store.set(CAREER_KEY, career);
