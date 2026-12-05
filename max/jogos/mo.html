@@ -12,6 +12,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 .k-pill small{display:block;font-size:10px;letter-spacing:1.4px;opacity:.7;font-weight:700;text-transform:uppercase}
 .k-pill b{font-size:20px}
 .k-hint{background:#0b1020b3;border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;white-space:nowrap}
+@media (max-width:520px){.k-hint{white-space:normal;text-align:center;border-radius:14px;font-size:12px;line-height:1.3;padding:6px 12px}#k-hud .k-bc{width:max-content;max-width:calc(100vw - 24px);justify-content:center}#k-hud .k-tr{gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 186px)}#k-hud .k-tr .k-pill{padding:4px 8px;font-size:12px;border-radius:10px}}
+@media (max-width:520px) and (pointer:coarse){.k-bc{bottom:calc(196px + env(safe-area-inset-bottom,0px))}}
+
 .k-meter{width:min(280px,60vw);height:20px;border-radius:999px;border:3px solid #fff;background:#0b1020aa;overflow:hidden;position:relative}
 .k-meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffd23f,#ff7a3d,#ff3d5a);border-radius:999px}
 .k-meter u{position:absolute;top:0;bottom:0;background:#3dffa255;border-left:2px solid #3dffa2;border-right:2px solid #3dffa2}
@@ -210,7 +213,7 @@ let state='menu',eng=null,engG=null,ghost=[],rec=[];
 function engine(on){const ac=K.audio();if(!ac)return;if(on&&!eng){eng=ac.createOscillator();eng.type='sawtooth';const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1200;engG=ac.createGain();engG.gain.value=0;eng.connect(f);f.connect(engG);engG.connect(ac.destination);eng.start();}if(!on&&eng){try{eng.stop();}catch{}eng=null;engG=null;}}
 const tfmt=t=>t.toFixed(2)+' s';
 function start(i){build(i);Object.assign(st,{x:2,y:hAt(2),vx:0,vy:0,a:0,va:0,air:false,rot:0,crash:0,t:0,flips:0,fin:0,lastFlip:0});rec=[];state='count';cd=3.5;K.screen(null);K.play(true);K.pad([['KeyW','Acelerar'],['KeyA','◀ Inclinar'],['KeyD','Inclinar ▶'],['KeyS','Travar']]);engine(true);
- K.hud(`<div class="k-tl"><div class="k-pill"><small>${TRACKS[i][0]}</small><b id="ht">0.00 s</b></div></div><div class="k-tr"><div class="k-pill"><small>Mortais</small><b id="hf">0</b></div></div><div class="k-tc"><div class="k-meter" style="width:min(300px,50vw);height:12px"><i id="hp" style="width:0;background:#ff8a3d"></i></div></div><div class="k-bc"><div class="k-hint">W acelera · no ar A/D inclina (dá mortais) · aterra com as rodas!</div></div>`);}
+ K.hud(`<div class="k-tl"><div class="k-pill"><small>${TRACKS[i][0]}</small><b id="ht">0.00 s</b></div></div><div class="k-tr"><div class="k-pill"><small>Mortais</small><b id="hf">0</b></div></div><div class="k-tc"><div class="k-meter" style="width:min(300px,50vw);height:12px"><i id="hp" style="width:0;background:#ff8a3d"></i></div></div><div class="k-bc"><div class="k-hint">${K.touch?'Acelerar · no ar, Inclinar ◀ ▶ dá mortais · aterra com as rodas!':'W acelera · no ar A/D inclina (dá mortais) · aterra com as rodas!'}</div></div>`);}
 let cd=0;
 function crash(){st.crash=1.6;K.sfx.hit();K.shake=.6;K.burst(new THREE.Vector3(st.x,st.y+.8,0),[0xc98a4f,0xffd23f],20,4,6,.8);K.flash('QUEDA!','',900,'#ff6b6b');st.t+=2;}
 function finish(){state='done';engine(false);K.play(false);const b=S.data.best[track],rec2=!b||st.t<b;if(rec2)S.data.best[track]=+st.t.toFixed(2);S.data.flips+=st.flips;S.save();K.sfx.win();K.confetti(new THREE.Vector3(st.x,st.y+2,0));if(st.flips>=3)K.unlock('mo-3','Motocross · 3 mortais numa corrida');
