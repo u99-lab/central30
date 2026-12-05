@@ -46,6 +46,7 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .label{color:var(--mute);font-size:14px;letter-spacing:.2em;text-transform:uppercase}
 .keys{display:grid;grid-template-columns:auto auto;gap:4px 22px;font-size:clamp(13px,1.9vw,16px);color:var(--mute);text-align:left;max-width:100%}
 .keys b{color:var(--ink);font-weight:700}
+.tkeys{display:none}@media (pointer:coarse) and (hover:none){.keys:not(.tkeys){display:none}.tkeys{display:grid;grid-template-columns:1fr}}
 .keys h3{grid-column:1/-1;margin:6px 0 0;font-family:var(--display);font-weight:400;font-size:13px;letter-spacing:.1em;color:var(--gold)}
 
 .cards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;width:100%}
@@ -163,6 +164,10 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
       <span><b>← →</b> andar</span><span><b>↑</b> saltar · <b>↓</b> defender</span>
       <span><b>,</b> soco</span><span><b>.</b> pontapé</span>
       <span><b>/</b> golpe forte</span><span><b>M</b> bola de energia</span>
+    </div>
+    <div class="keys tkeys">
+      <h3>NO ECRÃ</h3>
+      <span><b>Joystick</b> andar · saltar · defender</span><span><b>Botões</b> soco · pontapé · golpe forte · energia</span>
     </div>
   </div>
 
