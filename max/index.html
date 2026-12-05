@@ -511,7 +511,7 @@ function setSpot(id,hold){const g=byId(id);if(!g)return;if(hold)holdUntil=Date.n
  document.documentElement.style.setProperty('--acc',g.accent);
  h.innerHTML=`<div class="spot-txt"><div class="badges">${NEW.has(g.id)?'<span class="b new">🕹️ Arcade</span>':''}<span class="b acc">${esc(g.genre)}</span><span class="b">${esc(g.feature)}</span>${s.plays?`<span class="b">Jogaste ${ago(s.last)} · ${fmt(s.secs)}</span>`:''}</div>
  <h1>${esc(g.name)}</h1><p class="kick">${esc(g.kicker)}</p><p class="desc">${esc(shortDesc(g))}</p>
- <div class="keys">${g.controls.slice(0,3).map(c=>`<span><kbd>${c[0]}</kbd>${c[1].split(/[·(]/)[0].trim()}</span>`).join('')}</div>
+ <div class="keys">${(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)?'<span><kbd>TOQUE</kbd>Botões no ecrã</span>':g.controls.slice(0,3).map(c=>`<span><kbd>${c[0]}</kbd>${c[1].split(/[·(]/)[0].trim()}</span>`).join('')}</div>
  <div class="acts"><button class="cta cc" data-hero="${g.id}">▶ ${s.plays?'Continuar':'Jogar'}</button><button type="button" class="pill" data-info="${g.id}">Ver mais · Controlos</button><button class="pill${on?' on':''}" data-favh="${g.id}" aria-pressed="${on}" aria-label="Favorito">${on?'★ Favorito':'☆ Favorito'}</button><button class="pill" data-rand="1">🎲 Surpresa</button></div>
  <div class="dots">${feat.map(f=>`<button class="${f===id?'on':''}" data-dot="${f}" aria-label="${esc(byId(f).name)}"></button>`).join('')}</div></div>
  <div class="spot-art cc" data-hero="${g.id}" style="--acc:${g.accent}"><img src="${art[g.id]||''}" alt="${g.externalUrl?'Ilustração de futebol':'Cena de '+esc(g.name)}"><span class="num">${GAMES.length} jogos · este é o n.º ${GAMES.indexOf(g)+1}</span><span class="playbig">▶</span></div>`;
