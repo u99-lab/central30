@@ -81,7 +81,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);over
 #dlgwho{font-family:var(--display);font-size:13px;color:var(--accent);letter-spacing:.04em}
 #dlgtxt{font-size:17px;line-height:1.45;margin-top:6px;min-height:50px;max-width:65ch}
 #dlgch{display:grid;gap:6px;margin-top:10px}
-@media (pointer:coarse){#dlg{left:max(12px,env(safe-area-inset-left,0px));right:calc(180px + env(safe-area-inset-right,0px))}}
+@media (pointer:coarse) and (min-width:600px){#dlg{left:max(12px,env(safe-area-inset-left,0px));right:calc(180px + env(safe-area-inset-right,0px))}}
+@media (pointer:coarse) and (max-width:599px){#dlg{left:8px;right:8px;bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
 @media (pointer:coarse) and (max-height:430px){#dlgbox{padding:10px 14px 8px}#dlgtxt{font-size:15px;min-height:0}}
 #dlgch button{font:inherit;font-size:15px;text-align:left;background:#1e3349;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer}
 #dlgch button:hover,#dlgch button:focus-visible{border-color:var(--accent);outline:none;background:#26405b}

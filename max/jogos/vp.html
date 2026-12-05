@@ -12,6 +12,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 .k-pill small{display:block;font-size:10px;letter-spacing:1.4px;opacity:.7;font-weight:700;text-transform:uppercase}
 .k-pill b{font-size:20px}
 .k-hint{background:#0b1020b3;border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;white-space:nowrap}
+@media (max-width:520px){.k-hint{white-space:normal;text-align:center;border-radius:14px;font-size:12px;line-height:1.3;padding:6px 12px}#k-hud .k-bc{width:max-content;max-width:calc(100vw - 24px);justify-content:center}#k-hud .k-tr{gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 186px)}#k-hud .k-tr .k-pill{padding:4px 8px;font-size:12px;border-radius:10px}}
+@media (max-width:520px) and (pointer:coarse){.k-bc{bottom:calc(196px + env(safe-area-inset-bottom,0px))}}
+
 .k-meter{width:min(280px,60vw);height:20px;border-radius:999px;border:3px solid #fff;background:#0b1020aa;overflow:hidden;position:relative}
 .k-meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffd23f,#ff7a3d,#ff3d5a);border-radius:999px}
 .k-meter u{position:absolute;top:0;bottom:0;background:#3dffa255;border-left:2px solid #3dffa2;border-right:2px solid #3dffa2}
