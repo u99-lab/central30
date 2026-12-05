@@ -81,6 +81,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);over
 #dlgwho{font-family:var(--display);font-size:13px;color:var(--accent);letter-spacing:.04em}
 #dlgtxt{font-size:17px;line-height:1.45;margin-top:6px;min-height:50px;max-width:65ch}
 #dlgch{display:grid;gap:6px;margin-top:10px}
+@media (pointer:coarse){#dlg{left:max(12px,env(safe-area-inset-left,0px));right:calc(180px + env(safe-area-inset-right,0px))}}
+@media (pointer:coarse) and (max-height:430px){#dlgbox{padding:10px 14px 8px}#dlgtxt{font-size:15px;min-height:0}}
 #dlgch button{font:inherit;font-size:15px;text-align:left;background:#1e3349;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer}
 #dlgch button:hover,#dlgch button:focus-visible{border-color:var(--accent);outline:none;background:#26405b}
 #dlgch button:disabled{opacity:.45;cursor:not-allowed}
@@ -130,7 +132,7 @@ h1 em{font-style:normal;color:var(--accent);display:block}
   .screen{background:#0e1822e0}}
 @media (prefers-reduced-motion:reduce){ #toast{transition:none} }
 
-.keys.tconly{display:none}@media (pointer:coarse){.keys.kbonly{display:none!important}.keys.tconly{display:grid}}
+.dtc{display:none}.keys.tconly{display:none}@media (pointer:coarse){.dkb{display:none}.dtc{display:inline}.keys.kbonly{display:none!important}.keys.tconly{display:grid}}
 </style>
 </head>
 <body>
@@ -145,7 +147,7 @@ h1 em{font-style:normal;color:var(--accent);display:block}
 </div>
 
 <div id="dlg" class="gut" hidden>
-  <div id="dlgbox"><div id="dlgwho"></div><div id="dlgtxt"></div><div id="dlgch"></div><div id="dlgnext">E / Espaço / toque para continuar</div></div>
+  <div id="dlgbox"><div id="dlgwho"></div><div id="dlgtxt"></div><div id="dlgch"></div><div id="dlgnext"><span class="dkb">E / Espaço / toque para continuar</span><span class="dtc">Toca para continuar</span></div></div>
 </div>
 
 <div id="touch" hidden>
