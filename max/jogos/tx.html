@@ -184,13 +184,68 @@ K.init({sky:0x9fd6ff,fog:[120,380],fov:60,far:800,shadow:60,sunPos:[50,90,30]});
 const scene=K.scene,cam=K.camera,NB=7,D=58,BH=19,W=NB*D;
 const CARS=[['Táxi clássico',0xffd23f,27,0],['Táxi turbo',0xff8a3d,31,3000],['Táxi de corrida',0x3dffa2,35,9000],['Táxi relâmpago',0xff3d8b,39,22000]];
 K.plane(W+80,W+80,0x3b3f4b,W/2,0,W/2).receiveShadow=true;K.plane(1400,1400,0x6cc070,W/2,-.06,W/2);
-const lineT=K.tex(32,128,(c,w,h)=>{c.fillStyle='#3b3f4b';c.fillRect(0,0,w,h);c.fillStyle='#f2f2f2';c.fillRect(13,10,6,60);},[1,1]);
-for(let i=0;i<=NB;i++)for(const v of [0,1]){const t=lineT.clone();t.needsUpdate=true;t.repeat.set(1,W/8);const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,W),new THREE.MeshBasicMaterial({map:t}));m.rotation.x=-Math.PI/2;if(v)m.rotation.z=Math.PI/2;m.position.set(v?W/2:i*D,.02,v?i*D:W/2);scene.add(m);}
-const wT=K.tex(64,64,(c,w)=>{c.fillStyle='#fff';c.fillRect(0,0,w,w);for(let y=8;y<w;y+=16)for(let x=6;x<w;x+=15){c.fillStyle=Math.random()<.3?'#6fa8d8':'#8fc4ee';c.fillRect(x,y,8,9);}});
-const bmats=[0xfff2e0,0xffd7b8,0xd8ecff,0xffe59a,0xf4c2c2,0xd6f0cf,0xe6dcff,0xf0f0f0].map(c=>new THREE.MeshLambertMaterial({color:c,map:wT}));
+// One repeating street tile covers a block, including its four corner crossings.
+const roadMap=K.tex(512,512,(c,w)=>{
+ c.fillStyle='#414750';c.fillRect(0,0,w,w);
+ for(let i=0;i<18000;i++){c.fillStyle=i%2?'#ffffff0d':'#00000012';c.fillRect(Math.random()*w,Math.random()*w,1,1);}
+ for(let side=0;side<4;side++){
+  c.save();c.translate(w/2,w/2);c.rotate(side*Math.PI/2);c.translate(-w/2,-w/2);
+  c.fillStyle='#e2dbc4';for(let x=112;x<405;x+=68)c.fillRect(x,0,31,2);
+  c.fillStyle='#e9e6da';for(let y=5;y<59;y+=10){c.fillRect(73,y,18,5);c.fillRect(w-91,y,18,5);}
+  c.restore();
+ }
+},[NB,NB]);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(W,W),new THREE.MeshLambertMaterial({map:roadMap}));
+road.rotation.x=-Math.PI/2;road.position.set(W/2,.016,W/2);road.receiveShadow=true;scene.add(road);
+const styles=[["#eed5b1","#2b6870","CAFÉ DA PRAIA"],["#edbda7","#964e41","PADARIA"],["#c1d9d4","#326273","LIVRARIA"],["#e5d7a2","#647336","MERCADO"]];
+const facades=styles.map(([wall,accent,name],index)=>{
+ const floors=3+index;
+ const texture=K.tex(512,512,(c,w,h)=>{
+  const rect=(color,x,y,a,b)=>{c.fillStyle=color;c.fillRect(x,y,a,b);};
+  rect(wall,0,0,w,h);const shop=392,row=(shop-12)/floors;
+  for(let f=0;f<floors;f++){
+   const y=12+f*row;rect('#00000020',0,y-6,w,4);
+   for(let j=0;j<6;j++){
+    const x=14+j*83,wh=row*.58;
+    rect('#f1e4ce',x,y+3,63,wh+7);
+    const glass=c.createLinearGradient(0,y,0,y+wh);glass.addColorStop(0,'#394e60');glass.addColorStop(1,'#93b7bd');
+    rect(glass,x+4,y+6,55,wh);rect('#cad0c6',x+30,y+6,3,wh);
+    if((j+2*f+index)%4===0)rect(accent,x+4,y+6,55,wh*.4);
+    if(index%2===0){rect('#414d50',x-3,y+wh*.77,69,3);for(let n=0;n<7;n++)rect('#526063',x+n*10,y+wh*.77,2,wh*.28);}
+    rect('#e8d9bd',x-4,y+wh+6,71,5);
+   }
+  }
+  rect(accent,0,shop,w,32);c.fillStyle='#fff7e2';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText(name,w/2,shop+24);
+  rect('#c6bcaa',0,424,w,88);for(let j=0;j<5;j++){rect('#344655',8+100*j,432,92,66);rect('#71919a',13+100*j,437,82,43);}
+  rect('#192c35',220,434,66,78);rect('#e3d3a9',272,474,4,9);
+ });
+ return new THREE.MeshLambertMaterial({map:texture});
+});
+// Batch static parts by material so distant blocks share the same draw call.
+const batches=new Map(),unit=new THREE.BoxGeometry(1,1,1);
+function part(material,x,y,z,w,h,d){
+ if(!batches.has(material))batches.set(material,[]);
+ batches.get(material).push(new THREE.Matrix4().makeScale(w,h,d).setPosition(x,y,z));
+}
+const trim=new THREE.MeshLambertMaterial({color:0xe5d8c6}),roof=new THREE.MeshLambertMaterial({color:0x626979});
 const park=new Set();while(park.size<7)park.add(K.irand(0,NB-1)+','+K.irand(0,NB-1));
-for(let i=0;i<NB;i++)for(let j=0;j<NB;j++){const cx=(i+.5)*D,cz=(j+.5)*D;if(park.has(i+','+j)){K.box(44,.24,44,0x7fd08a,cx,.12,cz);for(let k=0;k<7;k++)K.tree(cx+K.rand(-18,18),cz+K.rand(-18,18),K.rand(1,1.8));continue;}
- K.box(44,.24,44,0xd9d3c4,cx,.12,cz);for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const h=K.rand(8,34),m=new THREE.Mesh(new THREE.BoxGeometry(18.6,h,18.6),K.pick(bmats));m.position.set(cx+a*9.5,h/2+.24,cz+b*9.5);m.castShadow=m.receiveShadow=true;scene.add(m);K.box(19,.6,19,K.pick([0xc0452c,0x5d6680,0x8a4a2e]),cx+a*9.5,h+.5,cz+b*9.5);}}
+for(let i=0;i<NB;i++)for(let j=0;j<NB;j++){
+ const cx=(i+.5)*D,cz=(j+.5)*D;
+ if(park.has(i+','+j)){K.box(44,.24,44,0x7db48a,cx,.12,cz);for(let k=0;k<7;k++)K.tree(cx+K.rand(-18,18),cz+K.rand(-18,18),K.rand(1,1.8));continue;}
+ part(trim,cx,.12,cz,44,.24,44);
+ for(const a of [-1,1])for(const b of [-1,1]){
+  const x=cx+a*9.5,z=cz+b*9.5,style=K.irand(0,styles.length-1),h=(4+style)*3.1+K.rand(0,2);
+  part(facades[style],x,h/2+.24,z,18.6,h,18.6);
+  part(trim,x,h+.48,z,18.95,.48,18.95);
+  part(roof,x,h+.80,z,18.4,.22,18.4);
+  if(style%2===0){part(trim,x+2,h+1.6,z-1,8,1.4,6);part(roof,x+2,h+2.39,z-1,8.4,.22,6.4);}
+  else part(roof,x-3,h+1.52,z+2,3.8,1.25,2.4);
+ }
+}
+for(const [mat,matrices] of batches){
+ const mesh=new THREE.InstancedMesh(unit,mat,matrices.length);
+ matrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);
+}
 for(let i=0;i<8;i++)K.cloud(K.rand(-100,W+100),K.rand(80,120),K.rand(-100,W+100),K.rand(3,6));
 const solid=(x,z)=>{const i=Math.floor(x/D),j=Math.floor(z/D);return i>=0&&j>=0&&i<NB&&j<NB&&!park.has(i+','+j)?[(i+.5)*D,(j+.5)*D]:null;};
 function mkCar(col,taxi){const g=new THREE.Group(),b=new THREE.Group();g.add(b);K.box(1.9,.55,4.2,col,0,.62,0,b);K.box(1.7,.5,2.1,col,0,1.1,-.2,b);K.box(1.6,.38,2,0x9fd8ff,0,1.12,-.2,b).scale.set(1.04,1,.9);if(taxi){K.box(.7,.22,.3,0x1b1b1b,0,1.47,-.2,b);K.box(1.92,.14,4.22,0x1b1b1b,0,.5,0,b);}
