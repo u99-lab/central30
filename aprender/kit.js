@@ -102,10 +102,29 @@ try {
 
   /* Perguntas de escolha múltipla.
      q: { q: texto, o: [opções], a: opção certa (texto), e: explicação, v: html/nó visual (opcional), keep: não baralhar } */
+  const quizDeck = function quizDeck(shuffle) {
+  const recent = new Map();
+  let tick = 0;
+  const id = q => JSON.stringify([String(q.q).replace(/\s+/g,' ').trim(),String(q.a)]);
+  return function select(questions, gen, n) {
+    const pool = new Map();
+    const add = q => { if(q && Array.isArray(q.o) && q.q != null && q.a != null && !pool.has(id(q))) pool.set(id(q),q); };
+    if(gen) {
+      // Sample more than a round, but cap the work even for small generators.
+      for(let j=0;j<Math.min(240,Math.max(32,n*8));j++) add(gen(j%n));
+    } else (questions || []).forEach(add);
+    const ordered = shuffle([...pool.entries()]).sort((a,b)=>(recent.get(a[0])||0)-(recent.get(b[0])||0));
+    const selected = ordered.slice(0,n);
+    for(const [k] of selected) recent.set(k,++tick);
+    if(recent.size>2000) for(const [k] of [...recent.entries()].sort((a,b)=>a[1]-b[1]).slice(0,recent.size-1500)) recent.delete(k);
+    return selected.map(([,q])=>q);
+  };
+};
   K.quiz = (root, { key, questions, gen, n = 10, onShow }) => {
     let qs, i, score, done;
+    const select = quizDeck(K.shuffle);
     const start = () => {
-      qs = gen ? Array.from({ length: n }, (_, j) => gen(j)) : K.pick(questions, Math.min(n, questions.length));
+      qs = select(questions, gen, n);
       i = 0; score = 0; if(!qs.length){root.textContent='Ainda não há perguntas disponíveis.';return;} show();
     };
     const show = () => {
