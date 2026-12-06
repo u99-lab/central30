@@ -73,10 +73,10 @@ kbd{font:700 11px/1 var(--body);background:#ffffff1f;border:1px solid #ffffff40;
 #bd:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0e0a2a33,#0e0a2ae6 62%,#0e0a2a)}
 /* topo */
 .rail{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;padding:12px clamp(14px,3.4vw,44px);background:linear-gradient(180deg,#0e0a2af2,#0e0a2a99 70%,transparent)}
-.brand{display:flex;align-items:center;gap:10px;font:800 17px/1 var(--disp);letter-spacing:-.5px;white-space:nowrap}
-.brand b{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--pink),#ff8a3d);font-size:17px;box-shadow:0 6px 20px #ff3d8b66;transition:transform .25s}
+.brand{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:10px;padding:0;min-width:max-content;font:800 17px/1 var(--disp);letter-spacing:-.5px;white-space:nowrap}
+.brand b{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--pink),#ff8a3d);font-size:17px;box-shadow:0 6px 20px #ff3d8b66;transition:transform .25s}
 @media(hover:hover){.brand:hover b{transform:rotate(-8deg) scale(1.08)}}
-.brand i{font-style:normal;font-size:10px;letter-spacing:1px;background:var(--yel);color:#17104a;padding:4px 7px;border-radius:6px}
+.brand span{flex:none}.brand i{display:inline-flex;flex:none;align-items:center;justify-content:center;box-sizing:border-box;min-width:40px;height:22px;white-space:nowrap;font:800 10px/1 var(--disp);letter-spacing:1px;background:var(--yel);color:#17104a;padding:0 7px;border-radius:6px}
 .nav{display:flex;gap:4px;margin-left:10px;background:#ffffff12;border:1px solid var(--line);border-radius:999px;padding:4px}
 .nav button{display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;font-weight:600;font-size:14px;color:var(--mute)}
 @media(hover:hover){.nav button:hover{color:#fff;background:#ffffff14}}
@@ -258,7 +258,7 @@ html:not(.c30playing) #c30chat{top:calc(74px + env(safe-area-inset-top,0px))}
  .fav{opacity:1}
 }
 @media (max-width:560px){
- #playTime{display:none}.brand span{display:none}
+ #playTime{display:none}.brand span{display:none}.brand{gap:6px}.rail{gap:8px;flex-wrap:wrap}.top-right{flex:1 1 190px}
  .tools{width:100%}#search{flex:1;width:auto;min-width:0}
  .tile{width:58vw}.tile.big{width:74vw}.shelf h2 small{display:none}.bar{position:static}
  .row.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
