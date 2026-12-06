@@ -1934,7 +1934,7 @@ function eaValidRental(v){return v&&Number.isInteger(v.car)&&v.car>0&&!!CARS[v.c
 function eaCanDrive(i){return !!CARS[i]&&(G.owned.includes(i)||!!(G.rental&&G.rental.car===i&&G.rental.left>0&&(!CARS[i].heavy||G.cartaC)))}
 function eaRentalSave(){MEM.set('rental',G.rental)}
 function eaRentalPrice(i,d){const daily=Math.max(15,Math.round(PRICES.car[i]*.0015/5)*5);return daily*(d===30?22:d===7?6:1)}
-function eaRentalTime(r){return r.left>=86400?Math.ceil(r.left/86400)+' dias':Math.max(1,Math.ceil(r.left/3600))+' h'}
+function eaRentalTime(r){if(r.left<=0)return 'terminado';return r.left>=86400?Math.ceil(r.left/86400)+' dias':Math.max(1,Math.ceil(r.left/3600))+' h'}
 let eaRentalSaveClock=0,eaDealerChoice=0;
 function eaSelectVehicle(i){carType=i;setSeg('#cars','c',i);MEM.set('setup',{c:i,col:carColor,cam:G.cam})}
 function eaEndRental(msg){const r=G.rental;if(!r)return;G.rental=null;eaRentalSave();if(carType===r.car&&!G.owned.includes(r.car)){const fallback=G.owned.includes(0)?0:G.owned.find(i=>CARS[i])??0;if(G.state==='menu'){eaSelectVehicle(fallback)}else{swapCar(fallback);P.vx=P.vz=0}}lockCars();if(G.state==='menu')eaRenderDealer();if(msg)toast(msg,false,4)}
