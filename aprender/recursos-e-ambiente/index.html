@@ -102,9 +102,97 @@ const questions = [
       "Carvão",
       "Luz solar direta"
     ]
+  },
+  {
+    "q": "Que fonte de energia aproveita o calor interno da Terra?",
+    "a": "Geotérmica",
+    "e": "A energia geotérmica utiliza o calor interno terrestre.",
+    "o": [
+      "Geotérmica",
+      "Eólica",
+      "Solar fotovoltaica",
+      "Hídrica"
+    ]
+  },
+  {
+    "q": "Qual é um combustível fóssil?",
+    "a": "Carvão",
+    "e": "O carvão forma-se ao longo de milhões de anos.",
+    "o": [
+      "Carvão",
+      "Vento",
+      "Luz solar",
+      "Água em movimento"
+    ]
+  },
+  {
+    "q": "O que significa reduzir o consumo de recursos?",
+    "a": "Utilizar apenas o necessário",
+    "e": "Reduzir o consumo evita gastos e resíduos desnecessários.",
+    "o": [
+      "Utilizar apenas o necessário",
+      "Comprar mais embalagens",
+      "Deitar fora objetos úteis",
+      "Aumentar o desperdício"
+    ]
+  },
+  {
+    "q": "Qual é uma medida para poupar água?",
+    "a": "Fechar a torneira ao escovar os dentes",
+    "e": "Fechar a torneira reduz o desperdício de água.",
+    "o": [
+      "Fechar a torneira ao escovar os dentes",
+      "Deixar a torneira aberta",
+      "Lavar o chão com água a correr continuamente",
+      "Ignorar fugas"
+    ]
+  },
+  {
+    "q": "Que energia utiliza uma turbina movida pelo vento?",
+    "a": "Eólica",
+    "e": "A energia cinética do vento pode ser convertida em eletricidade.",
+    "o": [
+      "Eólica",
+      "Geotérmica",
+      "Solar térmica",
+      "Nuclear"
+    ]
+  },
+  {
+    "q": "Qual é uma origem possível de microplásticos?",
+    "a": "Desgaste de pneus",
+    "e": "O desgaste de materiais plásticos ou sintéticos pode libertar partículas.",
+    "o": [
+      "Desgaste de pneus",
+      "Evaporação de água pura",
+      "Formação de neve",
+      "Fotossíntese"
+    ]
+  },
+  {
+    "q": "Que processo ajuda a separar sólidos suspensos na água?",
+    "a": "Filtração",
+    "e": "Os filtros retêm partículas suspensas.",
+    "o": [
+      "Filtração",
+      "Combustão",
+      "Fusão de metais",
+      "Produção eólica"
+    ]
+  },
+  {
+    "q": "Qual destas práticas favorece a economia circular?",
+    "a": "Reparar um objeto avariado",
+    "e": "A reparação prolonga a vida útil dos produtos.",
+    "o": [
+      "Reparar um objeto avariado",
+      "Descartar um objeto reparável",
+      "Comprar sempre produtos descartáveis",
+      "Misturar todos os resíduos"
+    ]
   }
 ];
-K.quiz(box, { questions });
+K.quiz(box, { questions, n: 8 });
 </script>
 </body>
 </html>
