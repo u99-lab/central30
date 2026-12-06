@@ -1,5 +1,11 @@
 /* Central 30 · Aprender — motor comum: cabeçalho, perguntas, ordenar, memória e resultado. */
 (function () {
+  // Mantém a identidade do Aprende+ em todas as atividades que usam este motor.
+  const aprendeIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237cc8f4'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial' font-weight='900' font-size='28' fill='%230b1014'%3EA+%3C/text%3E%3C/svg%3E";
+  const icons = document.head.querySelectorAll('link[rel~="icon"]');
+  if (icons.length) icons.forEach(link => { link.href = aprendeIcon; });
+  else { const link = document.createElement('link'); link.rel = 'icon'; link.href = aprendeIcon; document.head.append(link); }
+
 // Reinício único dos dados da Central 30, MAX e Aprende+.
 try {
   const RESET = '2026-12-02-reset7';
