@@ -506,7 +506,7 @@ function renderCards(){const G=$('gameGrid'),filtered=F.q||F.fav||F.genre!=='Tod
  G.innerHTML=shelf('Continuar a jogar',recent,false,'os teus últimos')+shelf('Arcade 🕹️',GAMES.filter(g=>NEW.has(g.id)),true,GAMES.filter(g=>NEW.has(g.id)).length+' jogos rápidos · entras e jogas em segundos')+GROUPS.map(x=>shelf(x[1],GAMES.filter(x[2]))).join('');}
 // ----- destaque
 let spotId=null,holdUntil=0,feat=[],bdN=0;
-function featured(){const last=read('c30.lastGame',null),rest=GAMES.filter(g=>!NEW.has(g.id)&&g.id!==last).sort(()=>Math.random()-.5).slice(0,3).map(g=>g.id);feat=[...new Set([...(byId(last)?[last]:[]),...NEW,...rest])];}
+function featured(){const last=read('c30.lastGame',null),rest=GAMES.filter(g=>!NEW.has(g.id)&&g.id!==last).sort(()=>Math.random()-.5).slice(0,3).map(g=>g.id);feat=[...new Set([...(byId(last)?[last]:[]),'pn',...NEW,...rest])].filter(byId);}
 function setSpot(id,hold){const g=byId(id);if(!g)return;if(hold)holdUntil=Date.now()+14000;if(id===spotId&&$('hero').firstChild)return;spotId=id;const s=st(g.id),on=favs.includes(g.id),h=$('hero');
  document.documentElement.style.setProperty('--acc',g.accent);
  h.innerHTML=`<div class="spot-txt"><div class="badges">${NEW.has(g.id)?'<span class="b new">🕹️ Arcade</span>':''}<span class="b acc">${esc(g.genre)}</span><span class="b">${esc(g.feature)}</span>${s.plays?`<span class="b">Jogaste ${ago(s.last)} · ${fmt(s.secs)}</span>`:''}</div>
