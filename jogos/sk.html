@@ -57,6 +57,7 @@ body{margin:0;background:#1b0f2e;color:#fff;font:16px/1.45 Rubik,system-ui,sans-
 #steer .push{height:132px}
 #steer .tk{width:66px;height:66px;font-size:22px;display:grid;place-items:center;line-height:1;padding:4px 0;background:rgba(255,79,139,.5)}
 #steer .tk small{font:800 11px Rubik,sans-serif}
+#steer .trickgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:100%;pointer-events:none}#steer .trickgrid .tk{width:clamp(54px,8vw,82px);height:50px;border-radius:12px;border-width:2px;font:800 12px Rubik,sans-serif;padding:3px;white-space:normal;line-height:1.05}#steer .trickgrid .tk.on{background:#ff4f8b}#steer .act{align-items:flex-end}@media(max-width:680px){#steer .trickgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#steer .trickgrid .tk{height:42px;width:62px;font-size:10px}#steer .grp{gap:4px}#steer .push{width:64px}#steer #stL,#steer #stR{width:48px;height:48px}}
 #steer .mini{width:40px;height:40px;font-size:18px;border-width:2px;background:rgba(27,15,46,.6)}
 @media (max-height:430px){#steer{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}#steer button{width:62px;height:62px;font-size:24px}#steer .push{width:96px;height:112px}#steer .tk{width:54px;height:54px}#steer .mini{width:34px;height:34px}#steer .col{gap:6px}}
 #go{position:fixed;left:50%;top:34%;transform:translateX(-50%);text-align:center;pointer-events:none;background:rgba(27,15,46,.72);border:2px solid var(--sun);border-radius:18px;padding:12px 20px;animation:goPulse 1.2s ease-in-out infinite;max-width:calc(100vw - 32px)}
@@ -129,7 +130,7 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.13);border-radiu
 <div id="hint" hidden></div>
 <canvas id="map" width="260" height="260" hidden aria-hidden="true"></canvas>
 <div id="go" hidden><b id="goT">Segura Acelerar para andar</b><span id="goS">ou toca no ecrã · ◀ ▶ para virar</span></div>
-<div id="steer" hidden><div class="grp"><button id="stL" aria-label="Virar para a esquerda">◀</button><button id="stR" aria-label="Virar para a direita">▶</button><button id="swap" class="mini" aria-label="Trocar os lados dos botões">⇄</button></div><div class="grp act"><div class="col"><button id="tkO" class="tk" aria-label="Saltar (Ollie)">⤒<small>Saltar</small></button><button id="tkF" class="tk" aria-label="Flip (Kickflip)">↻<small>Flip</small></button></div><button id="stP" class="push" aria-label="Acelerar">⬆<small>Acelerar</small></button></div></div>
+<div id="steer" hidden><div class="grp"><button id="stL" aria-label="Virar para a esquerda">◀</button><button id="stR" aria-label="Virar para a direita">▶</button><button id="swap" class="mini" aria-label="Trocar os lados dos botões">⇄</button></div><div class="grp act"><div class="trickgrid"><button id="tkO" class="tk" aria-label="Ollie">Ollie</button><button id="tkN" class="tk" aria-label="Nollie">Nollie</button><button id="tkF" class="tk" aria-label="Kickflip">Kickflip</button><button id="tkH" class="tk" aria-label="Heelflip">Heelflip</button><button id="tkS" class="tk" aria-label="Shove-it">Shove-it</button><button id="tkT" class="tk" aria-label="360 Flip">360 Flip</button><button id="tkV" class="tk" aria-label="Varial Heel">Varial Heel</button><button id="tkM" class="tk" aria-label="Manter premido para Manual">Manual</button></div><button id="stP" class="push" aria-label="Acelerar">⬆<small>Acelerar</small></button></div></div>
 <div class="dot" id="dot0" hidden>trás</div>
 <div class="dot front" id="dot1" hidden>frente</div>
 
@@ -153,7 +154,7 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.13);border-radiu
             <li>Para <b>andar</b>: segure o botão <b>Acelerar</b> (ou toque rápido no ecrã). <b>Saltar</b> e <b>Flip</b> estão por cima dele; o <b>⇄</b> troca o acelerador para o outro lado.</li>
           </ul>
         </div>
-        <ul class="list"><li>Com <b>um dedo</b>: arraste devagar para os lados para virar, deslize rápido para as manobras (↑ Ollie, → Kickflip, ← Heelflip, ↓ Shove-it, ↘ 360 Flip, ↙ Varial).</li></ul>
+        <ul class="list"><li><b>Botões no iPad:</b> Ollie, Nollie, Kickflip, Heelflip, Shove-it, 360 Flip, Varial Heel e Manual (manter premido). Para Double Flip, toca duas vezes no botão enquanto estás no ar. Usa ◀ ▶ no ar para rodar.</li><li>Com <b>um dedo</b>: arraste devagar para os lados para virar, deslize rápido para as manobras (↑ Ollie, → Kickflip, ← Heelflip, ↓ Shove-it, ↘ 360 Flip, ↙ Varial).</li></ul>
       </div>
       <div>
         <h2>No PC: teclado</h2>
@@ -620,7 +621,7 @@ function hud(now){
  const sp=B.grind?B.grind.sp:B.air?Math.hypot(B.vx,B.vz):B.s;$('kmh').textContent=Math.round(sp*3.6);$('spd').style.width=Math.min(100,sp/VMAX*100)+'%';
  const h=$('hint');let ht='';
  if(state==='play'&&B.bail<=0){
-  if(t<8)ht=lastInput==='key'?'Espaço = Ollie · J = Kickflip · ← → para virar':'Acelerar = andar · ◀ ▶ = virar · Saltar = Ollie';
+  if(t<8)ht=lastInput==='key'?'Espaço = Ollie · J = Kickflip · ← → para virar':'Acelerar = andar · ◀ ▶ = virar/girar · botões = manobras';
  }
  h.hidden=!ht;if(ht&&h.textContent!==ht)h.textContent=ht;
  const slow=state==='play'&&B.bail<=0&&!B.air&&!B.grind&&!B.manual&&(B.s<1.2||t<4),g=$('go');g.hidden=!slow;if(slow)h.hidden=true;
@@ -666,7 +667,7 @@ function dirTrick(dx,dy){const a=Math.atan2(-dy,dx)/D2R;
 const feet=()=>[...PT.values()].filter(q=>q.mode==='foot');
 function recent(p,ms){const now=performance.now();let o=p.hist[p.hist.length-1];for(let i=p.hist.length-1;i>=0;i--){if(now-p.hist[i][0]>ms)break;o=p.hist[i]}const dx=p.x-o[1],dy=p.y-o[2],dt=Math.max(1,now-o[0]);return{dx,dy,dist:Math.hypot(dx,dy),speed:Math.hypot(dx,dy)/dt}}
 function footFlick(p,dx,dy){
- const fs=feet(),tail=fs.reduce((a,b)=>b.y>a.y?b:a,fs[0]),isTail=p===tail||fs.length<2,now=performance.now();
+ const fs=feet(),tail=fs.find(q=>q.role==='tail'),isTail=p===tail||fs.length<2,now=performance.now();
  const down=dy>0&&Math.abs(dy)>=Math.abs(dx)*.7,side=Math.abs(dx)>Math.abs(dy)*.7,sd=dx>0?1:-1;
  if(isTail){
   if(!B.air&&B.bail<=0&&state==='play'){if(down||side){pop(false);if(side)addShuv(sd,1);if(pendingNose&&now-pendingNose.t<180)addFlip(pendingNose.d);pendingNose=null}}
@@ -682,7 +683,7 @@ cv.addEventListener('pointerdown',e=>{
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  const now=performance.now(),p={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:now,hist:[[now,e.clientX,e.clientY]],mode:'one',flicked:false,steer:false,flickT:0,restY:e.clientY,man:false};
  PT.set(e.pointerId,p);
- if(PT.size===2){for(const q of PT.values()){q.mode='foot';q.restY=q.y;q.hist=[[now,q.x,q.y]];q.steer=false}steerTouch=0;lastTwist=null}
+ if(PT.size===2){const ordered=[...PT.values()].sort((a,b)=>b.y-a.y);ordered.forEach((q,i)=>{q.mode='foot';q.role=i===0?'tail':'nose';q.restY=q.y;q.hist=[[now,q.x,q.y]];q.steer=false});steerTouch=0;lastTwist=null}
  else if(PT.size>2)p.mode='tap';
  dots();
 });
@@ -695,7 +696,7 @@ cv.addEventListener('pointermove',e=>{
  }else if(p.mode==='foot'){
   const v=recent(p,90);
   if(now-p.flickT>260&&v.dist>22&&v.speed>.45){p.flickT=now;footFlick(p,v.dx,v.dy);p.restY=p.y;if(p.man){p.man=false;releaseHold()}}
-  else{const fs=feet(),tail=fs.reduce((a,b)=>b.y>a.y?b:a,fs[0]);if(p===tail&&v.speed<.12){if(!p.man&&p.y-p.restY>28&&now-p.flickT>400){p.man=true;wantManual=true;tryManual()}else if(p.man&&p.y-p.restY<14){p.man=false;releaseHold()}}}
+  else{const fs=feet(),tail=fs.find(q=>q.role==='tail');if(p===tail&&v.speed<.12){if(!p.man&&p.y-p.restY>28&&now-p.flickT>400){p.man=true;wantManual=true;tryManual()}else if(p.man&&p.y-p.restY<14){p.man=false;releaseHold()}}}
   const fs=feet();if(fs.length===2){const a=Math.atan2(fs[1].y-fs[0].y,fs[1].x-fs[0].x),fast=fs.some(q=>recent(q,90).speed>.45||now-q.flickT<300);if(lastTwist!==null&&!fast){const d=wrapR(a-lastTwist);if(state==='play'&&B.bail<=0&&!B.grind){if(B.air){B.h-=d*1.6;B.airSpin+=d*1.6/D2R}else B.h-=d*.9}}lastTwist=a}
   dots();
  }
@@ -705,19 +706,21 @@ const up=e=>{
  if(p.mode==='one'){if(p.steer)steerTouch=0;else if(!p.flicked&&quick&&e.type==='pointerup')push()}
  else if(quick&&e.type==='pointerup'&&!p.flickT)push();
  if(p.man)releaseHold();
- if(PT.size<2){lastTwist=null;for(const q of PT.values())q.mode='idle'}
+ if(PT.size<2){lastTwist=null;for(const q of PT.values()){q.mode='one';q.x0=q.x;q.y0=q.y;q.t0=now;q.steer=false;q.flicked=false;q.hist=[[now,q.x,q.y]];q.role=null}}
  dots();
 };
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
+function clearSkateTouch(){PT.clear();lastTwist=null;pendingNose=null;steerTouch=btnSteer=btnPush=0;keys.left=keys.right=keys.up=keys.brake=0;releaseHold();dots();document.querySelectorAll('#steer .on').forEach(b=>b.classList.remove('on'))}addEventListener('blur',clearSkateTouch);
 
 {const b=$('stP');let pid=null;
  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();lastInput='touch';pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}btnPush=1;push();b.classList.add('on')});
  const off=e=>{if(pid!==null&&e.pointerId!==pid)return;pid=null;btnPush=0;b.classList.remove('on')};
  for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,off);b.addEventListener('contextmenu',e=>e.preventDefault())}
 /* botões simples: Saltar e Flip; ⇄ troca o acelerador de lado (fica guardado) */
-for(const [id,k] of [['tkO','ollie'],['tkF','kick']]){const b=$(id);
- b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();lastInput='touch';if(state==='play')doTrick(k);b.classList.add('on')});
- for(const t of['pointerup','pointercancel','pointerleave'])b.addEventListener(t,()=>b.classList.remove('on'));b.addEventListener('contextmenu',e=>e.preventDefault())}
+for(const [id,k] of [['tkO','ollie'],['tkN','nollie'],['tkF','kick'],['tkH','heel'],['tkS','shuv'],['tkT','tre'],['tkV','varial']]){const b=$(id);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();lastInput='touch';if(state==='play')doTrick(k);try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on')});
+ for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>b.classList.remove('on'));b.addEventListener('contextmenu',e=>e.preventDefault())}
+{const b=$('tkM');let pid=null;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(state!=='play'||pid!==null)return;audio();lastInput='touch';pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}wantManual=true;tryManual();b.classList.add('on')});const off=e=>{if(pid===null||pid!==e.pointerId)return;pid=null;releaseHold();b.classList.remove('on')};for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,off);b.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{pid=null;releaseHold();b.classList.remove('on')})}
 {const st=$('steer');let lefty=false;try{lefty=localStorage.getItem('shapelivre.lefty')==='1'}catch(_){}st.classList.toggle('lefty',lefty);
  $('swap').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();lefty=!lefty;st.classList.toggle('lefty',lefty);try{localStorage.setItem('shapelivre.lefty',lefty?'1':'0')}catch(_){}})}
 for(const [id,d] of [['stL',-1],['stR',1]]){const b=$(id);let pid=null;
@@ -749,7 +752,7 @@ addEventListener('blur',()=>{keys.left=keys.right=keys.up=keys.brake=0});
 /* menu */
 function renderDecks(){$('decks').innerHTML=DECKS.map((d,i)=>`<button class="deck" data-i="${i}" aria-pressed="${i===deck}"><i style="background:linear-gradient(90deg,${d.base[0]},${d.base[1]})"></i>${d.name}</button>`).join('')}
 $('decks').addEventListener('click',e=>{const b=e.target.closest('.deck');if(!b)return;setDeck(+b.dataset.i);renderDecks();save()});
-function showMenu(paused){$('menu').hidden=false;$('steer').hidden=true;$('map').hidden=true;btnSteer=0;btnPush=0;$('play').textContent=paused?'Continuar':'Começar';$('restart').hidden=!paused}
+function showMenu(paused){$('menu').hidden=false;$('steer').hidden=true;$('map').hidden=true;clearSkateTouch();$('play').textContent=paused?'Continuar':'Começar';$('restart').hidden=!paused}
 function togglePause(){if(state==='play'){state='pause';showMenu(true)}else if(state==='pause')$('play').click()}
 $('play').addEventListener('click',()=>{audio();if(state==='menu')reset();state='play';$('menu').hidden=true;$('steer').hidden=false;$('map').hidden=false;$('play').blur()});
 $('restart').addEventListener('click',()=>{reset();state='play';$('menu').hidden=true;$('steer').hidden=false;$('map').hidden=false});
