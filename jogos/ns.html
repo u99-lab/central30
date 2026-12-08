@@ -530,7 +530,10 @@ function kickoff(){
   ball.pos.set(0,BR,0);ball.vel.set(0,0,0);ballMesh.quaternion.identity();ball.last=null;ball.shotN=(ball.shotN||0)+1;ballMesh.visible=true;rec=[];
   const sp=SPOTS[S.mode];
   for(const t of[0,1]){const team=cars.filter(c=>c.team===t);
-    team.forEach((c,i)=>{const [x,f]=sp[i],s=t===0?1:-1;c.pos.set(x*s,0,s*f*L);c.vel.set(0,0,0);c.yaw=t===0?Math.PI:0;
+    team.forEach((c,i)=>{const [x,f]=sp[i],s=t===0?1:-1;
+      const isKeeper=t===1&&S.mode>1&&i===team.length-1,isCover=t===1&&S.mode===3&&i===1;
+      c.nsRole=isKeeper?'keeper':isCover?'cover':'attack';
+      c.pos.set(isKeeper?0:x*s,0,s*(isKeeper?.86:isCover?.67:f)*L);c.vel.set(0,0,0);c.yaw=t===0?Math.PI:0;
       c.boost=33;c.flip=null;c.onGround=true;c.wall=0;c.canSecond=false;c.mega=0;});}
   pads.forEach(p=>p.t=0);
   S.state='countdown';S.timer=3;S.lastCount=-1;
@@ -661,8 +664,39 @@ function nsIntercept(car,side,ownZ){
   }
   return null;
 }
+// Defesa por funções: um adversário guarda a baliza e, no 3x3, outro corta a segunda bola.
+function nsTeamDefense(car,level){
+  const s=-1,ownZ=-L,p=ball.pos,v=ball.vel,keeper=car.nsRole==='keeper';
+  if(car.wall)return {thr:0,steer:0,boost:false,jump:true,jumpHeld:false};
+  const toward=v.z*s,eta=toward>2?(ownZ-p.z)/v.z:Infinity;
+  const shot=eta>0&&eta<3.6&&Math.abs(p.x+v.x*eta)<GW/2+5;
+  const predict=[.16,.5,.9][level],near=p.z*s>L*.65;
+  const xAim=shot?p.x+v.x*Math.min(eta,3.2)*predict:p.x*(keeper?.63:.8)+v.x*predict*.22;
+  const maxX=keeper?GW/2-1.6:Math.min(W-5,GW*.85);
+  let tx=clamp(xAim,-maxX,maxX),tz=ownZ-s*(keeper?3.5:Math.max(14,Math.min(32,(L-p.z*s)*.43)));
+  if(keeper&&near&&level>0&&!shot)tz=ownZ-s*5.5;
+  let cut=null;
+  if(level>0&&shot&&(keeper||eta>1.1)){
+    cut=nsIntercept(car,s,ownZ);
+    if(cut&&(keeper?cut.z*s>L*.70:cut.z*s>L*.42)&&Math.abs(cut.x)<maxX+7){tx=cut.x;tz=cut.z;}else cut=null;
+  }
+  if(!keeper&&near&&!shot&&level>0){tx=clamp(p.x+v.x*.2,-W+5,W-5);tz=clamp(p.z+s*4,-L+5,-L*.43);}
+  const dx=tx-car.pos.x,dz=tz-car.pos.z,td=Math.hypot(dx,dz),sp=car.vel.dot(car.fwd());
+  let ang=Math.atan2(dx*Math.cos(car.yaw)-dz*Math.sin(car.yaw),dx*Math.sin(car.yaw)+dz*Math.cos(car.yaw));
+  const reverse=Math.abs(ang)>2.0;
+  if(reverse)ang=Math.atan2(Math.sin(ang-Math.PI),Math.cos(ang-Math.PI));
+  const maxSpeed=[18,27,34][level],power=[.65,.92,1][level],dir=reverse?-1:1;
+  let thr=td<1.6?0:dir*power*(Math.abs(ang)>1.0?.45:1);
+  if(sp*dir>maxSpeed)thr=0;
+  if(!cut&&td<Math.max(2.2,sp*sp/105)&&sp*dir>4)thr=-dir*.75;
+  const boost=level>0&&!reverse&&car.boost>(level===2?3:20)&&td>9&&Math.abs(ang)<.32&&shot;
+  const jump=level>0&&car.onGround&&((cut&&cut.t<.48&&cut.y>3.1&&td<12)||(shot&&p.y>3&&p.y<9&&car.pos.distanceTo(p)<7));
+  return {thr,steer:clamp(-ang*3*dir,-1,1),boost,jump,jumpHeld:jump||(!car.onGround&&car.jumpT<.22)};
+}
 function aiInput(car){
   const mate=car.team===0&&!car.isPlayer,level=mate?1:S.diff,D=DIFF[level];let retreat=false;const inp={thr:1,steer:0,boost:false,jump:false,jumpHeld:false};
+  const teamDefense=car.team===1&&S.mode>1;
+  if(teamDefense&&(car.nsRole==='keeper'||car.nsRole==='cover'))return nsTeamDefense(car,level);
   // Fácil: adversários seguem a bola sem previsão, turbo ou defesa perfeita.
   if(level===0){
     if(car.wall)return {thr:0,steer:0,boost:false,jump:true,jumpHeld:false};
@@ -693,7 +727,7 @@ function aiInput(car){
   const mates=cars.filter(c=>c.team===car.team);
   const rate=c=>Math.hypot(c.pos.x-ball.pos.x,c.pos.z-ball.pos.z)+((c.pos.z-ball.pos.z)*s<0?22:0);
   const pool=mate?mates.filter(m=>!m.isPlayer):mates;
-  const attacker=pool.every(m=>m===car||rate(car)<=rate(m));const keeperCar=pool.slice().sort((a,b)=>b.pos.z*s-a.pos.z*s)[0];
+  const attacker=teamDefense||pool.every(m=>m===car||rate(car)<=rate(m));const keeperCar=teamDefense?pool.find(m=>m.nsRole==='keeper'):pool.slice().sort((a,b)=>b.pos.z*s-a.pos.z*s)[0];
   // se o jogador já está em cima da bola e do lado certo, o colega sobe para a frente à espera do passe ou do ressalto
   const plOn=mate&&attacker&&player&&Math.hypot(player.pos.x-ball.pos.x,player.pos.z-ball.pos.z)<9&&(player.pos.z-ball.pos.z)*s>0&&Math.hypot(ball.pos.x-car.pos.x,ball.pos.z-car.pos.z)>12;
   const toGoalA=new V(-pb.x*.85,0,attZ-pb.z).normalize();
@@ -716,7 +750,7 @@ function aiInput(car){
     if(dist<9){ // too close on the wrong side: veer away from the ball
       target=new V(car.pos.x+side*12,0,car.pos.z+s*10);
     }
-    if(danger&&(car.pos.z-ball.pos.z)*s<0){target=new V(clamp(pb.x*.5,-GW/2+2,GW/2-2),0,ownZ-s*4);retreat=car.team===1;}
+    if(!teamDefense&&danger&&(car.pos.z-ball.pos.z)*s<0){target=new V(clamp(pb.x*.5,-GW/2+2,GW/2-2),0,ownZ-s*4);retreat=car.team===1;}
   }else{
     const toGoal=toGoalA;
     const off=clamp(dist*.35,1,9);
@@ -729,7 +763,7 @@ function aiInput(car){
   if(keeperCar===car&&danger&&Math.abs(ownZ-ball.pos.z)>12&&(car.pos.z-ball.pos.z)*s<5){target=new V(clamp(pb.x*.65,-GW/2+BR,GW/2-BR),0,ownZ-s*9);save=true;}
   if(car.willSave&&ball.vel.z*s>2.5){const tg=(ownZ-ball.pos.z)/ball.vel.z,xg=ball.pos.x+ball.vel.x*tg;
     if(tg>0&&tg<5&&Math.abs(xg)<GW/2+5){
-      const keeper=pool.slice().sort((a,b)=>b.pos.z*s-a.pos.z*s)[0];
+      const keeper=keeperCar;
       if(keeper===car){
         // ponto onde dá para chegar à bola a tempo (antes da linha de golo)
         let best=null;for(let t=.05;t<=tg;t+=.05){const bx=ball.pos.x+ball.vel.x*t,bz=ball.pos.z+ball.vel.z*t;if(Math.hypot(bx-car.pos.x,bz-car.pos.z)<=4+t*30*D.thr){best=new V(bx,0,bz);break;}}
@@ -738,7 +772,7 @@ function aiInput(car){
   // pontapé de saída: se não vai chegar primeiro à bola (ou no Fácil), o carro mais atrás volta para a baliza em vez de correr atrás dela
   if(!save&&S.state==='play'&&S.timer>-4){
     const tt=o=>Math.hypot(ball.pos.x-o.pos.x,ball.pos.z-o.pos.z)/Math.max(18,o.vel.length()+10);
-    const rT=Math.min(...cars.filter(o=>o.team!==car.team).map(tt)),keeperK=pool.slice().sort((a,b)=>b.pos.z*s-a.pos.z*s)[0]===car;
+    const rT=Math.min(...cars.filter(o=>o.team!==car.team).map(tt)),keeperK=keeperCar===car;
     if(keeperK&&(rT<tt(car)*.85||(ball.vel.z*s>4&&(car.pos.z-ball.pos.z)*s<0))){target=new V(clamp(ball.pos.x*.3,-GW/2+2,GW/2-2),0,ownZ-s*3);save=true;}
   }
   const rival=cars.filter(o=>o.team!==car.team).sort((a,b)=>a.pos.distanceTo(ball.pos)-b.pos.distanceTo(ball.pos))[0];const pressed=rival&&rival.pos.distanceTo(ball.pos)<14;const threat=ball.pos.z*s>-15&&(pressed||ball.vel.z*s>1.5||Math.abs(ownZ-ball.pos.z)<42);let cut=null;
