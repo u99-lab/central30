@@ -117,16 +117,18 @@ input[type=range]{width:220px}
 /* touch */
 #touch{position:fixed;inset:0;display:none;pointer-events:none;z-index:10}
 body.tm.playing #touch{display:block}
-.tbtn{position:absolute;pointer-events:auto;width:62px;height:62px;border-radius:50%;background:#0007;border:2px solid #fff5;color:#fff;font:700 11px Barlow;display:grid;place-items:center}
-#tFire{right:22px;bottom:150px;width:84px;height:84px;background:#e0503c66}
-#tAim{right:118px;bottom:190px}#tJump{right:118px;bottom:110px}#tRel{right:22px;bottom:250px}
-#tCrouch{right:190px;bottom:70px}#tSwap{right:22px;bottom:330px}#tGren{right:96px;bottom:280px}#tShop{left:50%;top:10px;transform:translateX(-50%);width:auto;height:34px;padding:0 12px;border-radius:6px;top:96px}
-#tCam{left:50%;top:96px;transform:translateX(70px);width:auto;height:34px;padding:0 12px;border-radius:6px}
+.tbtn{position:absolute;pointer-events:auto;width:62px;height:62px;border-radius:50%;background:#0007;border:2px solid #fff5;color:#fff;font:700 10px Barlow,system-ui,sans-serif;display:grid;place-items:center;white-space:nowrap;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#tFire{right:28px;bottom:36px;width:96px;height:96px;font-size:14px;background:#e0503c77}
+#tAim{right:140px;bottom:44px}#tJump{right:44px;bottom:146px}#tRel{right:136px;bottom:124px}
+#tCrouch{right:224px;bottom:30px}#tGren{right:220px;bottom:108px}#tSwap{right:44px;bottom:222px}
+#tShop{left:calc(50% - 96px);top:96px;width:auto;height:34px;padding:0 12px;border-radius:6px}
+#tCam{left:calc(50% + 8px);top:96px;width:auto;height:34px;padding:0 12px;border-radius:6px}
 #tStick{position:absolute;left:30px;bottom:40px;width:140px;height:140px;border-radius:50%;border:2px solid #fff3;background:#0003;pointer-events:none}
 #tStick i{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:#fff5}
 body.tm #mini{width:120px;height:120px;left:auto;right:14px;top:120px;bottom:auto}
-body.tm #weap{bottom:auto;top:250px;right:14px;min-width:0}
+body.tm #weap{bottom:auto;top:12px;right:14px;min-width:0;transform:scale(.85);transform-origin:top right}
 body.tm #ammo{font-size:30px}
+@media (max-height:520px){.tbtn{width:52px;height:52px;font-size:10px}#tFire{width:78px;height:78px;right:20px;bottom:20px}#tAim{right:108px;bottom:24px}#tJump{right:30px;bottom:108px}#tRel{right:96px;bottom:86px}#tCrouch{right:166px;bottom:16px}#tGren{right:160px;bottom:76px}#tSwap{right:96px;bottom:150px}#tShop,#tCam{top:64px}body.tm #mini{width:90px;height:90px;top:96px}}
 @media(max-width:700px){#mini{width:130px;height:130px}#feed{display:none}#ammo{font-size:34px}.tk .num{font-size:20px}}
 </style>
 </head>
