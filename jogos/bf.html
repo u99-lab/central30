@@ -120,7 +120,7 @@ body.tm.playing #touch{display:block}
 .tbtn{position:absolute;pointer-events:auto;width:62px;height:62px;border-radius:50%;background:#0007;border:2px solid #fff5;color:#fff;font:700 10px Barlow,system-ui,sans-serif;display:grid;place-items:center;white-space:nowrap;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
 #tFire{right:28px;bottom:36px;width:96px;height:96px;font-size:14px;background:#e0503c77}
 #tAim{right:140px;bottom:44px}#tJump{right:44px;bottom:146px}#tRel{right:136px;bottom:124px}
-#tCrouch{right:224px;bottom:30px}#tGren{right:220px;bottom:108px}#tSwap{right:44px;bottom:222px}
+#tCrouch{right:224px;bottom:30px}#tGren{right:220px;bottom:108px}#tSwap{right:44px;bottom:222px}#tMed{right:136px;bottom:200px;background:#2a8f4a99}#tMed.off{opacity:.35}
 #tShop{left:calc(50% - 96px);top:96px;width:auto;height:34px;padding:0 12px;border-radius:6px}
 #tCam{left:calc(50% + 8px);top:96px;width:auto;height:34px;padding:0 12px;border-radius:6px}
 #tStick{position:absolute;left:30px;bottom:40px;width:140px;height:140px;border-radius:50%;border:2px solid #fff3;background:#0003;pointer-events:none}
@@ -128,7 +128,7 @@ body.tm.playing #touch{display:block}
 body.tm #mini{width:120px;height:120px;left:auto;right:14px;top:120px;bottom:auto}
 body.tm #weap{bottom:auto;top:12px;right:14px;min-width:0;transform:scale(.85);transform-origin:top right}
 body.tm #ammo{font-size:30px}
-@media (max-height:520px){.tbtn{width:52px;height:52px;font-size:10px}#tFire{width:78px;height:78px;right:20px;bottom:20px}#tAim{right:108px;bottom:24px}#tJump{right:30px;bottom:108px}#tRel{right:96px;bottom:86px}#tCrouch{right:166px;bottom:16px}#tGren{right:160px;bottom:76px}#tSwap{right:96px;bottom:150px}#tShop,#tCam{top:64px}body.tm #mini{width:90px;height:90px;top:96px}}
+@media (max-height:520px){.tbtn{width:52px;height:52px;font-size:10px}#tFire{width:78px;height:78px;right:20px;bottom:20px}#tAim{right:108px;bottom:24px}#tJump{right:30px;bottom:108px}#tRel{right:96px;bottom:86px}#tCrouch{right:166px;bottom:16px}#tGren{right:160px;bottom:76px}#tSwap{right:96px;bottom:150px}#tMed{right:160px;bottom:140px}#tShop,#tCam{top:64px}body.tm #mini{width:90px;height:90px;top:96px}}
 @media(max-width:700px){#mini{width:130px;height:130px}#feed{display:none}#ammo{font-size:34px}.tk .num{font-size:20px}}
 </style>
 </head>
@@ -154,7 +154,7 @@ body.tm #ammo{font-size:30px}
 </div>
 
 <div id="touch"><div id="tStick"><i id="tKnob"></i></div>
-  <button class="tbtn" id="tFire">FOGO</button><button class="tbtn" id="tAim">MIRA</button><button class="tbtn" id="tJump">SALTAR</button><button class="tbtn" id="tRel">RECARGA</button><button class="tbtn" id="tCrouch">AGACHAR</button><button class="tbtn" id="tSwap">TROCAR</button><button class="tbtn" id="tGren">GRANADA</button><button class="tbtn" id="tShop">LOJA (B)</button><button class="tbtn" id="tCam">CÂM</button></div>
+  <button class="tbtn" id="tFire">FOGO</button><button class="tbtn" id="tAim">MIRA</button><button class="tbtn" id="tJump">SALTAR</button><button class="tbtn" id="tRel">RECARGA</button><button class="tbtn" id="tCrouch">AGACHAR</button><button class="tbtn" id="tSwap">TROCAR</button><button class="tbtn" id="tGren">GRANADA</button><button class="tbtn" id="tMed">+ VIDA</button><button class="tbtn" id="tShop">LOJA (B)</button><button class="tbtn" id="tCam">CÂM</button></div>
 
 <div class="ov show" id="menu"><div class="box">
   <h1>FRONTLINE <span>/ 30</span></h1>
@@ -225,7 +225,7 @@ const GEAR=[
  {k:'armor',n:'Colete balístico',d:'Absorve metade do dano até ser destruído (100 de blindagem).',price:650},
  {k:'helmet',n:'Capacete',d:'Reduz o dano de tiros na cabeça em 45%.',price:400},
  {k:'gren',n:'Granada',d:'Lança com G. Explode ao fim de 3 segundos. Máximo 3.',price:300},
- {k:'med',n:'Kit médico',d:'Usa com H: recupera toda a vida. Máximo 2.',price:250},
+ {k:'med',n:'Kit médico',d:'Usa com H ou o botão + VIDA: recupera toda a vida. Máximo 2.',price:250},
  {k:'ammo',n:'Caixa de munição',d:'Enche a munição de reserva das tuas armas.',price:200}
 ];
 const DIFFS=[{n:'Recruta',d:'Bots lentos e imprecisos',err:.07,react:.75,hp:80},{n:'Soldado',d:'Equilibrado',err:.045,react:.5,hp:100},{n:'Veterano',d:'Reagem rápido e acertam',err:.028,react:.3,hp:110},{n:'Elite',d:'Muito difícil',err:.018,react:.2,hp:120}];
@@ -917,7 +917,7 @@ function toast(t){const d=document.createElement('div');d.textContent=t;$('toast
 let hitT=0;function hitMarker(kill,head){const h=$('hitm');h.className=kill?'k':'';h.style.opacity=1;hitT=kill?.35:.15;beep(kill?1100:head?2200:1700,.05,.07,'square')}
 function showDmgDir(fx,fz){const a=Math.atan2(fx-me.pos.x,-(fz-me.pos.z))+me.yaw;const d=document.createElement('div');d.style.transform=`rotate(${a}rad)`;d.style.opacity=1;$('dmgdir').appendChild(d);setTimeout(()=>d.style.opacity=0,300);setTimeout(()=>d.remove(),1000)}
 function buildFlagsHud(){$('flags').innerHTML=FLAGS.map(f=>`<div class="fl" id="fl${f.id}"><i></i><b>${f.id}</b></div>`).join('')}
-function renderSlots(){if(!me)return;const sl=[[1,'1'],[2,'2'],[4,'4']].filter(([k])=>me.inv[k]).map(([k,n])=>`<span class="sl${k===me.cur?' on':''}">${n} ${esc(WEAPONS[me.inv[k].id].n)}</span>`);sl.push(`<span class="sl">G ×${me.gren}</span>`,`<span class="sl">H ×${me.med}</span>`);$('slots').innerHTML=sl.join('');hc={}}
+function renderSlots(){if(!me)return;{const tm=$('tMed');if(tm){tm.textContent='+ VIDA ('+me.med+')';tm.classList.toggle('off',me.med<=0)}}const sl=[[1,'1'],[2,'2'],[4,'4']].filter(([k])=>me.inv[k]).map(([k,n])=>`<span class="sl${k===me.cur?' on':''}">${n} ${esc(WEAPONS[me.inv[k].id].n)}</span>`);sl.push(`<span class="sl">G ×${me.gren}</span>`,`<span class="sl">H ×${me.med}</span>`);$('slots').innerHTML=sl.join('');hc={}}
 let hc={};function st(id,v){if(hc[id]!==v){hc[id]=v;$(id).textContent=v}}function sw(id,v){v=Math.round(v*10)/10;if(hc[id+'w']!==v){hc[id+'w']=v;$(id).style.width=v+'%'}}
 function hud(){const it=me.inv[me.cur],w=WEAPONS[it.id];
  st('hpN',Math.ceil(Math.max(0,me.hp)));sw('hpB',Math.max(0,me.hp));sw('arB',me.armor);$('arW').style.display=me.armor>0?'block':'none';st('money',eur(save.money));st('gear',(me.helmet?'Capacete · ':'')+(me.armor>0?'Colete '+Math.ceil(me.armor):'Sem colete'));
@@ -1051,7 +1051,7 @@ $('gl').addEventListener('touchstart',e=>{e.preventDefault();audio();if(!touchMo
 $('gl').addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===stick.id){stick.x=t.clientX;stick.y=t.clientY}else if(t.identifier===look.id){lookDX+=(t.clientX-look.x)*2.2;lookDY+=(t.clientY-look.y)*2.2;look.x=t.clientX;look.y=t.clientY}}},{passive:false});
 const tEnd=e=>{for(const t of e.changedTouches){if(t.identifier===stick.id)stick.id=null;if(t.identifier===look.id)look.id=null}};$('gl').addEventListener('touchend',tEnd);$('gl').addEventListener('touchcancel',tEnd);
 function tb(id,down,up){const el=$(id);el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();audio();if(G&&!G.paused&&me&&me.alive||id==='tShop')down()},{passive:false});if(up)el.addEventListener('touchend',e=>{e.preventDefault();up()},{passive:false})}
-tb('tFire',()=>{triggerHeld=true},()=>{triggerHeld=false;semiReady=true});tb('tAim',()=>{aimHeld=!aimHeld});tb('tJump',jump);tb('tRel',reload);tb('tCrouch',()=>{me.crouch=!me.crouch});tb('tSwap',()=>cycleW(1));tb('tGren',throwGren);tb('tCam',()=>{save.tp=!save.tp;persist()});tb('tShop',()=>{if(G&&!G.over)openShop('game')});
+tb('tFire',()=>{triggerHeld=true},()=>{triggerHeld=false;semiReady=true});tb('tAim',()=>{aimHeld=!aimHeld});tb('tJump',jump);tb('tRel',reload);tb('tCrouch',()=>{me.crouch=!me.crouch});tb('tSwap',()=>cycleW(1));tb('tGren',throwGren);tb('tMed',()=>{if(me.med<=0)toast('Sem kits médicos: compra na loja');else if(me.hp>=100)toast('Já tens a vida cheia');else useMed()});tb('tCam',()=>{save.tp=!save.tp;persist()});tb('tShop',()=>{if(G&&!G.over)openShop('game')});
 
 /* ================= PLAYER UPDATE ================= */
 function playerUpdate(dt){const w=curW(),it=me.inv[me.cur],frozen=G.rounds&&G.freeze>0;
