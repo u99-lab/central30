@@ -165,7 +165,7 @@ body.tm #ammo{font-size:30px}
   <h3>Câmara</h3><div class="opts" id="optCam"></div>
   <h3>Mira</h3><div class="opts" id="optCross"></div>
   <h3>Dificuldade</h3><div class="opts" id="optDiff"></div>
-  <div class="row"><button class="btn" id="play">Entrar na batalha</button><button class="btn ghost" id="menuShop">Loja</button><button class="btn ghost" id="resetData">Reiniciar dados</button><span>Dinheiro: <b class="gold num" id="menuMoney">0 €</b></span></div>
+  <div class="row"><button class="btn" id="play">Entrar na batalha</button><button class="btn ghost" id="menuShop">Loja</button><span>Dinheiro: <b class="gold num" id="menuMoney">0 €</b></span></div>
   <h3>Controlos</h3>
   <div class="keys"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover</div><div><kbd>Rato</kbd> olhar · <kbd>Clique</kbd> disparar</div><div><kbd>Botão direito</kbd> ou <kbd>E</kbd> mira / luneta</div><div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> trocar arma · roda</div><div><kbd>R</kbd> recarregar</div><div><kbd>G</kbd> granada · <kbd>4</kbd> faca</div><div><kbd>Shift</kbd> correr · <kbd>Espaço</kbd> saltar</div><div><kbd>C</kbd> agachar · <kbd>V</kbd> modo de tiro</div><div><kbd>B</kbd> loja · <kbd>Tab</kbd> pontuação</div><div><kbd>H</kbd> kit médico · <kbd>Esc</kbd> pausa</div><div><kbd>T</kbd> 1ª / 3ª pessoa</div></div>
 </div></div>
@@ -1008,9 +1008,7 @@ function openDead(att,w,head){$('deadTxt').textContent=att&&att!==me?`${att.name
 function updRespawnBtn(){const b=$('respawn');if(!me||me.alive)return;b.disabled=me.respawnT>0;b.textContent=me.respawnT>0?`Voltar em ${Math.ceil(me.respawnT)}…`:'Voltar ao combate'}
 $('spawnOpts').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;spawnSel=b.dataset.sp;for(const x of $('spawnOpts').children)x.classList.toggle('on',x===b)});
 $('respawn').onclick=()=>{if(me.respawnT>0)return;spawnPlayer(spawnSel);show(null);lockPointer()};
-$('deadShop').onclick=()=>openShop('dead');$('menuShop').onclick=()=>openShop('menu');
-$('resetData').onclick=()=>{if(!confirm('Apagar todo o progresso do FRONTLINE (dinheiro, armas compradas e opções) e começar do zero?'))return;try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem('c30-frontline2-v1')}catch(e){}
- const d=SAVE_DEF();for(const k of Object.keys(save))delete save[k];Object.assign(save,d);persist();if(MD!==MAPS[0]){MD=MAPS[0];buildWorld(false)}applyCross();renderMenu();toast('Dados reiniciados: começas com 2500 €')};$('pShop').onclick=()=>openShop('pause');
+$('deadShop').onclick=()=>openShop('dead');$('menuShop').onclick=()=>openShop('menu');$('pShop').onclick=()=>openShop('pause');
 $('play').onclick=()=>startMatch();$('again').onclick=()=>startMatch();
 function toMenu(){G=null;document.body.classList.remove('playing');for(const s of soldiers)if(s.model)scene.remove(s.model.g);soldiers.length=0;me=null;show('menu');renderMenu()}
 $('endMenu').onclick=toMenu;$('quit').onclick=toMenu;

@@ -475,7 +475,7 @@ function buildRecords(){
     h+='<div class="mcard" style="cursor:default;border-top-color:'+M.color+'"><h3>'+M.name+'</h3><span>Partidas: '+R.played+'</span><span>Vitórias: '+R.wins+'</span>'+(M.kind==='team'?'<span>Empates: '+(R.draws||0)+'</span>':'<span>Melhor lugar: '+(R.bestRank?'#'+R.bestRank:'-')+'</span>')+'<span>Abates: '+R.kills+' (máx. '+(R.bestKills||0)+')</span></div>';
   });
   h+='</div><h3 style="margin:14px 0 8px">Troféus por brawler</h3><div class="mgrid">'+BR.map(d=>'<div class="mcard" style="cursor:default"><b>'+d.name+'</b><span>'+(save.bt[d.id]||0)+' troféus</span></div>').join('')+'</div>';
-  h+='<p style="margin-top:18px"><button class="btn alt sm" id="bReset" type="button">Apagar progresso</button></p>';
+  h+='<p style="margin-top:18px"><button class="btn alt sm" id="bReset" type="button" style="display:none">Apagar progresso</button></p>';
   $('#recList').innerHTML=h;
   let armed=false;
   $('#bReset').onclick=function(){
