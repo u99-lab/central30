@@ -203,8 +203,8 @@ for(const sz of[-1,1]){
 }
 function goal(sz,c){
   const z=sz*L,end=z+sz*GD,half=GW/2,team=new THREE.Color(c);
-  const pm=new THREE.MeshStandardMaterial({color:team.clone().lerp(new THREE.Color(0xffffff),.25),metalness:.48,roughness:.27,emissive:c,emissiveIntensity:.42});
-  const supportM=new THREE.MeshStandardMaterial({color:c,metalness:.4,roughness:.4,emissive:c,emissiveIntensity:.22});
+  const pm=new THREE.MeshBasicMaterial({color:c,toneMapped:false});
+  const supportM=new THREE.MeshBasicMaterial({color:c,toneMapped:false});
   const pipe=(x1,y1,z1,x2,y2,z2,r,m)=>{
     const from=new V(x1,y1,z1),to=new V(x2,y2,z2),delta=to.clone().sub(from);
     const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),12),m);
@@ -227,15 +227,15 @@ function goal(sz,c){
   for(let i=0;i<=ny;i++){const y=GH*i/ny;addLine(-half,y,end,half,y,end);for(const x of[-half,half])addLine(x,y,z,x,y,end);}
   for(let i=0;i<=nz;i++){const zz=z+(end-z)*i/nz;addLine(-half,GH,zz,half,GH,zz);for(const x of[-half,half])addLine(x,0,zz,x,GH,zz);}
   const netGeo=new THREE.BufferGeometry();netGeo.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));
-  scene.add(new THREE.LineSegments(netGeo,new THREE.LineBasicMaterial({color:team.clone().lerp(new THREE.Color(0xffffff),.62),transparent:true,opacity:.59,depthWrite:false})));
-  const gf=new THREE.Mesh(new THREE.PlaneGeometry(GW,GD),new THREE.MeshStandardMaterial({color:team.clone().multiplyScalar(.32),roughness:.88,emissive:c,emissiveIntensity:.13}));
+  scene.add(new THREE.LineSegments(netGeo,new THREE.LineBasicMaterial({color:team.clone().lerp(new THREE.Color(0xffffff),.18),transparent:true,opacity:.82,depthWrite:false,toneMapped:false})));
+  const gf=new THREE.Mesh(new THREE.PlaneGeometry(GW,GD),new THREE.MeshBasicMaterial({color:team.clone().multiplyScalar(.38),toneMapped:false}));
   gf.rotation.x=-Math.PI/2;gf.position.set(0,.02,z+sz*GD/2);scene.add(gf);
   // Crisp goal line at the exact scoring plane, team-colored rear strip.
   const stripe=(color,w,d,zz)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(0,.04,zz);scene.add(m);};
-  stripe(0xf5f8ff,GW,.28,z);stripe(c,GW,.35,end-sz*.35);
+  stripe(c,GW,.28,z);stripe(c,GW,.35,end-sz*.35);
   const cv=document.createElement('canvas');cv.width=512;cv.height=64;const ctx=cv.getContext('2d');
   ctx.fillStyle='#101827';ctx.fillRect(0,0,512,64);ctx.fillStyle='#'+team.getHexString();ctx.fillRect(0,0,512,5);ctx.fillRect(0,59,512,5);
-  ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';ctx.fillText(sz>0?'EQUIPA AZUL':'EQUIPA LARANJA',256,32);
+  ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#'+team.getHexString();ctx.fillText(c===TEAMCOL[0]?'EQUIPA AZUL':'EQUIPA LARANJA',256,32);
   const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(GW,3),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
   sign.position.set(0,GH+2.35,z+sz*.18);if(sz>0)sign.rotation.y=Math.PI;scene.add(sign);
