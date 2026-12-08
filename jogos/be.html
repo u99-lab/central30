@@ -2367,6 +2367,11 @@ function renderCars(time) {
   carRender.flashB.color.setRGB(0.05, 0.2, flashOn ? 0.3 : 5);
   carRender.lightMat.color.setScalar(0.55 + world.night * 0.7);
   const night = world.night;
+  /* piloto na lancha: a lancha é aberta, por isso vê-se quem a conduz (antes ia vazia) */
+  {const bc=player.car;let pg=carRender.pilot;if(!pg&&bc&&bc.t.boat){pg=carRender.pilot=new THREE.Group();const mk=(w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.8}));m.position.set(x,y,z);m.castShadow=true;pg.add(m);return m};
+    mk(.2,.8,.22,'#2b3442',-.13,.4,0);mk(.2,.8,.22,'#2b3442',.13,.4,0);mk(.5,.62,.3,'#e3241b',0,1.11,0);mk(.32,.32,.32,'#f1c9a5',0,1.62,0);mk(.34,.1,.34,'#2b1d14',0,1.8,0);
+    const a1=mk(.13,.56,.15,'#e3241b',-.32,1.2,.18),a2=mk(.13,.56,.15,'#e3241b',.32,1.2,.18);a1.rotation.x=a2.rotation.x=-.9;scene.add(pg)}
+   if(pg){const on=!!(bc&&bc.t.boat&&!bc.dead&&!(cockpit&&cockpit.g.visible));pg.visible=on;if(on){_e.set(bc.pitch,bc.yaw,bc.roll,'YXZ');pg.quaternion.setFromEuler(_e);const L=bc.t.L,off=new THREE.Vector3(0,.6,-L*.06).applyQuaternion(pg.quaternion);pg.position.set(bc.x+off.x,bc.y+off.y,bc.z+off.z)}}}
   // Reserva o primeiro lugar de cada lote para o veículo do jogador.
   const pcFirst = player.car;
   const orderedCars = pcFirst ? [pcFirst, ...cars.filter(c => c !== pcFirst)] : cars;
@@ -5627,6 +5632,9 @@ const sfx = (() => {
         const kmh=Math.abs(c.fwdSpeed())*3.6,gas=clamp(c.t.plane?c.throttle:Math.max(0,c.inp.thr),0,1),bands=[0,22,45,72,102,138,220];
         const gear=Math.max(0,Math.min(5,bands.findIndex((v,i)=>i<6&&kmh<bands[i+1])<0?5:bands.findIndex((v,i)=>i<6&&kmh<bands[i+1])));
         const rpm=c.t.plane?clamp(c.throttle*.8+c.fspeed/c.t.maxV*.2,0,1):c.fwdSpeed()<-.5?clamp(.24+kmh/55,0,1):clamp(.15+.73*(kmh-bands[gear])/(bands[gear+1]-bands[gear])+gas*.12,0,1);
+        if(c.t.boat){/* lancha: motor fora de borda sem mudanças e som de água, não de estrada */const sp=clamp(kmh/(c.t.maxV*3.6),0,1),r2=clamp(.18+gas*.5+sp*.35,0,1),f2=46*(1+r2*1.7);
+          eng.o1.frequency.setTargetAtTime(f2,t,.12);eng.o2.frequency.setTargetAtTime(f2*2.02,t,.12);eng.sub.frequency.setTargetAtTime(f2*.5,t,.12);eng.f.frequency.setTargetAtTime(220+r2*700,t,.12);eng.g.gain.setTargetAtTime(.08+gas*.1,t,.12);
+          roadAudio.f.frequency.setTargetAtTime(380+sp*900,t,.2);roadAudio.g.gain.setTargetAtTime(.025+sp*.09,t,.2);skid.g.gain.setTargetAtTime(0,t,.05)}else{
         const base=c.type==='bus'?34:c.type==='van'?39:c.type==='muscle'||c.type==='gang'?43:c.type==='sport'?66:c.type==='moto'?80:c.t.plane?70:52;
         const f=base*(1+rpm*2.15);
         eng.o1.frequency.setTargetAtTime(f,t,.065);eng.o2.frequency.setTargetAtTime(f*1.5,t,.065);eng.sub.frequency.setTargetAtTime(f*.5,t,.065);
@@ -5634,7 +5642,7 @@ const sfx = (() => {
         eng.g.gain.setTargetAtTime(.105+gas*.13+rpm*.045,t,.09);
         roadAudio.f.frequency.setTargetAtTime(260+Math.min(kmh,220)*5,t,.12);
         roadAudio.g.gain.setTargetAtTime(c.air||c.t.plane?0:Math.min(.075,kmh*.00045)*(1+weather.rain*.25),t,.12);
-        skid.g.gain.setTargetAtTime(c.skidding&&!c.air?.17:0,t,.05);
+        skid.g.gain.setTargetAtTime(c.skidding&&!c.air?.17:0,t,.05);}
       } else { eng.g.gain.setTargetAtTime(0,t,.15);skid.g.gain.setTargetAtTime(0,t,.05);roadAudio.g.gain.setTargetAtTime(0,t,.12); }
       // sirene mais próxima
       let best = Infinity;
