@@ -169,7 +169,7 @@ body.tm #ammo{font-size:30px}
   <h3>Dificuldade</h3><div class="opts" id="optDiff"></div>
   <div class="row"><button class="btn" id="play">Entrar na batalha</button><button class="btn ghost" id="menuShop">Loja</button><span>Dinheiro: <b class="gold num" id="menuMoney">0 €</b></span></div>
   <h3>Controlos</h3>
-  <div class="keys"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover</div><div><kbd>Rato</kbd> olhar · <kbd>Clique</kbd> disparar</div><div><kbd>Botão direito</kbd> ou <kbd>E</kbd> mira / luneta</div><div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> trocar arma · roda</div><div><kbd>R</kbd> recarregar</div><div><kbd>G</kbd> granada · <kbd>4</kbd> faca</div><div><kbd>Shift</kbd> correr · <kbd>Espaço</kbd> saltar</div><div><kbd>C</kbd> agachar · <kbd>V</kbd> modo de tiro</div><div><kbd>B</kbd> loja · <kbd>Tab</kbd> pontuação</div><div><kbd>H</kbd> kit médico · <kbd>Esc</kbd> pausa</div><div><kbd>T</kbd> 1ª / 3ª pessoa</div></div>
+  <div class="keys"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover</div><div><kbd>Rato</kbd> olhar · <kbd>Clique</kbd> disparar</div><div><kbd>Botão direito</kbd> ou <kbd>E</kbd> mira / luneta</div><div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> trocar arma · roda</div><div><kbd>R</kbd> recarregar</div><div><kbd>G</kbd> granada · <kbd>3</kbd> faca</div><div><kbd>Shift</kbd> correr · <kbd>Espaço</kbd> saltar</div><div><kbd>C</kbd> agachar · <kbd>V</kbd> modo de tiro</div><div><kbd>B</kbd> loja · <kbd>Tab</kbd> pontuação</div><div><kbd>H</kbd> kit médico · <kbd>Esc</kbd> pausa</div><div><kbd>T</kbd> 1ª / 3ª pessoa</div></div>
 </div></div>
 
 <div class="ov" id="shop"><div class="box">
@@ -219,7 +219,7 @@ const WEAPONS={
  m249:{n:'M249',slot:1,cat:'Metralhadoras',dmg:31,rpm:820,auto:1,mag:100,res:300,rel:5,spr:.02,rec:.013,range:95,head:1.9,price:4200,ads:1.35,snd:'rifle',mv:.88},
  awm:{n:'AWM',slot:1,cat:'Snipers',dmg:115,rpm:44,auto:0,mag:5,res:30,rel:3.5,spr:.07,adsSpr:.0004,rec:.11,range:400,head:3,price:4750,ads:7,scope:1,snd:'sniper',mv:.92},
  rpg:{n:'RPG-7',slot:1,cat:'Explosivos',dmg:160,rpm:30,auto:0,mag:1,res:5,rel:3.2,spr:.01,rec:.08,range:200,head:1,price:5500,ads:1.4,proj:1,snd:'rpg',mv:.9},
- knife:{n:'Faca',slot:4,cat:'',dmg:55,rpm:110,auto:0,mag:0,res:0,rel:0,spr:0,rec:0,range:2.2,head:2,price:0,ads:1,melee:1,mv:1.08}
+ knife:{n:'Faca',slot:3,cat:'',dmg:55,rpm:110,auto:0,mag:0,res:0,rel:0,spr:0,rec:0,range:2.2,head:2,price:0,ads:1,melee:1,mv:1.08}
 };
 const GEAR=[
  {k:'armor',n:'Colete balístico',d:'Absorve metade do dano até ser destruído (100 de blindagem).',price:650},
@@ -658,7 +658,7 @@ function startMatch(){
  me=newSoldier({name:'Tu',isPlayer:true,team:mode==='ffa'?0:save.team});
  {const wa=$('whoami'),nm=esc(MYNAME);if(mode==='ffa'){wa.style.setProperty('--tc','#7a6a3a');wa.innerHTML=`<b>TU</b> ${nm} · todos contra todos`}else{wa.style.setProperty('--tc',TEAMC[me.team]);wa.innerHTML=`<b>TU</b> ${nm} · Equipa ${me.team?'Vermelha':'Azul'}`}
   teamHudColors();setTimeout(()=>toast(mode==='ffa'?'Tu estás sozinho: todos são inimigos':`Tu és da equipa ${me.team?'Vermelha':'Azul'}: setas ${me.team?'vermelhas':'azuis'} são colegas`),400)}
- me.inv={1:mk(save.prim),2:mk(save.sec),4:mk('knife')};me.cur=1;me.gren=1;me.med=1;me.armor=0;me.helmet=false;
+ me.inv={1:mk(save.prim),2:mk(save.sec),3:mk('knife')};me.cur=1;me.gren=1;me.med=1;me.armor=0;me.helmet=false;
  const names=[...NAMES].sort(()=>Math.random()-.5);
  const nb=G.rounds?(mode==='ffa'?7:11):(mode==='ffa'?11:19),half=G.rounds?5:9;
  for(let i=0;i<nb;i++){const team=mode==='ffa'?100+i:(i<half?me.team:1-me.team);const look=mode==='ffa'?2:team;
@@ -723,7 +723,7 @@ function playerModel(){if(me.model)scene.remove(me.model.g);me.model=makeModel(G
  const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true,sizeAttenuation:false,fog:false}));sp.scale.set(.08,.04,1);sp.position.y=2.25;sp.renderOrder=6;me.model.g.add(sp)}scene.add(me.model.g)}
 function equipView(){buildGun(me.inv[me.cur].id);playerModel();drawT=.45;me.relT=0;me.fireT=.3;renderSlots()}
 function switchTo(slot){if(!me.alive||!me.inv[slot]||slot===me.cur||me.throwT>0)return;me.cur=slot;equipView();beep(500,.05,.08,'triangle',900)}
-function cycleW(d){const ks=[1,2,4].filter(k=>me.inv[k]);let i=ks.indexOf(me.cur);switchTo(ks[(i+d+ks.length)%ks.length])}
+function cycleW(d){const ks=[1,2,3].filter(k=>me.inv[k]);let i=ks.indexOf(me.cur);switchTo(ks[(i+d+ks.length)%ks.length])}
 function reload(){const it=me.inv[me.cur],w=WEAPONS[it.id];if(w.melee||me.relT>0||it.res<=0||it.mag>=w.mag||drawT>0)return;me.relT=w.rel;me.relMax=w.rel;beep(700,.06,.08,'square',400)}
 function finishReload(){const it=me.inv[me.cur],w=WEAPONS[it.id],n=Math.min(w.mag-it.mag,it.res);it.mag+=n;it.res-=n;beep(1200,.05,.1,'square',1500)}
 let recAcc=0,recoilP=0,recoilY=0,bloom=0,triggerHeld=false,semiReady=true,fireMode={};
@@ -917,7 +917,7 @@ function toast(t){const d=document.createElement('div');d.textContent=t;$('toast
 let hitT=0;function hitMarker(kill,head){const h=$('hitm');h.className=kill?'k':'';h.style.opacity=1;hitT=kill?.35:.15;beep(kill?1100:head?2200:1700,.05,.07,'square')}
 function showDmgDir(fx,fz){const a=Math.atan2(fx-me.pos.x,-(fz-me.pos.z))+me.yaw;const d=document.createElement('div');d.style.transform=`rotate(${a}rad)`;d.style.opacity=1;$('dmgdir').appendChild(d);setTimeout(()=>d.style.opacity=0,300);setTimeout(()=>d.remove(),1000)}
 function buildFlagsHud(){$('flags').innerHTML=FLAGS.map(f=>`<div class="fl" id="fl${f.id}"><i></i><b>${f.id}</b></div>`).join('')}
-function renderSlots(){if(!me)return;{const tm=$('tMed');if(tm){tm.textContent='+ VIDA ('+me.med+')';tm.classList.toggle('off',me.med<=0)}}const sl=[[1,'1'],[2,'2'],[4,'4']].filter(([k])=>me.inv[k]).map(([k,n])=>`<span class="sl${k===me.cur?' on':''}">${n} ${esc(WEAPONS[me.inv[k].id].n)}</span>`);sl.push(`<span class="sl">G ×${me.gren}</span>`,`<span class="sl">H ×${me.med}</span>`);$('slots').innerHTML=sl.join('');hc={}}
+function renderSlots(){if(!me)return;{const tm=$('tMed');if(tm){tm.textContent='+ VIDA ('+me.med+')';tm.classList.toggle('off',me.med<=0)}}const sl=[[1,'1'],[2,'2'],[3,'3']].filter(([k])=>me.inv[k]).map(([k,n])=>`<span class="sl${k===me.cur?' on':''}">${n} ${esc(WEAPONS[me.inv[k].id].n)}</span>`);sl.push(`<span class="sl">G ×${me.gren}</span>`,`<span class="sl">H ×${me.med}</span>`);$('slots').innerHTML=sl.join('');hc={}}
 let hc={};function st(id,v){if(hc[id]!==v){hc[id]=v;$(id).textContent=v}}function sw(id,v){v=Math.round(v*10)/10;if(hc[id+'w']!==v){hc[id+'w']=v;$(id).style.width=v+'%'}}
 function hud(){const it=me.inv[me.cur],w=WEAPONS[it.id];
  st('hpN',Math.ceil(Math.max(0,me.hp)));sw('hpB',Math.max(0,me.hp));sw('arB',me.armor);$('arW').style.display=me.armor>0?'block':'none';st('money',eur(save.money));st('gear',(me.helmet?'Capacete · ':'')+(me.armor>0?'Colete '+Math.ceil(me.armor):'Sem colete'));
@@ -1031,7 +1031,7 @@ addEventListener('keydown',e=>{if(e.repeat&&e.code!=='KeyW')return;keys[e.code]=
  if(e.code==='Escape'&&$('shop').classList.contains('show')){closeShop();return}
  if(e.code==='KeyP'&&playing()){pauseGame();return}
  if(!playing())return;
- if((e.code==='KeyE'||e.code==='KeyZ')&&!e.repeat)aimHeld=!aimHeld;if(e.code==='Digit1')switchTo(1);if(e.code==='Digit2')switchTo(2);if(e.code==='Digit3'||e.code==='Digit4')switchTo(4);if(e.code==='KeyQ')cycleW(1);
+ if((e.code==='KeyE'||e.code==='KeyZ')&&!e.repeat)aimHeld=!aimHeld;if(e.code==='Digit1')switchTo(1);if(e.code==='Digit2')switchTo(2);if(e.code==='Digit3'||e.code==='Digit4')switchTo(3);if(e.code==='KeyQ')cycleW(1);
  if(e.code==='KeyR')reload();if(e.code==='KeyG')throwGren();if(e.code==='KeyC'||e.code==='ControlLeft'){me.crouch=!me.crouch;e.preventDefault()}
  if(e.code==='KeyV'){const it=me.inv[me.cur];if(WEAPONS[it.id].auto){fireMode[it.id]=fireMode[it.id]==='semi'?'auto':'semi';beep(1500,.04,.08)}}
  if(e.code==='KeyH')useMed();if(e.code==='KeyT'){save.tp=!save.tp;persist();toast(save.tp?'Câmara na 3ª pessoa':'Câmara na 1ª pessoa')}if(e.code==='Space'){e.preventDefault();jump()}});
