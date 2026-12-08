@@ -5171,7 +5171,20 @@ function updateNetMe() {
   const c = player.car, n = netMe;
   if (c && !c.dead) {
     if (n.mode !== 'car') { n.mode = 'car'; n.car.traverse((o) => { if (o.isMesh) o.visible = true; }); n.ped.traverse((o) => { if (o.isMesh) o.visible = false; }); }
-    if (n.type !== c.type) { n.type = c.type; const t = c.t; n.body.scale.set(t.W, 1, t.L); n.body.position.y = t.r + 0.25; n.cab.scale.set(t.W * 0.9, 1, t.L * 0.45); n.cab.position.set(0, t.r + 0.7, t.L * (t.cab ? t.cab[1] : 0)); n.car.children.forEach((w) => { if (w.userData.wheel) { w.position.x = Math.sign(w.position.x) * t.W * 0.5; w.position.z = Math.sign(w.position.z) * t.L * 0.32; } }); }
+    if (n.type !== c.type) {
+      /* os amigos passam a ver o modelo verdadeiro do carro (antes era uma caixa com rodas) */
+      n.type = c.type; const t = c.t;
+      try {
+        const geo = buildCarGeometry(c.type);
+        if (!n.realM) { n.realM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.35 }); n.lightM = new THREE.MeshBasicMaterial({ vertexColors: true }); }
+        while (n.car.children.length) { const o = n.car.children.pop(); if (o.userData.own && o.geometry) o.geometry.dispose(); }
+        const bm = new THREE.Mesh(geo.body, n.realM); bm.userData.own = true; n.car.add(bm);
+        const lm = new THREE.Mesh(geo.lights, n.lightM); lm.userData.own = true; n.car.add(lm);
+        const WP = t.wheelPos || [[t.W / 2 - 0.12, t.L * 0.32, 1], [-(t.W / 2 - 0.12), t.L * 0.32, 1], [t.W / 2 - 0.12, -t.L * 0.32, 0], [-(t.W / 2 - 0.12), -t.L * 0.32, 0]], ws = t.r / 0.36;
+        for (const w of WP) { const wm = new THREE.Mesh(carRender.wheels.geometry, carRender.wheels.material); wm.position.set(w[0], t.r, w[1]); wm.scale.setScalar(ws); n.car.add(wm); }
+        n.carM = n.realM;
+      } catch (e) { console.warn(e); }
+    }
     if (!n.carM.color.equals(c.color)) n.carM.color.copy(c.color);
     n.g.position.set(c.x, c.y, c.z); n.g.rotation.set(c.pitch || 0, c.yaw, c.roll || 0, 'YXZ');
   } else {
