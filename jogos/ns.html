@@ -125,7 +125,7 @@ const $=id=>document.getElementById(id);
 const V=THREE.Vector3;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 // arena dimensions (half sizes)
-const W=75,L=110,H=32,GW=24,GH=9.5,GD=10,CUT=20,BR=2.1,GRAV=-30;
+const W=75,L=110,H=32,GW=30,GH=11.5,GD=10,CUT=20,BR=2.1,GRAV=-30;
 const TEAMCOL=[0x2f8cff,0xff7a1a];
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)||(navigator.maxTouchPoints||0)>0;
 
@@ -492,7 +492,7 @@ const orbHalo=new THREE.Mesh(new THREE.TorusGeometry(2,.12,8,40),new THREE.MeshB
 orb.mesh.position.copy(orb.pos);orb.mesh.visible=false;scene.add(orb.mesh);
 
 /* ---------- game state ---------- */
-const DIFF=[{thr:.78,boostMin:40,boostP:.35,jump:false,dodge:false,lead:.6},{thr:.93,boostMin:12,boostP:.75,jump:true,dodge:true,lead:.9},{thr:1,boostMin:0,boostP:1,jump:true,dodge:true,lead:1}];
+const DIFF=[{thr:.82,boostMin:32,boostP:.4,jump:false,dodge:false,lead:.7},{thr:1,boostMin:7,boostP:.9,jump:true,dodge:true,lead:1},{thr:1,boostMin:0,boostP:1,jump:true,dodge:true,lead:1.12}];
 const S={mode:1,diff:1,dur:180,score:[0,0],time:180,state:'menu',timer:0,ot:false,cam:'ball',goals:0,saves:0,lastCount:-1};
 let cars=[],player=null;
 const NAMES=['Tu','Faísca','Cometa','Trovão','Raio','Fénix','Vulcão','Ciclone','Meteoro'];
@@ -620,13 +620,24 @@ if(isTouch)$('keys').innerHTML='<b>Joystick</b><span>Conduzir (puxa para trás p
 
 /* ---------- AI ---------- */
 function nsIntercept(car,side,ownZ){
- const p=ball.pos.clone(),v=ball.vel.clone(),step=.075;
- for(let t=step;t<=3.8;t+=step){v.y+=GRAV*.9*step;v.multiplyScalar(1-.03*step);p.addScaledVector(v,step);if(p.y<BR){p.y=BR;v.y=Math.abs(v.y)*.62;v.x*=Math.exp(-.35*step);v.z*=Math.exp(-.35*step)}if(Math.abs(p.x)>W-BR){p.x=Math.sign(p.x)*(W-BR);v.x*=-.75}
- if((p.z-ownZ)*side>-3)break;
- const dx=p.x-car.pos.x,dz=p.z-car.pos.z,dist=Math.hypot(dx,dz),ang=Math.abs(Math.atan2(dx*Math.cos(car.yaw)-dz*Math.sin(car.yaw),dx*Math.sin(car.yaw)+dz*Math.cos(car.yaw)));
- const reach=3+Math.max(0,t-Math.min(.55,ang*.18))*(car.boost>10?34:25);
- if(p.y<9&&dist<=reach)return {x:p.x,z:p.z,y:p.y,t};
- }return null;
+  const p=ball.pos.clone(),v=ball.vel.clone(),dt=.06;
+  const speed=Math.hypot(car.vel.x,car.vel.z),top=car.boost>10?45:31;
+  for(let t=dt;t<=3.9;t+=dt){
+    const bs=v.length();v.y+=GRAV*.9*dt;v.multiplyScalar(Math.exp(-(.018+bs*.00065)*dt));if(bs>58)v.multiplyScalar(58/bs);
+    p.addScaledVector(v,dt);
+    if(p.y<BR){p.y=BR;v.y=Math.abs(v.y)*clamp(.52+Math.abs(v.y)*.004,.52,.67);if(v.y<1.5)v.y=0;}
+    if(p.y<BR+.08&&Math.abs(v.y)<1.5){const sp=Math.hypot(v.x,v.z),f=sp>0?Math.max(0,sp-(.65+sp*.16)*dt)/sp:0;v.x*=f;v.z*=f;}
+    goalFrame(p,v);walls(p,v,BR,.72);
+    if((p.z-ownZ)*side>-2)break;
+    const dx=p.x-car.pos.x,dz=p.z-car.pos.z,dist=Math.hypot(dx,dz);
+    const ang=Math.abs(Math.atan2(dx*Math.cos(car.yaw)-dz*Math.sin(car.yaw),dx*Math.sin(car.yaw)+dz*Math.cos(car.yaw)));
+    const turn=Math.min(ang,Math.PI-ang+.35)*.24,run=Math.max(0,t-turn);
+    const accel=car.boost>10?52:32,initial=Math.min(speed,top)*Math.max(0,Math.cos(ang)),ta=Math.min(run,(top-initial)/accel);
+    const reach=2.8+initial*ta+.5*accel*ta*ta+top*Math.max(0,run-ta);
+    const maxY=S.diff===0?4:8.5;
+    if(p.y<=maxY&&dist<=reach)return {x:p.x,z:p.z,y:p.y,t};
+  }
+  return null;
 }
 function aiInput(car){
   const mate=car.team===0&&!car.isPlayer,lead=S.score[0]-S.score[1],D=DIFF[mate?Math.max(1,S.diff):Math.min(2,S.diff+(car.team===1?(lead>=2?1:0)+(lead>=4?1:0):0))];let retreat=false;const inp={thr:1,steer:0,boost:false,jump:false,jumpHeld:false};
@@ -698,9 +709,9 @@ function aiInput(car){
     const rT=Math.min(...cars.filter(o=>o.team!==car.team).map(tt)),keeperK=pool.slice().sort((a,b)=>b.pos.z*s-a.pos.z*s)[0]===car;
     if(keeperK&&(S.diff===0||rT<tt(car)*.85||(ball.vel.z*s>4&&(car.pos.z-ball.pos.z)*s<0))){target=new V(clamp(ball.pos.x*.3,-GW/2+2,GW/2-2),0,ownZ-s*3);save=true;}
   }
-  const rival=cars.filter(o=>o.team!==car.team).sort((a,b)=>a.pos.distanceTo(ball.pos)-b.pos.distanceTo(ball.pos))[0];const pressed=rival&&rival.pos.distanceTo(ball.pos)<14;const threat=ball.pos.z*s>-8&&(pressed||ball.vel.z*s>1.5||Math.abs(ownZ-ball.pos.z)<35);let cut=null;
-  if(keeperCar===car&&threat){cut=nsIntercept(car,s,ownZ);if(cut){target=new V(cut.x,0,cut.z);save=true;}else if(Math.abs(ownZ-ball.pos.z)>9){target=new V(clamp(ball.pos.x*.8,-GW/2+BR,GW/2-BR),0,ownZ-s*7);save=true;}}
-  if(keeperCar!==car&&attacker&&threat&&dist<24){target=pb.clone();save=true;}
+  const rival=cars.filter(o=>o.team!==car.team).sort((a,b)=>a.pos.distanceTo(ball.pos)-b.pos.distanceTo(ball.pos))[0];const pressed=rival&&rival.pos.distanceTo(ball.pos)<14;const threat=ball.pos.z*s>-15&&(pressed||ball.vel.z*s>1.5||Math.abs(ownZ-ball.pos.z)<42);let cut=null;
+  if(keeperCar===car&&threat){cut=nsIntercept(car,s,ownZ);if(cut){target=new V(cut.x,0,cut.z);save=true;}else{const eta=ball.vel.z*s>2?clamp((ownZ-ball.pos.z)/ball.vel.z,0,2):0;const aim=ball.pos.x+ball.vel.x*eta;const near=Math.abs(ownZ-ball.pos.z)<22;target=new V(clamp(aim*(eta>0?1:.66),-GW/2+1.6,GW/2-1.6),0,ownZ-s*(near?3.5:9));save=true;}}
+  if(keeperCar!==car&&attacker&&threat&&dist<36){const c2=nsIntercept(car,s,ownZ);if(c2){cut=c2;target=new V(c2.x,0,c2.z);}else{target=pb.clone().addScaledVector(toGoalA,-1.5);}save=true;}
   // Só o carro que disputa a bola sobe quando ela está alta junto à parede.
   const wallChase=attacker&&!save&&!plOn&&Math.abs(ball.pos.x)>W-10&&ball.pos.y>4&&Math.abs(ball.pos.z)<L-CUT-9&&Math.abs(ball.pos.z-car.pos.z)<35;
   if(wallChase){const side=Math.sign(ball.pos.x);target=new V(side*(W+7),0,clamp(pb.z+s*2,-L+CUT+5,L-CUT-5));}
@@ -718,15 +729,15 @@ function aiInput(car){
   if(Math.abs(ang)<.3&&car.boost>D.boostMin&&sp<46&&(td>18||(attacker&&dist<22&&goalSide))&&Math.random()<D.boostP)inp.boost=true;
   if(!goalSide&&dist<16)inp.boost=false;
   if(retreat&&car.boost>0&&Math.abs(ang)<.6&&td>12)inp.boost=true;
-  if(save){inp.thr=td<2.1&&!cut?0:1;inp.steer=clamp(-ang*3,-1,1);
+  if(save){inp.thr=td<2.1&&!cut?0:1;inp.steer=clamp(-ang*3,-1,1);if(!cut&&td<Math.max(3,sp*sp/110)&&sp>7&&Math.abs(ang)<.9)inp.thr=-.8;
     // marcha-atrás estável (sem vai-e-volta): começa se o alvo está atrás e só para quando já está virado para ele
     if(car.revMode){if(Math.abs(ang)<1.5||td<2.1)car.revMode=false;}else if(Math.abs(ang)>2.3&&td>=2.1&&td<80)car.revMode=true;
-    if(car.revMode){const rear=Math.atan2(Math.sin(ang-Math.PI),Math.cos(ang-Math.PI));inp.thr=-1;inp.steer=clamp(-rear*3,-1,1);}if(car.boost>0&&Math.abs(ang)<.7&&td>5)inp.boost=true;if(car.onGround&&((cut&&cut.t<.6&&cut.y>3.2&&td<15)||(dist<10&&ball.pos.y>3&&ball.pos.y<10))){inp.jump=true;inp.jumpHeld=true;}}
+    if(car.revMode){const rear=Math.atan2(Math.sin(ang-Math.PI),Math.cos(ang-Math.PI));inp.thr=-1;inp.steer=clamp(rear*3,-1,1);}if(car.boost>0&&inp.thr>0&&Math.abs(ang)<.5&&td>Math.max(6,sp*sp/100))inp.boost=true;else inp.boost=false;if(car.onGround&&((cut&&cut.t<.68&&cut.y>3.1&&td<17&&S.diff>0)||(dist<10&&ball.pos.y>3&&ball.pos.y<10))){inp.jump=true;inp.jumpHeld=true;}}
   if(!save&&S.state==='play'&&S.timer>-1.5&&attacker&&dist<80)inp.boost=car.boost>0&&Math.abs(ang)<.4; // kickoff rush
   const bdx=ball.pos.x-car.pos.x,bdz=ball.pos.z-car.pos.z,blz=bdx*sn+bdz*c,blx=bdx*c-bdz*sn,bang=Math.atan2(blx,blz);
   if(attacker&&D.jump&&car.onGround&&dist<10&&ball.pos.y>3.5&&ball.pos.y<11&&Math.abs(bang)<.4&&ball.vel.y<6){inp.jump=true;inp.jumpHeld=true;}
   if(!car.onGround)inp.jumpHeld=car.jumpT<.22;
-  if((attacker||save)&&D.dodge&&!car.onGround&&car.canSecond&&car.jumpT>.15&&Math.hypot(bdx,bdz,ball.pos.y-car.pos.y-1)<6&&goalSide){inp.jump=true;inp.thr=1;inp.steer=clamp(-bang*2,-1,1)*.6;}
+  if((attacker||save)&&D.dodge&&!car.onGround&&car.canSecond&&car.jumpT>.15&&Math.hypot(bdx,bdz,ball.pos.y-car.pos.y-1)<6&&(goalSide||save)){inp.jump=true;inp.thr=1;inp.steer=clamp(-bang*2,-1,1)*.6;}
   if(attacker&&D.dodge&&car.onGround&&dist<7.5&&ball.pos.y<3.5&&Math.abs(bang)<.25&&sp>22&&goalSide&&Math.random()<.04)inp.jump=true;
   if(wallChase){inp.thr=Math.max(.85,inp.thr);inp.jump=false;inp.jumpHeld=false;if(Math.abs(ang)<.45&&car.boost>12&&sp<22)inp.boost=true;}
   return inp;
