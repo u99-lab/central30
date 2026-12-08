@@ -261,7 +261,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 /* ---------- World ---------- */
 const W=540,H=860,GW=120,GL=W/2-GW/2,GR=W/2+GW/2,BAR=26,BOXW=150,BOXD=125,GAW=72,GAD=42,PSPOT=88,ARC=58,CC=62;
 const CLUBS=[
-  {id:'mare',name:'Maré FC',abbr:'MAR',c1:'#1f74db',c2:'#ffffff',ovr:86,att:88,def:83,names:['R. Duarte','T. Lemos','J. Bastos','F. Arruda','D. Seixas','N. Tavares','A. Neves']},
+  {id:'mare',name:'Maré FC',abbr:'MAR',c1:'#1f74db',c2:'#ffffff',ovr:60,att:62,def:59,names:['R. Duarte','T. Lemos','J. Bastos','F. Arruda','D. Seixas','N. Tavares','A. Neves']},
   {id:'vulc',name:'Vulcões SC',abbr:'VUL',c1:'#d4352b',c2:'#151515',ovr:84,att:82,def:87,names:['M. Brasa','D. Ferraz','L. Cinza','R. Fumo','T. Ardente','P. Lava','H. Rocha']},
   {id:'estr',name:'Estrela do Norte',abbr:'EDN',c1:'#f0bf2a',c2:'#1b2a4a',ovr:82,att:85,def:78,names:['S. Norte','F. Leal','C. Prata','B. Cometa','E. Astro','V. Luz','I. Sol']},
   {id:'lobo',name:'Lobos da Serra',abbr:'LOB',c1:'#f4f4f0',c2:'#1d7d4a',ovr:80,att:79,def:82,names:['G. Monte','B. Pinho','E. Matos','R. Penedo','A. Fragas','O. Serrano','K. Lobato']},
@@ -578,6 +578,16 @@ function aiOutfield(p,dt){
   if(!o&&G.chaser[T]===p){
     const d=dist(p,ball),t=clamp(d/p.spd,0,.9)*.7;
     return moveDesire(p,ball.x+ball.vx*t,ball.y+ball.vy*t,p.spd*(.95+.05*react));
+  }
+  // The pressing player closes the carrier. The remaining defenders cover the posts.
+  const goalY=ownGoalY(T),depth=Math.abs(ball.y-goalY);
+  if(p.role==='DF'&&(o?o.team:ball.lastTeam)!==T&&G.chaser[T]!==p&&depth<BOXD*1.55){
+    const lane=Math.sign(homeWorld(p).x-W/2)||1;
+    const cover=clamp((BOXD*1.55-depth)/(BOXD*.55),0,1);
+    const f=formationTarget(p);
+    const postX=W/2+lane*GW*.30+clamp((ball.x-W/2)*.14,-18,18);
+    const postY=goalY+dirY(T)*(GAD+14+depth*.10);
+    return moveDesire(p,f.x+(postX-f.x)*cover,f.y+(postY-f.y)*cover,p.spd);
   }
   if(o&&o.team!==T&&o.role==='GK'){
     const f=formationTarget(p);let tx=f.x,ty=f.y;const dx=tx-o.x,dy=ty-o.y,dd=Math.hypot(dx,dy)||1;

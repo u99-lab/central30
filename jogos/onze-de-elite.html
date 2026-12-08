@@ -36,6 +36,15 @@ const cards=[
  ['leao','Rafael','Leão','EE','PT',95,99,93,89,96,39,91,21,'#dc9a91',.36]
 ].map(([id,first,name,pos,nation,ovr,pace,shot,pass,drib,def,phys,no,color,skin])=>({id,first,name,pos,nation,ovr,pace,shot,pass,drib,def,phys,no,color,skin}));
 const byId=Object.fromEntries(cards.map(p=>[p.id,p])),firstXI=['neuer','mendes','dias','vvd','hakimi','silva','rodri','bruno','mbappe','haaland','messi'];
+// Starter editions keep each player's position and relative strengths.
+const starterCards=cards.slice(0,16).map((elite,i)=>{
+ const ovr=[62,61,60,62,60,61,59,58,60,61,59,59,58,60,61,59][i];
+ const card={...elite,id:elite.id+'-base',ovr};
+ for(const stat of ['pace','shot','pass','drib','def','phys'])card[stat]=Math.round(elite[stat]*ovr/elite.ovr);
+ art[card.id]=art[elite.id];byId[card.id]=card;
+ return card;
+});
+cards.push(...starterCards);
 const shapes={
  '4-3-3':[[.055,.5,'GR'],[.25,.14,'DE'],[.2,.38,'DC'],[.2,.62,'DC'],[.25,.86,'DD'],[.49,.24,'MC'],[.42,.5,'MDC'],[.49,.76,'MC'],[.73,.15,'EE'],[.78,.5,'PL'],[.73,.85,'ED']],
  '4-4-2':[[.055,.5,'GR'],[.25,.14,'DE'],[.2,.38,'DC'],[.2,.62,'DC'],[.25,.86,'DD'],[.49,.12,'ME'],[.44,.37,'MC'],[.44,.63,'MC'],[.49,.88,'MD'],[.76,.33,'PL'],[.76,.67,'PL']],
@@ -48,8 +57,8 @@ function squadNumbers(team){let used=new Set();return team.map(id=>{let n=byId[i
 // Remove the previous version's save without reading it.
 try { localStorage.removeItem('onze-elite-squad-v1'); } catch {}
 const club = {
-  owned: cards.slice(0, 16).map(player => player.id),
-  team: [...firstXI],
+  owned: starterCards.map(player => player.id),
+  team: firstXI.map(id=>id+'-base'),
   shape: '4-3-3',
   rival: 1,
   sound: false
@@ -157,7 +166,16 @@ class Football{
    else if(!ours&&closest[p.side]===p){tx=b.x+(b.owner?.vx||0)*.14;tz=b.z+(b.owner?.vz||0)*.14;spd+=.8;this.tackle(p,false)}
    else{tx=p.bx+b.x*(ours?.48:.38)+d*((ours?8:-5)+(p.burst?7:0));tz=p.bz+clamp((b.z-p.bz)*(ours?.22:.41),-12,12);
     if(ours&&p.i>=8){tx=p.bx+b.x*.52+d*5;tz+=Math.sin(this.elapsed*.7+p.i)*1.5}
-    if(!ours&&p.i<=4){let near=this.nearest(1-p.side,p);if(dist(near,p)<11){tx=mix(tx,near.x-d*2.3,.38);tz=mix(tz,near.z,.46)}}
+    if(!ours&&['DC','DE','DD'].includes(p.role)){
+     const depth=LX+b.x*d, side=Math.sign(p.bz)||1;
+     const cover=clamp((30-depth)/13,0,1);
+     if(cover>0){
+      const central=p.role==='DC', lateral=central?3.5:9;
+      const goalX=-d*(LX-(central?5.8:8.5)-clamp(depth*.12,0,3));
+      const goalZ=side*lateral+clamp(b.z*.18,-3,3);
+      tx=mix(tx,goalX,cover);tz=mix(tz,goalZ,cover);spd+=cover*1.1;
+     }
+    }
     if(ours&&b.owner&&dist(p,b.owner)<5)tz+=(p.z>b.z?1:-1)*3
    }this.move(p,clamp(tx,-50.4,50.4),clamp(tz,-32.5,32.5),spd,dt)
   }
@@ -291,7 +309,7 @@ function toast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=s
 function modal(html){$('body').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
 function closeModal(){if($('modal').open)$('modal').close()}
 function button(label,action,cls='primary',icon=''){return '<button class="'+cls+'" data-cmd="'+action+'">'+(icon?ic(icon,16):'')+label+'</button>'}
-function tile(id,display=false){let p=byId[id],locked=!club.owned.includes(id),tag=display?'div':'button';return '<'+tag+' class="card '+(locked?'locked':'')+'" style="--color:'+p.color+'" '+(display?'':'aria-label="Ver carta de '+full(p)+'" data-card="'+id+'"')+'><img src="'+art[id]+'" alt="" draggable="false"><span class="rate"><strong>'+p.ovr+'</strong><small>'+p.pos+'<br><span>'+flag(p.nation)+'</span></small></span><span class="cardname"><small>'+(locked?'Por desbloquear':editions[id]||'Série de elite')+'</small><b>'+p.name.toUpperCase()+'</b></span>'+(!display?'<span class="tool">'+ic(locked?'lock':'chev',14)+'</span>':'')+'</'+tag+'>'}
+function tile(id,display=false){let p=byId[id],locked=!club.owned.includes(id),tag=display?'div':'button';return '<'+tag+' class="card '+(locked?'locked':'')+'" style="--color:'+p.color+'" '+(display?'':'aria-label="Ver carta de '+full(p)+'" data-card="'+id+'"')+'><img src="'+art[id]+'" alt="" draggable="false"><span class="rate"><strong>'+p.ovr+'</strong><small>'+p.pos+'<br><span>'+flag(p.nation)+'</span></small></span><span class="cardname"><small>'+(locked?'Por desbloquear':(id.endsWith('-base')?'Formação':editions[id]||'Série de elite'))+'</small><b>'+p.name.toUpperCase()+'</b></span>'+(!display?'<span class="tool">'+ic(locked?'lock':'chev',14)+'</span>':'')+'</'+tag+'>'}
 function lines(){return '<g fill="none" stroke="#69876a" stroke-width="1.1"><rect x="4" y="4" width="252" height="147"/><path d="M4 77.5h252M75 4v21h110V4m-76 0v9h42V4m-76 147v-21h110v21m-76 0v-9h42v9"/><ellipse cx="130" cy="77.5" rx="22" ry="13"/></g>'}
 function tactics(){let ns=squadNumbers(club.team);return '<svg role="img" aria-label="Tática '+club.shape+'" viewBox="0 0 260 155"><rect x="4" y="4" width="252" height="147" fill="#203526"/>'+lines()+shapes[club.shape].map(([a,b],i)=>'<g transform="translate('+(15+b*230)+' '+(145-a*157)+')"><path d="m-5-6-5 3 2 4 3-1v7H5V0l3 1 2-4-5-3-2 1h-6z" fill="'+(i?'#c0fa43':'#f0f4df')+'" stroke="#20351c"/><text text-anchor="middle" y="3.5" fill="#182513" font-weight="bold" font-size="7.5">'+ns[i]+'</text></g>').join('')+'</svg>'}
 const grl=()=>Math.round(club.team.reduce((v,id)=>v+byId[id].ovr,0)/11),badge=()=>'<span class="ratingBadge"><b>'+grl()+'</b> GRL</span>';
