@@ -167,11 +167,11 @@ class Football{
    else{tx=p.bx+b.x*(ours?.48:.38)+d*((ours?8:-5)+(p.burst?7:0));tz=p.bz+clamp((b.z-p.bz)*(ours?.22:.41),-12,12);
     if(ours&&p.i>=8){tx=p.bx+b.x*.52+d*5;tz+=Math.sin(this.elapsed*.7+p.i)*1.5}
     if(!ours&&['DC','DE','DD'].includes(p.role)){
-     const depth=LX+b.x*d, side=Math.sign(p.bz)||1;
+     const depth=LX+b.x*d, side=Math.sign(p.bz);
      const cover=clamp((30-depth)/13,0,1);
      if(cover>0){
       const central=p.role==='DC', lateral=central?3.5:9;
-      const goalX=-d*(LX-(central?5.8:8.5)-clamp(depth*.12,0,3));
+      const goalX=-d*(LX-(central?(side===0?8:5.8):8.5)-clamp(depth*.12,0,3));
       const goalZ=side*lateral+clamp(b.z*.18,-3,3);
       tx=mix(tx,goalX,cover);tz=mix(tz,goalZ,cover);spd+=cover*1.1;
      }

@@ -582,11 +582,11 @@ function aiOutfield(p,dt){
   // The pressing player closes the carrier. The remaining defenders cover the posts.
   const goalY=ownGoalY(T),depth=Math.abs(ball.y-goalY);
   if(p.role==='DF'&&(o?o.team:ball.lastTeam)!==T&&G.chaser[T]!==p&&depth<BOXD*1.55){
-    const lane=Math.sign(homeWorld(p).x-W/2)||1;
+    const lane=Math.sign(homeWorld(p).x-W/2);
     const cover=clamp((BOXD*1.55-depth)/(BOXD*.55),0,1);
     const f=formationTarget(p);
     const postX=W/2+lane*GW*.30+clamp((ball.x-W/2)*.14,-18,18);
-    const postY=goalY+dirY(T)*(GAD+14+depth*.10);
+    const postY=goalY+dirY(T)*(GAD+(lane===0?36:14)+depth*.10);
     return moveDesire(p,f.x+(postX-f.x)*cover,f.y+(postY-f.y)*cover,p.spd);
   }
   if(o&&o.team!==T&&o.role==='GK'){
