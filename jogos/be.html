@@ -5285,7 +5285,9 @@ function drawHomeTV(t) {
     const bx=256+180*Math.sin(t*.7),by=135+65*Math.sin(t*1.1);
     for(let team=0;team<2;team++)for(let i=0;i<11;i++){const x=team?300+(i%3)*58:60+(i%3)*58,y=54+Math.floor(i/3)*49;g.fillStyle=team?'#e7edf7':'#e52e41';g.beginPath();g.arc(x+18*Math.sin(t*1.4+i+team),y+9*Math.cos(t+i),6,0,7);g.fill();g.strokeStyle='#182a26';g.stroke();}
     g.fillStyle='#fff';g.beginPath();g.arc(bx,by,4,0,7);g.fill();
-    g.fillStyle='#111b2d';g.fillRect(0,0,w,30);txt('BE  '+Math.floor(t/24)%4+' : '+Math.floor(t/37)%3+'  AZ',16,22,18);txt('DIRETO  '+String(Math.floor(t*2)%90).padStart(2,'0')+"'",365,22,16);
+    g.fillStyle='#111b2d';g.fillRect(0,0,w,30);/* jogo simulado: o placar só sobe e o relógio vai de 0' a 90'; no fim mostra FINAL e começa outro jogo a 0-0 */
+    {const P=100,k=Math.floor(t/P),m=Math.min(90,(t-k*P)*1.0),rnd=n=>{const x=Math.sin(k*127.1+n*311.7)*43758.5453;return x-Math.floor(x)};let gA=0,gB=0;const ng=Math.floor(rnd(0)*6);for(let i=0;i<ng;i++){if(rnd(i+1)*89+1<=m){if(rnd(i+20)<.5)gA++;else gB++}}
+     txt('BE  '+gA+' : '+gB+'  AZ',16,22,18);txt(t-k*P>=90?'FINAL':'DIRETO  '+String(Math.floor(m)).padStart(2,'0')+"'",t-k*P>=90?430:365,22,16);}
   } else if (homeTVChannel === 'news') {
     g.fillStyle='#112d51';g.fillRect(0,0,w,h);g.fillStyle='#2f5880';g.fillRect(16,35,480,156);
     for(let i=0;i<12;i++){let bh=28+(i*37)%85;g.fillStyle=i%2?'#537da0':'#20496d';g.fillRect(20+i*40,185-bh,31,bh);}
