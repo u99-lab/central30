@@ -717,7 +717,7 @@ function buildGun(id){while(vGun.children.length)vGun.remove(vGun.children[0]);c
  else{b(g,.06,.07,.09,.025,-.12,.05,M.glove);b(g,.075,.075,.36,.06,-.16,.26,M.sleeve,.2);const lz=id==='mp5'?-.25:id==='p90'?-.2:-.3;b(g,.065,.06,.1,-.02,-.095,lz,M.glove);const s=b(g,.075,.075,.42,-.12,-.16,lz+.22,M.sleeve,.15);s.rotation.y=-.45}
  flashMesh.position.set(0,-.045,mz);g.add(flashMesh);vGun.userData.mz=mz;vGun.userData.pistol=pistol}
 const HIP=new T.Vector3(.12,-.12,-.4),ADSP=new T.Vector3(0,-.0,-.24);vRoot.scale.setScalar(.8);
-let adsK=0,vKick=0,vBob=0,swayX=0,swayY=0,drawT=0,relAnim=0;
+let adsK=0,vKick=0,vBob=0,sprK=0,bobK=0,swayX=0,swayY=0,drawT=0,relAnim=0;
 function curW(){return WEAPONS[me.inv[me.cur].id]}
 function playerModel(){if(me.model)scene.remove(me.model.g);me.model=makeModel(G.mode==='ffa'?0:me.team,me.inv[me.cur].id,0,false);{const c=document.createElement('canvas');c.width=96;c.height=48;const g=c.getContext('2d');g.fillStyle=G.mode==='ffa'?'#e8c25a':TEAMC[me.team];g.strokeStyle='#000';g.lineWidth=3;g.beginPath();g.roundRect?g.roundRect(6,4,84,26,6):g.rect(6,4,84,26);g.fill();g.stroke();g.beginPath();g.moveTo(38,30);g.lineTo(58,30);g.lineTo(48,44);g.closePath();g.fill();g.stroke();g.fillStyle='#fff';g.font='bold 20px Oswald,Impact,sans-serif';g.textAlign='center';g.fillText('TU',48,25);
  const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true,sizeAttenuation:false,fog:false}));sp.scale.set(.08,.04,1);sp.position.y=2.25;sp.renderOrder=6;me.model.g.add(sp)}scene.add(me.model.g)}
@@ -1063,14 +1063,16 @@ function playerUpdate(dt){const w=curW(),it=me.inv[me.cur],frozen=G.rounds&&G.fr
  let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyD||keys.ArrowRight)s++;if(keys.KeyA||keys.ArrowLeft)s--;
  if(stick.id!==null){const dx=stick.x-stick.ox,dy=stick.y-stick.oy,m=Math.hypot(dx,dy);if(m>8){s=dx/Math.max(m,55);f=-dy/Math.max(m,55)}$('tKnob').style.transform=`translate(${clamp(dx,-45,45)}px,${clamp(dy,-45,45)}px)`}else $('tKnob').style.transform='';
  if(frozen){f=0;s=0}const l=Math.hypot(f,s);if(l>1){f/=l;s/=l}
- const sprint=(keys.ShiftLeft||keys.ShiftRight||(touchMode&&f>.9))&&f>0&&!me.crouch&&adsK<.3&&me.stam>0;
+ if(me.stam<=0)me.tired=true;else if(me.stam>.3)me.tired=false;
+ const tSpr=touchMode&&(me.spr?f>.7:f>.9);
+ const sprint=(keys.ShiftLeft||keys.ShiftRight||tSpr)&&f>0&&!me.crouch&&adsK<.3&&!me.tired;me.spr=sprint;
  if(sprint){me.stam=Math.max(0,me.stam-dt*.18);if(me.crouch)me.crouch=false}else me.stam=Math.min(1,me.stam+dt*.15);
  let spd=(me.crouch?2.3:sprint?7.2:4.6)*w.mv*(adsK>.5?.6:1);
  const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),tx=(-sy*f+cy*s)*spd,tz=(-cy*f-sy*s)*spd;const k=me.onG?Math.min(1,dt*11):Math.min(1,dt*2);
  me.vel.x=lerp(me.vel.x,tx,k);me.vel.z=lerp(me.vel.z,tz,k);me.pos.x+=me.vel.x*dt;me.pos.z+=me.vel.z*dt;
  const hh=me.crouch?1.25:1.8;collide(me.pos,.38,me.pos.y,me.pos.y+hh);
  const g=ground(me.pos.x,me.pos.z,me.pos.y);me.vel.y-=20*dt;me.pos.y+=me.vel.y*dt;
- if(me.pos.y<=g){if(me.vel.y<-12)damage(me,(-me.vel.y-12)*6,null,false,'Queda',me.pos.x,me.pos.z);me.pos.y=g;me.vel.y=0;me.onG=true}else if(me.pos.y>g+.05)me.onG=false;
+ if(me.pos.y<=g){if(me.vel.y<-12)damage(me,(-me.vel.y-12)*6,null,false,'Queda',me.pos.x,me.pos.z);me.pos.y=g;me.vel.y=0;me.onG=true}else if(me.onG&&me.vel.y<=0&&me.pos.y<g+.5){me.pos.y=g;me.vel.y=0}else if(me.pos.y>g+.05)me.onG=false;
  if(me.pos.y<g+.3&&me.onG)me.pos.y=lerp(me.pos.y,g,Math.min(1,dt*20));
  // footsteps
  const hs=Math.hypot(me.vel.x,me.vel.z);if(me.onG&&hs>1){me.step=(me.step||0)+hs*dt;if(me.step>(sprint?2.1:1.7)){me.step=0;if(AC)play('knife',undefined,undefined,me.crouch?.15:.35)}}
@@ -1084,11 +1086,11 @@ function playerUpdate(dt){const w=curW(),it=me.inv[me.cur],frozen=G.rounds&&G.fr
  // regen
  if(G.t-me.lastHurt>6&&me.hp<100)me.hp=Math.min(100,me.hp+dt*6);
  // view model animation
- vKick=Math.max(0,vKick-dt*9);if(hs>.5&&me.onG)vBob+=hs*dt*1.6;swayX=lerp(swayX,0,dt*6);swayY=lerp(swayY,0,dt*6);
- const base=HIP.clone().lerp(ADSP,adsK);const bobA=(1-adsK*.85)*Math.min(1,hs/5);
- vGun.position.set(base.x+Math.cos(vBob)*.012*bobA+swayX,base.y-Math.abs(Math.sin(vBob))*.014*bobA+swayY-drawT*.6-(sprint?.04:0),base.z+vKick*.045*(w.scope?1.6:1));
+ vKick=Math.max(0,vKick-dt*9);vBob+=Math.min(hs,8)*dt*1.5;sprK=lerp(sprK,sprint?1:0,Math.min(1,dt*8));bobK=lerp(bobK,me.onG?(1-adsK*.85)*Math.min(1,hs/5):0,Math.min(1,dt*6));swayX=lerp(swayX,0,dt*6);swayY=lerp(swayY,0,dt*6);
+ const base=HIP.clone().lerp(ADSP,adsK);const bobA=bobK;
+ vGun.position.set(base.x+Math.cos(vBob)*.012*bobA+swayX,base.y-(1-Math.cos(vBob*2))*.007*bobA+swayY-drawT*.6-sprK*.04,base.z+vKick*.045*(w.scope?1.6:1));
  relAnim=me.relT>0?Math.sin(clamp(1-me.relT/me.relMax,0,1)*Math.PI):0;
- vGun.rotation.set(vKick*.09+relAnim*-.55+(sprint?-.35:0),(sprint?.6:0)+relAnim*.3,relAnim*.5+(sprint?.25:0));
+ vGun.rotation.set(vKick*.09+relAnim*-.55-sprK*.35,sprK*.6+relAnim*.3,relAnim*.5+sprK*.25);
  if(w.melee&&vKick>0){vGun.rotation.set(-vKick*.8,vKick*.6,0);vGun.position.x-=vKick*.12}
  flashT-=dt;if(flashT<=0){flashMesh.visible=false;flashL.intensity=0}
  const tf=lerp(75,75/w.ads,adsK);if(Math.abs(cam.fov-tf)>.01){cam.fov=tf;cam.updateProjectionMatrix()}}
