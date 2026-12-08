@@ -945,7 +945,7 @@ function hud(){const it=me.inv[me.cur],w=WEAPONS[it.id];
  if(me.alive)st('hint',hint);$('lockMsg').style.display=!touchMode&&lockOK&&!locked&&me.alive&&!G.paused?'block':'none';if(!lockOK&&!touchMode&&me.alive&&!hint)st('hint','Mantém um botão do rato carregado e arrasta para olhar');
  // crosshair
  const ads=adsK>.6,moving=Math.hypot(me.vel.x,me.vel.z)/5,spr=(ads?w.spr*.35:w.spr)+moving*(ads?.012:.03)+(me.onG?0:.06)+bloom;const px=6+spr*cam.projectionMatrix.elements[5]*innerHeight/2;
- $('cross').style.display=!me.alive||(w.scope&&adsK>.3)||(ads&&!w.melee&&!save.tp)?'none':'block';$('adsDot').style.display=me.alive&&ads&&!w.scope&&!w.melee&&!save.tp&&adsK>.6?'block':'none';$('cL').style.left=(-px-11)+'px';$('cR').style.left=px+'px';$('cU').style.top=(-px-11)+'px';$('cD').style.top=px+'px';
+ $('cross').style.display=!me.alive||(w.scope&&adsK>.3)||(ads&&!w.melee&&!save.tp)?'none':'block';$('adsDot').style.display=me.alive&&ads&&!w.scope&&!w.melee&&save.tp&&adsK>.6?'block':'none';$('cL').style.left=(-px-11)+'px';$('cR').style.left=px+'px';$('cU').style.top=(-px-11)+'px';$('cD').style.top=px+'px';
  $('scope').style.display=w.scope&&adsK>.95?'block':'none';vGun.visible=!(w.scope&&adsK>.95)}
 // minimap
 const mini=$('mini'),mg=mini.getContext('2d'),MAPIMG=document.createElement('canvas');MAPIMG.width=MAPIMG.height=760;
