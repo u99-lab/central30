@@ -642,7 +642,7 @@ function newSoldier(o){const s=Object.assign({pos:new T.Vector3(),vel:new T.Vect
 /* ================= GAME STATE ================= */
 let G=null;// match
 let boomT=0;
-function canHit(a,b){return a!==b&&(G.ff||hostile(a,b))}
+function canHit(a,b){return a!==b&&(hostile(a,b)||(G.ff&&!!a.isPlayer))}
 function hostile(a,b){if(a===b)return false;if(G.mode==='ffa')return true;return a.team!==b.team}
 const BOT_WEAPONS=['m4','m4','ak','ak','mp5','scar','spas','m249','awm','p90'];
 const MYC=()=>G&&G.mode==='ffa'?TEAMC[0]:TEAMC[me?me.team:0],ENC=()=>G&&G.mode==='ffa'?TEAMC[1]:TEAMC[me?1-me.team:1];
@@ -842,7 +842,7 @@ function botUpdate(b,dt){
  // stuck
  b.stuck+=dt;if(b.stuck>1.5){if(b.pos.distanceTo(b.lastPos)<.8&&!t){b.detour=rnd(-2.5,2.5);b.detourT=1.4;if(Math.random()<.3)b.goal=null;b.vel.y=6}b.stuck=0;b.lastPos.copy(b.pos)}}
 function friendInLine(b,t,d){const ux=(t.pos.x-b.pos.x)/d,uz=(t.pos.z-b.pos.z)/d;for(const s of soldiers){if(!s.alive||s===b||hostile(b,s))continue;const lx=s.pos.x-b.pos.x,lz=s.pos.z-b.pos.z,pt=lx*ux+lz*uz;if(pt>0&&pt<d&&Math.abs(lx*uz-lz*ux)<.7)return true}return false}
-function botShoot(b,t,w,d){if(G.ff&&friendInLine(b,t,d)){b.burst=0;b.fireT=.25;b.strafeT=0;return}const ox=b.pos.x,oy=b.pos.y+(b.crouch?1.1:1.5),oz=b.pos.z;
+function botShoot(b,t,w,d){if(friendInLine(b,t,d)){b.burst=0;b.fireT=.25;b.strafeT=0;return}const ox=b.pos.x,oy=b.pos.y+(b.crouch?1.1:1.5),oz=b.pos.z;
  const head=Math.random()<.18,ty=t.pos.y+(head?(t.crouch?1.12:1.66):(t.crouch?.8:1.15));
  let dx=t.pos.x-ox,dy=ty-oy,dz=t.pos.z-oz;const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;
  const tm=Math.hypot(t.vel.x,t.vel.z)>2?1.35:1,bm=Math.hypot(b.vel.x,b.vel.z)>1.5?1.4:1;let err=G.diff.err*(1+d/70)*tm*bm*(w.scope?.5:1)*(b.crouch?.8:1)+w.spr*.5;
@@ -998,7 +998,7 @@ function renderMenu(){opts($('optMap'),MAPS,MAPS.indexOf(MD),i=>{if(MAPS[i]!==MD
  opts($('optMode'),MODES,MODES.findIndex(m=>m.k===save.mode),i=>save.mode=MODES[i].k);
  opts($('optTeam'),[{n:'Azul',d:'Começa com a bandeira A'},{n:'Vermelho',d:'Começa com a bandeira C'}],save.team,i=>save.team=i);$('optTeam').style.opacity=save.mode==='ffa'?.4:1;
  opts($('optRounds'),[{n:'Sem rondas',d:'Renasces sempre'},{n:'Com rondas',d:'Sem renascer · ganha 7 rondas'}],save.rounds?1:0,i=>save.rounds=i===1);$('optRounds').style.opacity=save.mode==='conquest'?.4:1;$('roundNote').textContent=save.mode==='conquest'?'A Conquista joga-se sem rondas. Escolhe Mata-mata ou Todos contra todos para jogar com rondas.':'';
- opts($('optFF'),[{n:'Fogo amigo ligado',d:'Podes atingir colegas (−300 € por colega morto)'},{n:'Desligado',d:'As balas não ferem colegas'}],save.ff?0:1,i=>save.ff=i===0);$('optFF').style.opacity=save.mode==='ffa'?.4:1;
+ opts($('optFF'),[{n:'Fogo amigo ligado',d:'Tu podes atingir colegas (−300 € por colega morto); eles nunca te atingem'},{n:'Desligado',d:'As balas não ferem colegas'}],save.ff?0:1,i=>save.ff=i===0);$('optFF').style.opacity=save.mode==='ffa'?.4:1;
  opts($('optCam'),[{n:'1ª pessoa',d:'Vês pelos olhos do soldado'},{n:'3ª pessoa',d:'Câmara por trás do ombro'}],save.tp?1:0,i=>save.tp=i===1);
  opts($('optCross'),CROSS,save.cross,i=>{save.cross=i;applyCross()});
  opts($('optDiff'),DIFFS,save.diff,i=>save.diff=i);updMenuMoney()}
