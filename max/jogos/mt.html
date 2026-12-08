@@ -272,7 +272,7 @@ function update(dt){for(let i=timers.length-1;i>=0;i--){timers[i].t-=dt;if(timer
  if(demo){const t=K.time*.15;cam.position.set(Math.sin(t)*16,9,14+Math.cos(t)*3);cam.lookAt(0,.5,0);ring.visible=aimR.visible=false;return;}
  ring.visible=!!me&&me.alive;if(me){ring.position.set(me.x,.04,me.z);cam.position.x=K.damp(cam.position.x,me.x*.3,3,dt);}cam.position.y=13.5;cam.position.z=14.5;cam.lookAt(cam.position.x,0,.2);
  aimR.visible=K.time-mouse.t<4&&!!me&&!!me.hold;aimR.position.set(mouse.x,.05,mouse.z);
- const hh=K.$('hh');if(hh)hh.textContent=!me||!me.alive?'':me.hold?(K.touch?'Atirar!':'Clica para atirar (ou ESPAÇO)'):'Apanha uma bola · E para a agarrar no ar';}
+ const hh=K.$('hh');if(hh)hh.textContent=!me||!me.alive?'':me.hold?(K.touch?'Atirar!':'Clica para atirar (ou ESPAÇO)'):(K.touch?'Apanha uma bola · toca em Apanhar para a agarrar no ar':'Apanha uma bola · E para a agarrar no ar');}
 K._dbg=()=>({state,score,a:alive(0).length,b:alive(1).length,me:me&&[+me.x.toFixed(1),+me.z.toFixed(1),!!me.hold,me.alive]});
 K.me=()=>state==='play'&&me?me.g:null;
 K.loop(update);menu();
