@@ -716,7 +716,7 @@ function buildGun(id){while(vGun.children.length)vGun.remove(vGun.children[0]);c
  if(pistol){b(g,.06,.07,.08,.0,-.12,.03,M.glove);b(g,.055,.06,.07,-.03,-.13,.02,M.glove);b(g,.075,.075,.34,.03,-.17,.22,M.sleeve,.25);b(g,.075,.075,.34,-.08,-.18,.2,M.sleeve,.3).rotation.y=-.35}
  else{b(g,.06,.07,.09,.025,-.12,.05,M.glove);b(g,.075,.075,.36,.06,-.16,.26,M.sleeve,.2);const lz=id==='mp5'?-.25:id==='p90'?-.2:-.3;b(g,.065,.06,.1,-.02,-.095,lz,M.glove);const s=b(g,.075,.075,.42,-.12,-.16,lz+.22,M.sleeve,.15);s.rotation.y=-.45}
  flashMesh.position.set(0,-.045,mz);g.add(flashMesh);vGun.userData.mz=mz;vGun.userData.pistol=pistol}
-const HIP=new T.Vector3(.12,-.12,-.4),ADSP=new T.Vector3(0,-.0,-.24);vRoot.scale.setScalar(.8);
+const HIP=new T.Vector3(.12,-.12,-.4),ADSP=new T.Vector3(0,-.085,-.3);vRoot.scale.setScalar(.8);
 let adsK=0,vKick=0,vBob=0,sprK=0,bobK=0,swayX=0,swayY=0,drawT=0,relAnim=0;
 function curW(){return WEAPONS[me.inv[me.cur].id]}
 function playerModel(){if(me.model)scene.remove(me.model.g);me.model=makeModel(G.mode==='ffa'?0:me.team,me.inv[me.cur].id,0,false);{const c=document.createElement('canvas');c.width=96;c.height=48;const g=c.getContext('2d');g.fillStyle=G.mode==='ffa'?'#e8c25a':TEAMC[me.team];g.strokeStyle='#000';g.lineWidth=3;g.beginPath();g.roundRect?g.roundRect(6,4,84,26,6):g.rect(6,4,84,26);g.fill();g.stroke();g.beginPath();g.moveTo(38,30);g.lineTo(58,30);g.lineTo(48,44);g.closePath();g.fill();g.stroke();g.fillStyle='#fff';g.font='bold 20px Oswald,Impact,sans-serif';g.textAlign='center';g.fillText('TU',48,25);
