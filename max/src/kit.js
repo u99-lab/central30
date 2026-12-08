@@ -1,3 +1,22 @@
+// Reinício dos dados partilhados das Centrais.
+try {
+  const RESET = '2026-12-08-reset2';
+  const owned = k => typeof k === 'string' && /^(?:c30|central30|craques3d[._-]|vfig[._-]|patrao[._-]|jdc[._-]|aeronaut[._-]|baia-escarlate-|rotadosol[._-]|cq[._-]|lr[-._]|ea[._-]|pn[._-]|csl_|max[._-]|poeira[._-]|megaRacer3D_|arenabrawl3d$|cubolandia-|onze-elite-|shapelivre(?:\.|\d|$)|football3d_)/i.test(k);
+  if ((localStorage.getItem('c30.reset')||'') < RESET) {
+    const del = [];
+    for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if(owned(k)) del.push(k); }
+    del.forEach(k=>localStorage.removeItem(k));
+    localStorage.setItem('c30.reset', RESET);
+    if (del.length) window.__C30_DID_RESET=true;
+  }
+  if ((sessionStorage.getItem('c30.reset')||'') < RESET) {
+    const del=[];
+    for (let i=0;i<sessionStorage.length;i++) { const k=sessionStorage.key(i); if(owned(k)) del.push(k); }
+    del.forEach(k=>sessionStorage.removeItem(k));
+    sessionStorage.setItem('c30.reset',RESET);
+  }
+} catch(e) {}
+
 // Kit comum dos jogos novos da Central 30 MAX (motor, comandos, som, menus).
 (()=>{'use strict';
 const K=window.K={time:0,paused:false,inGame:false,shake:0};
