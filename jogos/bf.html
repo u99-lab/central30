@@ -35,6 +35,7 @@ body.playing .hud{display:block}
 #cap .bar{height:8px;background:#0009;border-radius:4px;overflow:hidden;margin-top:4px;position:relative}
 #cap .bar i{position:absolute;top:0;bottom:0;left:50%}
 #vitals{position:absolute;left:14px;top:12px;width:min(240px,40vw)}
+#whoami{display:flex;align-items:center;gap:7px;margin:0 0 8px;padding:5px 8px;border-radius:6px;font:600 13px/1.2 Barlow,system-ui,sans-serif;color:#fff;background:var(--tc,#5b9cf0)}#whoami b{font:700 15px Oswald,Impact,sans-serif;letter-spacing:.06em}
 .vb{height:9px;background:#0009;border-radius:2px;overflow:hidden;margin-top:4px}
 .vb i{display:block;height:100%;transition:width .12s}
 #hpB{background:linear-gradient(#e9f0dc,#b8c4a4)}#arB{background:linear-gradient(#8fc3ff,#4f86d0)}
@@ -139,7 +140,7 @@ body.tm #ammo{font-size:30px}
   <div id="tickets"><div class="tk" id="tkB"><span class="num" id="tkBn">200</span><div class="bar"><i id="tkBb" style="width:100%"></i></div></div><div id="flags"></div><div class="tk" id="tkR"><span class="num" id="tkRn">200</span><div class="bar"><i id="tkRb" style="width:100%"></i></div></div></div>
   <div id="timer"></div>
   <div id="cap" class="pnl"><span id="capT">A capturar A</span><div class="bar"><i id="capB"></i></div></div>
-  <div id="vitals" class="pnl"><div style="display:flex;justify-content:space-between"><span>Vida</span><span class="num" id="hpN">100</span></div><div class="vb"><i id="hpB" style="width:100%"></i></div><div class="vb" id="arW"><i id="arB" style="width:0%"></i></div><div class="num" id="money">0 €</div><div style="font-size:12px;opacity:.75" id="gear"></div></div>
+  <div id="vitals" class="pnl"><div id="whoami"></div><div style="display:flex;justify-content:space-between"><span>Vida</span><span class="num" id="hpN">100</span></div><div class="vb"><i id="hpB" style="width:100%"></i></div><div class="vb" id="arW"><i id="arB" style="width:0%"></i></div><div class="num" id="money">0 €</div><div style="font-size:12px;opacity:.75" id="gear"></div></div>
   <canvas id="mini" width="380" height="380"></canvas>
   <div id="feed"></div>
   <div id="toasts"></div>
@@ -164,7 +165,7 @@ body.tm #ammo{font-size:30px}
   <h3>Câmara</h3><div class="opts" id="optCam"></div>
   <h3>Mira</h3><div class="opts" id="optCross"></div>
   <h3>Dificuldade</h3><div class="opts" id="optDiff"></div>
-  <div class="row"><button class="btn" id="play">Entrar na batalha</button><button class="btn ghost" id="menuShop">Loja</button><span>Dinheiro: <b class="gold num" id="menuMoney">0 €</b></span></div>
+  <div class="row"><button class="btn" id="play">Entrar na batalha</button><button class="btn ghost" id="menuShop">Loja</button><button class="btn ghost" id="resetData">Reiniciar dados</button><span>Dinheiro: <b class="gold num" id="menuMoney">0 €</b></span></div>
   <h3>Controlos</h3>
   <div class="keys"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover</div><div><kbd>Rato</kbd> olhar · <kbd>Clique</kbd> disparar</div><div><kbd>Botão direito</kbd> ou <kbd>E</kbd> mira / luneta</div><div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> trocar arma · roda</div><div><kbd>R</kbd> recarregar</div><div><kbd>G</kbd> granada · <kbd>4</kbd> faca</div><div><kbd>Shift</kbd> correr · <kbd>Espaço</kbd> saltar</div><div><kbd>C</kbd> agachar · <kbd>V</kbd> modo de tiro</div><div><kbd>B</kbd> loja · <kbd>Tab</kbd> pontuação</div><div><kbd>H</kbd> kit médico · <kbd>Esc</kbd> pausa</div><div><kbd>T</kbd> 1ª / 3ª pessoa</div></div>
 </div></div>
@@ -243,7 +244,8 @@ const MAPS=[
 ];
 
 /* ================= SAVE ================= */
-const SAVE_KEY='c30-frontline2-v1';
+const SAVE_KEY='c30-frontline2-v2';
+const SAVE_DEF=()=>({money:2500,owned:['m4','glock'],prim:'m4',sec:'glock',sens:1,diff:1,mode:'conquest',team:0,rounds:false,tp:false,ff:true,map:'vale',cross:0});
 const save={money:2500,owned:['m4','glock'],prim:'m4',sec:'glock',sens:1,diff:1,mode:'conquest',team:0,rounds:false,tp:false,ff:true,map:'vale',cross:0};
 try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&typeof s==='object'){
  if(Number.isFinite(s.money))save.money=clamp(Math.floor(s.money),0,1e8);
@@ -641,6 +643,9 @@ let boomT=0;
 function canHit(a,b){return a!==b&&(G.ff||hostile(a,b))}
 function hostile(a,b){if(a===b)return false;if(G.mode==='ffa')return true;return a.team!==b.team}
 const BOT_WEAPONS=['m4','m4','ak','ak','mp5','scar','spas','m249','awm','p90'];
+const MYC=()=>G&&G.mode==='ffa'?TEAMC[0]:TEAMC[me?me.team:0],ENC=()=>G&&G.mode==='ffa'?TEAMC[1]:TEAMC[me?1-me.team:1];
+function teamHudColors(){for(const [id,c,p] of [['tkBn',MYC(),'color'],['tkRn',ENC(),'color'],['tkBb',MYC(),'background'],['tkRb',ENC(),'background']]){const e=$(id);if(e)e.style[p]=c}}
+const MYNAME=String(window.__C30_NAME__||'').trim().slice(0,18)||'Soldado';
 function startMatch(){
  audio();
  for(const s of soldiers)if(s.model)scene.remove(s.model.g);soldiers.length=0;parts.length=0;tracers.length=0;projs.length=0;iDec.count=0;
@@ -649,6 +654,8 @@ function startMatch(){
  for(const f of FLAGS){f.owner=-1;f.prog=0}
  if(mode==='conquest'){FLAGS[0].owner=0;FLAGS[0].prog=1;FLAGS[2].owner=1;FLAGS[2].prog=-1;if(save.team===1){}}
  me=newSoldier({name:'Tu',isPlayer:true,team:mode==='ffa'?0:save.team});
+ {const wa=$('whoami'),nm=esc(MYNAME);if(mode==='ffa'){wa.style.setProperty('--tc','#7a6a3a');wa.innerHTML=`<b>TU</b> ${nm} · todos contra todos`}else{wa.style.setProperty('--tc',TEAMC[me.team]);wa.innerHTML=`<b>TU</b> ${nm} · Equipa ${me.team?'Vermelha':'Azul'}`}
+  teamHudColors();setTimeout(()=>toast(mode==='ffa'?'Tu estás sozinho: todos são inimigos':`Tu és da equipa ${me.team?'Vermelha':'Azul'}: setas ${me.team?'vermelhas':'azuis'} são colegas`),400)}
  me.inv={1:mk(save.prim),2:mk(save.sec),4:mk('knife')};me.cur=1;me.gren=1;me.med=1;me.armor=0;me.helmet=false;
  const names=[...NAMES].sort(()=>Math.random()-.5);
  const nb=G.rounds?(mode==='ffa'?7:11):(mode==='ffa'?11:19),half=G.rounds?5:9;
@@ -710,7 +717,8 @@ function buildGun(id){while(vGun.children.length)vGun.remove(vGun.children[0]);c
 const HIP=new T.Vector3(.12,-.12,-.4),ADSP=new T.Vector3(0,-.0,-.24);vRoot.scale.setScalar(.8);
 let adsK=0,vKick=0,vBob=0,swayX=0,swayY=0,drawT=0,relAnim=0;
 function curW(){return WEAPONS[me.inv[me.cur].id]}
-function playerModel(){if(me.model)scene.remove(me.model.g);me.model=makeModel(G.mode==='ffa'?0:me.team,me.inv[me.cur].id,0,false);scene.add(me.model.g)}
+function playerModel(){if(me.model)scene.remove(me.model.g);me.model=makeModel(G.mode==='ffa'?0:me.team,me.inv[me.cur].id,0,false);{const c=document.createElement('canvas');c.width=96;c.height=48;const g=c.getContext('2d');g.fillStyle=G.mode==='ffa'?'#e8c25a':TEAMC[me.team];g.strokeStyle='#000';g.lineWidth=3;g.beginPath();g.roundRect?g.roundRect(6,4,84,26,6):g.rect(6,4,84,26);g.fill();g.stroke();g.beginPath();g.moveTo(38,30);g.lineTo(58,30);g.lineTo(48,44);g.closePath();g.fill();g.stroke();g.fillStyle='#fff';g.font='bold 20px Oswald,Impact,sans-serif';g.textAlign='center';g.fillText('TU',48,25);
+ const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true,sizeAttenuation:false,fog:false}));sp.scale.set(.08,.04,1);sp.position.y=2.25;sp.renderOrder=6;me.model.g.add(sp)}scene.add(me.model.g)}
 function equipView(){buildGun(me.inv[me.cur].id);playerModel();drawT=.45;me.relT=0;me.fireT=.3;renderSlots()}
 function switchTo(slot){if(!me.alive||!me.inv[slot]||slot===me.cur||me.throwT>0)return;me.cur=slot;equipView();beep(500,.05,.08,'triangle',900)}
 function cycleW(d){const ks=[1,2,4].filter(k=>me.inv[k]);let i=ks.indexOf(me.cur);switchTo(ks[(i+d+ks.length)%ks.length])}
@@ -914,8 +922,8 @@ function hud(){const it=me.inv[me.cur],w=WEAPONS[it.id];
  st('wname',w.n);const am=w.melee?'—':`${it.mag} <small>/ ${it.res}</small>`;if(hc.am!==am){hc.am=am;$('ammo').innerHTML=am}
  st('wmode',w.melee?'Corpo a corpo':me.relT>0?'A recarregar…':it.mag===0&&it.res===0?'Sem munição':w.auto?(fireMode[it.id]==='semi'?'Semi-automático (V)':'Automático (V)'):w.scope?'Ferrolho · luneta':'Semi-automático');
  if(G.mode==='conquest'){st('tkBn',G.tickets[me.team===1?1:0]);st('tkRn',G.tickets[me.team===1?0:1]);sw('tkBb',G.tickets[me.team===1?1:0]/2);sw('tkRb',G.tickets[me.team===1?0:1]/2);
-  for(const f of FLAGS){const e=$('fl'+f.id);if(!e)continue;const mine=f.owner===me.team,enemy=f.owner===1-me.team;e.style.borderColor=mine?TEAMC[0]:enemy?TEAMC[1]:'#fff3';e.style.background=mine?'#5b9cf055':enemy?'#ef5a4055':'#333a';
-   const k=me.team===0?f.prog:-f.prog;const i=e.firstChild;i.style.height=Math.abs(k)*100+'%';i.style.background=k>0?TEAMC[0]:TEAMC[1]}}
+  for(const f of FLAGS){const e=$('fl'+f.id);if(!e)continue;const mine=f.owner===me.team,enemy=f.owner===1-me.team;e.style.borderColor=mine?MYC():enemy?ENC():'#fff3';e.style.background=mine?MYC()+'55':enemy?ENC()+'55':'#333a';
+   const k=me.team===0?f.prog:-f.prog;const i=e.firstChild;i.style.height=Math.abs(k)*100+'%';i.style.background=k>0?MYC():ENC()}}
  else if(G.rounds){const c=aliveTeams();if(G.mode==='ffa'){let lead=0;for(const [k,v] of G.wins)if(k!==me)lead=Math.max(lead,v);st('tkBn',G.wins.get(me)||0);st('tkRn',lead);sw('tkBb',(G.wins.get(me)||0)/G.roundGoal*100);sw('tkRb',lead/G.roundGoal*100)}
   else{st('tkBn',G.wins.get(me.team)||0);st('tkRn',G.wins.get(1-me.team)||0);sw('tkBb',(G.wins.get(me.team)||0)/G.roundGoal*100);sw('tkRb',(G.wins.get(1-me.team)||0)/G.roundGoal*100)}}
  else if(G.mode==='tdm'){st('tkBn',G.kills[me.team]);st('tkRn',G.kills[1-me.team]);sw('tkBb',G.kills[me.team]/G.goal*100);sw('tkRb',G.kills[1-me.team]/G.goal*100)}
@@ -927,7 +935,7 @@ function hud(){const it=me.inv[me.cur],w=WEAPONS[it.id];
  let inF=null;if(G.mode==='conquest'&&me.alive)for(const f of FLAGS)if(Math.hypot(me.pos.x-f.x,me.pos.z-f.z)<f.r)inF=f;
  $('cap').style.display=inF?'block':'none';if(inF){const k=me.team===0?inF.prog:-inF.prog,c=inF.cnt||[0,0],us=c[me.team],them=c[1-me.team];
   st('capT',us>them?(k>=1?`Bandeira ${inF.id} segura`:`A capturar ${inF.id}…`):them>us?`Inimigos a capturar ${inF.id}!`:us?`Bandeira ${inF.id} em disputa`:`Bandeira ${inF.id}`);
-  const bi=$('capB');bi.style.background=k>=0?TEAMC[0]:TEAMC[1];if(k>=0){bi.style.left='50%';bi.style.width=k*50+'%'}else{bi.style.left=(50+k*50)+'%';bi.style.width=-k*50+'%'}}
+  const bi=$('capB');bi.style.background=k>=0?MYC():ENC();if(k>=0){bi.style.left='50%';bi.style.width=k*50+'%'}else{bi.style.left=(50+k*50)+'%';bi.style.width=-k*50+'%'}}
  // hint
  let hint='';if(it.mag===0&&it.res>0&&!w.melee&&me.relT<=0)hint='Carrega R para recarregar';else if(it.mag===0&&it.res===0&&!w.melee)hint='Sem munição: troca de arma (1/2) ou compra na loja (B)';else if(me.hp<45&&me.med>0)hint='Vida baixa: H para usar kit médico';
  if(me.alive)st('hint',hint);$('lockMsg').style.display=!touchMode&&lockOK&&!locked&&me.alive&&!G.paused?'block':'none';if(!lockOK&&!touchMode&&me.alive&&!hint)st('hint','Mantém um botão do rato carregado e arrasta para olhar');
@@ -943,11 +951,11 @@ drawMapImg();
 function drawMini(){const W=380,S=760/(MAP*2),Z=2.2;mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,W,W);mg.save();mg.beginPath();mg.arc(W/2,W/2,W/2-2,0,7);mg.clip();mg.translate(W/2,W/2);mg.rotate(me.yaw);mg.scale(Z,Z);
  mg.drawImage(MAPIMG,-(me.pos.x+MAP)*S,-(me.pos.z+MAP)*S);
  const P2=(x,z)=>[(x-me.pos.x)*S,(z-me.pos.z)*S];
- if(G.mode==='conquest')for(const f of FLAGS){const [x,y]=P2(f.x,f.z);mg.fillStyle=f.owner===me.team?TEAMC[0]:f.owner===1-me.team?TEAMC[1]:'#ddd';mg.beginPath();mg.arc(x,y,f.r*S,0,7);mg.globalAlpha=.35;mg.fill();mg.globalAlpha=1;mg.save();mg.translate(x,y);mg.rotate(-me.yaw);mg.font='bold 9px Oswald,sans-serif';mg.textAlign='center';mg.fillStyle='#fff';mg.fillText(f.id,0,3);mg.restore()}
- for(const s of soldiers){if(!s.alive||s===me)continue;const friend=!hostile(me,s);if(!friend&&G.t-s.lastShot>2.5)continue;const [x,y]=P2(s.pos.x,s.pos.z);mg.fillStyle=friend?TEAMC[0]:TEAMC[1];mg.beginPath();mg.arc(x,y,2.6/Z*1.4,0,7);mg.fill()}
+ if(G.mode==='conquest')for(const f of FLAGS){const [x,y]=P2(f.x,f.z);mg.fillStyle=f.owner===me.team?MYC():f.owner===1-me.team?ENC():'#ddd';mg.beginPath();mg.arc(x,y,f.r*S,0,7);mg.globalAlpha=.35;mg.fill();mg.globalAlpha=1;mg.save();mg.translate(x,y);mg.rotate(-me.yaw);mg.font='bold 9px Oswald,sans-serif';mg.textAlign='center';mg.fillStyle='#fff';mg.fillText(f.id,0,3);mg.restore()}
+ for(const s of soldiers){if(!s.alive||s===me)continue;const friend=!hostile(me,s);if(!friend&&G.t-s.lastShot>2.5)continue;const [x,y]=P2(s.pos.x,s.pos.z);mg.fillStyle=friend?MYC():ENC();mg.beginPath();mg.arc(x,y,2.6/Z*1.4,0,7);mg.fill()}
  mg.restore();mg.fillStyle='#e8c25a';mg.beginPath();mg.moveTo(W/2,W/2-12);mg.lineTo(W/2+7,W/2+8);mg.lineTo(W/2,W/2+4);mg.lineTo(W/2-7,W/2+8);mg.fill();
  mg.font='bold 22px Oswald,sans-serif';mg.fillStyle='#fff';mg.textAlign='center';mg.fillText('N',W/2+Math.sin(me.yaw)*(W/2-22),W/2-Math.cos(me.yaw)*(W/2-22)+8)}
-function boardHTML(){const row=s=>`<tr class="${s.isPlayer?'me':''}"><td>${esc(s.name)}${s.tks?` <span class="cr">(${s.tks} colega${s.tks>1?'s':''})</span>`:''}</td><td>${s.kills}</td><td>${s.deaths}</td><td>${s.score}</td></tr>`;const head='<tr><th>Soldado</th><th>Abates</th><th>Mortes</th><th>Pontos</th></tr>';
+function boardHTML(){const row=s=>`<tr class="${s.isPlayer?'me':''}"><td>${s.isPlayer?'<b>TU</b> · '+esc(MYNAME):esc(s.name)}${s.tks?` <span class="cr">(${s.tks} colega${s.tks>1?'s':''})</span>`:''}</td><td>${s.kills}</td><td>${s.deaths}</td><td>${s.score}</td></tr>`;const head='<tr><th>Soldado</th><th>Abates</th><th>Mortes</th><th>Pontos</th></tr>';
  if(G.mode==='ffa'){return `<table>${head}${[...soldiers].sort((a,b)=>b.kills-a.kills).map(row).join('')}</table>`}
  return `<div class="cols">${[me.team,1-me.team].map(t=>`<div><h3 class="${t?'cr':'cb'}">${TEAMN[t]}</h3><table>${head}${soldiers.filter(s=>s.team===t).sort((a,b)=>b.score-a.score).map(row).join('')}</table></div>`).join('')}</div>`}
 
@@ -1000,7 +1008,9 @@ function openDead(att,w,head){$('deadTxt').textContent=att&&att!==me?`${att.name
 function updRespawnBtn(){const b=$('respawn');if(!me||me.alive)return;b.disabled=me.respawnT>0;b.textContent=me.respawnT>0?`Voltar em ${Math.ceil(me.respawnT)}…`:'Voltar ao combate'}
 $('spawnOpts').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;spawnSel=b.dataset.sp;for(const x of $('spawnOpts').children)x.classList.toggle('on',x===b)});
 $('respawn').onclick=()=>{if(me.respawnT>0)return;spawnPlayer(spawnSel);show(null);lockPointer()};
-$('deadShop').onclick=()=>openShop('dead');$('menuShop').onclick=()=>openShop('menu');$('pShop').onclick=()=>openShop('pause');
+$('deadShop').onclick=()=>openShop('dead');$('menuShop').onclick=()=>openShop('menu');
+$('resetData').onclick=()=>{if(!confirm('Apagar todo o progresso do FRONTLINE (dinheiro, armas compradas e opções) e começar do zero?'))return;try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem('c30-frontline2-v1')}catch(e){}
+ const d=SAVE_DEF();for(const k of Object.keys(save))delete save[k];Object.assign(save,d);persist();if(MD!==MAPS[0]){MD=MAPS[0];buildWorld(false)}applyCross();renderMenu();toast('Dados reiniciados: começas com 2500 €')};$('pShop').onclick=()=>openShop('pause');
 $('play').onclick=()=>startMatch();$('again').onclick=()=>startMatch();
 function toMenu(){G=null;document.body.classList.remove('playing');for(const s of soldiers)if(s.model)scene.remove(s.model.g);soldiers.length=0;me=null;show('menu');renderMenu()}
 $('endMenu').onclick=toMenu;$('quit').onclick=toMenu;
