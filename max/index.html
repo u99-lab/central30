@@ -486,7 +486,7 @@ updateKeepChip();
 'use strict';
 // Interface da Central 30 MAX (ecrã tipo consola: destaque + prateleiras). O motor dos jogos está nos outros scripts.
 const STAR='<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
-const KB={"fo":5184,"oe":999,"jc":2709,"pn":2477,"ea":2354,"an":875,"cr":456,"be":399,"ct":363,"fb":359,"pr":293,"rs":211,"mr":154,"cm":110,"cq":108,"ab":95,"cb":94,"sl":90,"lr":86,"cl":84,"bf":67,"aa":57,"tb":56,"ns":63,"sk":53,"bb":136,"pl":51,"kt":47,"tx":47,"pe":43,"rn":38,"f5":38,"mg":37,"mt":37,"bq":36,"dr":36,"bw":35,"ej":34,"la":34,"co":33,"mo":32,"vp":32,"ps":31,"ah":30,"to":27};
+const KB={"fo":5192,"oe":999,"jc":2709,"pn":2477,"ea":2354,"an":875,"cr":456,"be":399,"ct":363,"fb":359,"pr":293,"rs":211,"mr":154,"cm":110,"cq":108,"ab":95,"cb":94,"sl":90,"lr":86,"cl":84,"bf":67,"aa":57,"tb":56,"ns":63,"sk":53,"bb":136,"pl":51,"kt":47,"tx":47,"pe":43,"rn":38,"f5":38,"mg":37,"mt":37,"bq":36,"dr":36,"bw":35,"ej":34,"la":34,"co":33,"mo":32,"vp":32,"ps":31,"ah":30,"to":27};
 const NEW=new Set(['tx', 'f5', 'dr', 'pe', 'kt', 'rn', 'bq', 'mg', 'mt', 'pl', 'ej', 'la', 'bw', 'mo', 'ah', 'to', 'co', 'ps', 'vp']);
 const GROUPS=[['Escola','Na escola',g=>g.genre==='Escola'||(g.tags||[]).includes('Escola')],['Desporto','Futebol e desporto',g=>g.genre==='Desporto'||(g.tags||[]).includes('Desporto')],['Volante','Ao volante',g=>['Corridas','Circuitos','Mundo aberto','Demolição'].includes(g.genre)],['Ação','Ação e aventura',g=>['Luta','Ação tática','Aviação','Construção'].includes(g.genre)]];
 let stats=read('c30.stats',{}),favs=read('c30.favs',[]);const F={q:'',genre:'Todos',fav:false,sort:'peso'};
