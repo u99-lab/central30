@@ -406,7 +406,7 @@ class Car{
       if(inp.jump){this.jumpT=0;this.canSecond=true;tone(330,.08,'triangle',.06);}
       const h=new V(this.vel.x,0,this.vel.z);this.yaw=h.lengthSq()>1?Math.atan2(h.x,h.z):(s>0?-Math.PI/2:Math.PI/2);
       this.pos.x=s*(W-2.1);
-    }else if(this.pos.y<=.25&&f.y<=.05){ // volta ao chão
+    }else if((this.pos.y<=.25&&f.y<=.05)||(this.pos.y<1.6&&f.y<.3)){ // volta ao chão (também quando vai quase na horizontal rente ao chão: antes ficava a andar deitado de lado, colado à parede)
       const ff=n.clone().multiplyScalar(Math.max(.35,-f.y)).add(new V(0,0,f.z)).normalize();
       this.wall=0;this.onGround=true;this.pos.y=0;this.pos.x=s*(W-2.2);this.yaw=Math.atan2(ff.x,ff.z);this.vel.copy(ff).multiplyScalar(Math.abs(sp));
     }
