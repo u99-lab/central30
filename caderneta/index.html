@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="pt-PT"><head>
 <script>
 try {
-  const RESET = '2026-12-09T12:00:00Z';
+  const RESET = '2026-12-09T21:00:00Z';
   /* reinício pedido a 9/12/2026: apaga mesmo tudo o que está guardado (progresso, coleção, definições, código de acesso) */
   const owned = k => typeof k === 'string';
   if ((localStorage.getItem('c30.reset')||'') < RESET) {
@@ -16,6 +16,14 @@ try {
     for (let i=0;i<sessionStorage.length;i++) { const k=sessionStorage.key(i); if(owned(k)) del.push(k); }
     del.forEach(k=>sessionStorage.removeItem(k));
     sessionStorage.setItem('c30.reset',RESET);
+  }
+} catch(e) {}
+/* reinício só da pass (9/12/2026): volta a pedir o código de acesso, com 5 entradas grátis primeiro; o progresso dos jogos fica */
+try {
+  const PR = 'pass-2026-12-09b';
+  if (localStorage.getItem('c30.passReset') !== PR) {
+    for (const st of [localStorage, sessionStorage]) for (const k of ['c30.pass','c30.pass2','c30.passN','c30.trialN','c30max.pass','c30max.pass2','c30max.passN','c30max.trialN']) { try { st.removeItem(k); } catch(e) {} }
+    localStorage.setItem('c30.passReset', PR);
   }
 } catch(e) {}
 </script>
