@@ -123,6 +123,7 @@ body.tm.playing #touch{display:block}
 #tCrouch{right:224px;bottom:30px}#tGren{right:220px;bottom:108px}#tSwap{right:44px;bottom:222px}#tMed{right:136px;bottom:200px;background:#2a8f4a99}#tMed.off{opacity:.35}
 #tShop{left:calc(50% - 96px);top:96px;width:auto;height:34px;padding:0 12px;border-radius:6px}
 #tCam{left:calc(50% + 8px);top:96px;width:auto;height:34px;padding:0 12px;border-radius:6px}
+#tPause{left:calc(50% + 72px);top:96px;width:44px;height:34px;padding:0;border-radius:6px;font-weight:800}
 #tStick{position:absolute;left:30px;bottom:40px;width:140px;height:140px;border-radius:50%;border:2px solid #fff3;background:#0003;pointer-events:none}
 #tStick i{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:#fff5}
 body.tm #mini{width:120px;height:120px;left:auto;right:14px;top:120px;bottom:auto}
@@ -154,7 +155,7 @@ body.tm #ammo{font-size:30px}
 </div>
 
 <div id="touch"><div id="tStick"><i id="tKnob"></i></div>
-  <button class="tbtn" id="tFire">FOGO</button><button class="tbtn" id="tAim">MIRA</button><button class="tbtn" id="tJump">SALTAR</button><button class="tbtn" id="tRel">RECARGA</button><button class="tbtn" id="tCrouch">AGACHAR</button><button class="tbtn" id="tSwap">TROCAR</button><button class="tbtn" id="tGren">GRANADA</button><button class="tbtn" id="tMed">+ VIDA</button><button class="tbtn" id="tShop">LOJA (B)</button><button class="tbtn" id="tCam">CÂM</button></div>
+  <button class="tbtn" id="tFire">FOGO</button><button class="tbtn" id="tAim">MIRA</button><button class="tbtn" id="tJump">SALTAR</button><button class="tbtn" id="tRel">RECARGA</button><button class="tbtn" id="tCrouch">AGACHAR</button><button class="tbtn" id="tSwap">TROCAR</button><button class="tbtn" id="tGren">GRANADA</button><button class="tbtn" id="tMed">+ VIDA</button><button class="tbtn" id="tShop">LOJA (B)</button><button class="tbtn" id="tCam">CÂM</button><button class="tbtn" id="tPause" aria-label="Pausa">II</button></div>
 
 <div class="ov show" id="menu"><div class="box">
   <h1>FRONTLINE <span>/ 30</span></h1>
@@ -183,7 +184,7 @@ body.tm #ammo{font-size:30px}
 <div class="ov" id="dead" style="background:rgba(40,6,4,.45)"><div class="box" style="width:min(560px,100%)">
   <h2>Abatido</h2><p id="deadTxt" class="sub"></p>
   <h3>Escolhe onde voltar</h3><div class="opts" id="spawnOpts"></div>
-  <div class="row"><button class="btn" id="respawn">Voltar ao combate</button><button class="btn ghost" id="deadShop">Loja</button></div>
+  <div class="row"><button class="btn" id="respawn">Voltar ao combate</button><button class="btn ghost" id="deadShop">Loja</button><button class="btn ghost" id="deadQuit">Sair para o menu</button></div>
 </div></div>
 
 <div class="ov" id="pause"><div class="box" style="width:min(560px,100%)">
@@ -1015,7 +1016,7 @@ $('respawn').onclick=()=>{if(me.respawnT>0)return;spawnPlayer(spawnSel);show(nul
 $('deadShop').onclick=()=>openShop('dead');$('menuShop').onclick=()=>openShop('menu');$('pShop').onclick=()=>openShop('pause');
 $('play').onclick=()=>startMatch();$('again').onclick=()=>startMatch();
 function toMenu(){G=null;document.body.classList.remove('playing');for(const s of soldiers)if(s.model)scene.remove(s.model.g);soldiers.length=0;me=null;show('menu');renderMenu()}
-$('endMenu').onclick=toMenu;$('quit').onclick=toMenu;
+$('endMenu').onclick=toMenu;$('quit').onclick=toMenu;$('deadQuit').onclick=toMenu;/* no telemóvel/iPad não havia forma de pausar e sair a meio da partida */
 $('resume').onclick=()=>{show(null);G.paused=false;lockPointer()};
 $('sens').value=save.sens;$('sensV').textContent=save.sens.toFixed(1);$('sens').oninput=e=>{save.sens=+e.target.value;$('sensV').textContent=save.sens.toFixed(1);persist()};
 function pauseGame(){if(!G||G.over||!me.alive||G.paused)return;G.paused=true;show('pause')}
@@ -1053,7 +1054,7 @@ $('gl').addEventListener('touchstart',e=>{e.preventDefault();audio();if(!touchMo
 $('gl').addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===stick.id){stick.x=t.clientX;stick.y=t.clientY}else if(t.identifier===look.id){lookDX+=(t.clientX-look.x)*2.2;lookDY+=(t.clientY-look.y)*2.2;look.x=t.clientX;look.y=t.clientY}}},{passive:false});
 const tEnd=e=>{for(const t of e.changedTouches){if(t.identifier===stick.id)stick.id=null;if(t.identifier===look.id)look.id=null}};$('gl').addEventListener('touchend',tEnd);$('gl').addEventListener('touchcancel',tEnd);
 function tb(id,down,up){const el=$(id);el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();audio();if(G&&!G.paused&&me&&me.alive||id==='tShop')down()},{passive:false});if(up)el.addEventListener('touchend',e=>{e.preventDefault();up()},{passive:false})}
-tb('tFire',()=>{triggerHeld=true},()=>{triggerHeld=false;semiReady=true});tb('tAim',()=>{aimHeld=!aimHeld});tb('tJump',jump);tb('tRel',reload);tb('tCrouch',()=>{me.crouch=!me.crouch});tb('tSwap',()=>cycleW(1));tb('tGren',throwGren);tb('tMed',()=>{if(me.med<=0)toast('Sem kits médicos: compra na loja');else if(me.hp>=100)toast('Já tens a vida cheia');else useMed()});tb('tCam',()=>{save.tp=!save.tp;persist()});tb('tShop',()=>{if(G&&!G.over)openShop('game')});
+tb('tPause',()=>pauseGame());tb('tFire',()=>{triggerHeld=true},()=>{triggerHeld=false;semiReady=true});tb('tAim',()=>{aimHeld=!aimHeld});tb('tJump',jump);tb('tRel',reload);tb('tCrouch',()=>{me.crouch=!me.crouch});tb('tSwap',()=>cycleW(1));tb('tGren',throwGren);tb('tMed',()=>{if(me.med<=0)toast('Sem kits médicos: compra na loja');else if(me.hp>=100)toast('Já tens a vida cheia');else useMed()});tb('tCam',()=>{save.tp=!save.tp;persist()});tb('tShop',()=>{if(G&&!G.over)openShop('game')});
 
 /* ================= PLAYER UPDATE ================= */
 function playerUpdate(dt){const w=curW(),it=me.inv[me.cur],frozen=G.rounds&&G.freeze>0;
