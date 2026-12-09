@@ -1,14 +1,14 @@
 {
-  "geradoEm": "2026-12-09T16:56:03.483Z",
-  "totalBytes": 5269030,
-  "totalGzip": 4532847,
+  "geradoEm": "2026-12-09T19:23:57.185Z",
+  "totalBytes": 5274831,
+  "totalGzip": 4534897,
   "metaInicialGzip": 12000000,
   "limiteRevisao": 20000000,
   "metaEdicaoCompleta": 400000000,
   "categorias": {
     "motor e código": {
-      "bytes": 862890,
-      "gzip": 242764,
+      "bytes": 868691,
+      "gzip": 244814,
       "files": 1
     },
     "interface": {
