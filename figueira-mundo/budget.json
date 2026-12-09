@@ -1,0 +1,26 @@
+{
+  "geradoEm": "2026-12-09T16:56:03.483Z",
+  "totalBytes": 5269030,
+  "totalGzip": 4532847,
+  "metaInicialGzip": 12000000,
+  "limiteRevisao": 20000000,
+  "metaEdicaoCompleta": 400000000,
+  "categorias": {
+    "motor e código": {
+      "bytes": 862890,
+      "gzip": 242764,
+      "files": 1
+    },
+    "interface": {
+      "bytes": 12322,
+      "gzip": 3644,
+      "files": 2
+    },
+    "dados reais do mundo": {
+      "bytes": 4393818,
+      "gzip": 4286439,
+      "files": 12
+    }
+  },
+  "ficheiros": 15
+}

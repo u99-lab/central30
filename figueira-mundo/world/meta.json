@@ -1,0 +1,20 @@
+{
+ "version": "2.0.0",
+ "origin": [
+  40.1497,
+  -8.8668
+ ],
+ "bounds": [
+  -5600.0,
+  -11184.0,
+  5600.0,
+  5200.0
+ ],
+ "hstep": 8.0,
+ "cstep": 4.0,
+ "cover": [
+  2800,
+  4096
+ ],
+ "fontes": "Overture Maps Foundation (release 2026-11-18.0; ODbL/CDLA-Permissive) com dados OpenStreetMap; relevo Terrarium (Mapzen/AWS Open Data, SRTM)"
+}
