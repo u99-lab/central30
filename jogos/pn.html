@@ -4303,7 +4303,7 @@ renderer.toneMappingExposure = 0.56;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xb8c8d8, 0.0013);
-const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 1800);
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 2600);
 camera.position.set(0, 10, 20);
 
 const rt = new THREE.WebGLRenderTarget(innerWidth * PIXEL_RATIO, innerHeight * PIXEL_RATIO, { type: THREE.HalfFloatType, samples: (LOW_DEV ? 2 : 4) });
@@ -5016,7 +5016,8 @@ function buildTrees() {
 // ============================================================ MOUNTAINS (backdrop)
 function buildMountains() {
   const seg = 160, rings = 6, pos = [], col = [], idx = [];
-  const r0 = 900, r1 = 1350;
+  /* o anel começava a 900 m, mas os cantos da cidade ficam a ~1230 m do centro: as montanhas apareciam no meio das estradas. Agora começam já fora da cidade */
+  const r0 = Math.ceil(EDGE * Math.SQRT2) + 60, r1 = r0 + 450;
   const c = new THREE.Color();
   for (let r = 0; r <= rings; r++) for (let s = 0; s <= seg; s++) {
     const a = s / seg * TAU, t = r / rings, rad = lerp(r0, r1, t);
