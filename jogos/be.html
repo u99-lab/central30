@@ -5269,7 +5269,7 @@ function buildMansion(B, f, C, I, H) {
   B.box(ox + 5, 0.11, oz + 3, ox + 9.5, 0.13, oz + 8, C('#6b7b8c'));
   S.bed = { x: x1 - 5.90, z: oz + 6, label: 'Cama: dormir / guardar' };
   S.wardrobe = { x: ox + 6, z: z1 - 1.8, label: 'Armário: mudar de roupa' };
-  S.pc = { x: ox + 10.2, z: z1 - 2.0, label: 'Computador: banco e encomendas' };
+  S.pc = { x: ox + 10.2, z: z1 - 2.0, label: 'Computador: banco e estatísticas' };
   // ---- ginásio / garagem ----
   f(ox + 6, 0.1, z0 + 5, ox + 7, 0.55, z0 + 7, '#222222'); B.box(ox + 5.4, 1.1, z0 + 5.9, ox + 7.6, 1.16, z0 + 6.1, C('#9aa0a6'));
   for (const bx of [ox + 5.4, ox + 7.4]) B.box(bx, 0.8, z0 + 5.6, bx + 0.2, 1.45, z0 + 6.4, C('#111111'));
@@ -5485,8 +5485,6 @@ function mansionUse(key) {
       homeMenu('COMPUTADOR', [
         { name: 'Banco', desc: `Na carteira ${fmtMoney(player.money)} · no cofre ${fmtMoney(H.safe)} · rendas ${fmtMoney(inc)} por dia · dívida ${fmtMoney(progress.economy.debt)}`, tag: '', run() { return true; } },
         { name: 'Pagar dívida', desc: 'Paga até ao saldo disponível. Dívida: '+fmtMoney(progress.economy.debt), run() { settleGameDebt(); return true; } },
-        { name: 'Encomendar um desportivo', desc: 'Entregue à porta de casa, já melhorado na oficina', price: 3000, can: () => !homeOwnedCars().includes('sport'), cant: 'Já tens este carro na garagem', run() { orderHomeCar('sport', '#ff4a2b'); hud.toast('O teu desportivo está à porta.'); return true; } },
-        { name: 'Encomendar uma mota', desc: 'Entregue à porta de casa', price: 1200, can: () => !homeOwnedCars().includes('moto'), cant: 'Já tens esta mota na garagem', run() { orderHomeCar('moto', '#111111'); hud.toast('A tua mota está à porta.'); return true; } },
         { name: 'Ver estatísticas', desc: `Abates ${player.stats.kills} · assaltos ${player.stats.robs || 0} · táxi ${player.stats.fares || 0} · saltos ${progress.jumps.length}`, tag: '', run() { return true; } },
         { name: 'Desligar', desc: '', tag: '', run() { closeShop(); } },
       ]); break;
