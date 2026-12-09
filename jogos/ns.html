@@ -504,7 +504,7 @@ function addPad(x,z,big){
     pl.position.y=2;g.add(pl);g.userData.pillar=pl;}
   scene.add(g);pads.push({x,z,big,t:0,g,glow,orb});
 }
-for(const sx of[-1,1]){addPad(sx*(W-6),0,true);for(const sz of[-1,1])addPad(sx*(W-9),sz*(L-10),true);}
+for(const sx of[-1,1]){addPad(sx*(W-6),0,true);for(const sz of[-1,1])addPad(sx*(W-12),sz*(L-14),true);}/* os dos cantos ficavam para lá da parede cortada na diagonal (fora do campo); agora ficam dentro, com folga */
 [[0,20],[0,44],[18,26],[12,0],[28,12],[10,50],[24,40],[0,8]].map(([x,z])=>[x*1.85,z*1.8]).forEach(([x,z])=>{
   const s=new Set();for(const sx of[-1,1])for(const sz of[-1,1]){const k=(sx*x)+','+(sz*z);if(!s.has(k)){s.add(k);addPad(sx*x,sz*z,false);}}
 });
