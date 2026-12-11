@@ -85,10 +85,10 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
   <section class="hero">
     <div>
       <div class="eyebrow">7.º ano · interativo</div>
-      <h1><em>60</em> coisas para aprender</h1>
+      <h1><em data-c30count="aprende">60</em> coisas para aprender</h1>
       <p>Mapas, simuladores e jogos de Geografia, História, Ciências, Matemática e Línguas. Escolhe uma e começa: cada atividade explica quando erras.</p>
     </div>
-    <div class="count" aria-hidden="true"><div><b>60</b><span>atividades</span></div><div><b>5</b><span>disciplinas</span></div></div>
+    <div class="count" aria-hidden="true"><div><b data-c30count="aprende">60</b><span>atividades</span></div><div><b data-c30count="disciplinas">5</b><span>disciplinas</span></div></div>
   </section>
 
   <div id="lcChips"></div>
@@ -96,8 +96,8 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
 
   <h2 class="sec">Sugestões</h2>
   <div class="sug">
-    <a class="sg" href="../" style="--sg:var(--c30);--sgi:#142018"><span class="sg-i" aria-hidden="true">30</span><span><b>Central 30</b><span>25 jogos 3D para jogar no browser, sozinho ou com amigos.</span></span><i aria-hidden="true">↗</i></a>
-    <a class="sg" href="../max/" style="--sg:var(--max);--sgi:#1b1550"><span class="sg-i" aria-hidden="true">MAX</span><span><b>Central 30 MAX</b><span>44 jogos 3D no browser: ainda mais para jogar.</span></span><i aria-hidden="true">↗</i></a>
+    <a class="sg" href="../" style="--sg:var(--c30);--sgi:#142018"><span class="sg-i" aria-hidden="true">30</span><span><b>Central 30</b><span><span data-c30count="c30">26</span> jogos 3D para jogar no browser, sozinho ou com amigos.</span></span><i aria-hidden="true">↗</i></a>
+    <a class="sg" href="../max/" style="--sg:var(--max);--sgi:#1b1550"><span class="sg-i" aria-hidden="true">MAX</span><span><b>Central 30 MAX</b><span><span data-c30count="max">45</span> jogos 3D no browser: ainda mais para jogar.</span></span><i aria-hidden="true">↗</i></a>
   </div>
 
   <footer><span>Aprende+ · dados geográficos: CAOP, Direção-Geral do Território (CC BY 4.0)</span></footer>
@@ -107,6 +107,10 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
 // Reinício anterior concluído: não apagar dados ou autorizações das centrais ao entrar.
 
 
+// contagens lidas do catálogo (atividades e disciplinas) e das Centrais (guardadas quando as abres)
+try { const put=(k,n)=>{ if(n>0) document.querySelectorAll('[data-c30count="'+k+'"]').forEach(e=>e.textContent=String(n)); };
+  put('aprende', C30Aprender.count); put('disciplinas', Object.keys(C30Aprender.subjects).length);
+  put('c30', +localStorage.getItem('c30.count.c30')); put('max', +localStorage.getItem('c30.count.max')); } catch (e) {}
 try { C30Aprender.render(document.getElementById('lcGrid'), document.getElementById('lcChips'), '../', ''); } catch (e) { const g=document.getElementById('lcGrid'); g.textContent='Não foi possível carregar as atividades. Atualiza a página para tentar novamente.'; const b=document.createElement('button'); b.textContent='Tentar novamente'; b.onclick=()=>location.reload(); g.append(document.createElement('br'),b); }
 if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('../sw.js').catch(()=>{});
 
