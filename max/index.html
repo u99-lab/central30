@@ -908,7 +908,11 @@ const pres=new Map();// id -> {g,n,st,at}
 const histG=[];
 function rememberG(m){histG.push({id:m.id,n:m.n,text:m.text,g:m.g,ts:m.ts,mid:m.mid});while(histG.length>30)histG.shift();}
 let lastPresG,lastPresAt=0;
-function pubPresence(){if(!mq.up())return;lastPresG=curGame();lastPresAt=Date.now();mq.pub(TOPIC+'/p',{id:myId,g:lastPresG,n:myName,st:startedAt,mid:rid(8)});}
+/* só conta como «a jogar» quem está mesmo a jogar: separador escondido, ecrã bloqueado ou janela sem foco há mais de 3 min deixa de contar (antes um aparelho esquecido com o skate aberto aparecia sempre como 1 a jogar) */
+let c30unfocusAt=0;setInterval(()=>{try{if(document.hasFocus()&&!document.hidden)c30unfocusAt=0;else if(!c30unfocusAt)c30unfocusAt=Date.now();}catch{}},1000);
+const presGame=()=>{try{if(document.hidden)return null;if(c30unfocusAt&&Date.now()-c30unfocusAt>180000)return null;}catch{}return curGame();};
+document.addEventListener('visibilitychange',()=>{try{if(mq.up())pubPresence();}catch{}});
+function pubPresence(){if(!mq.up())return;lastPresG=presGame();lastPresAt=Date.now();mq.pub(TOPIC+'/p',{id:myId,g:lastPresG,n:myName,st:startedAt,mid:rid(8)});}
 function globalStart(){
  mq.on('up',()=>{pubPresence();mq.pub(TOPIC+'/hello',{id:myId,mid:rid(8)});});
  mq.on('msg',(topic,m)=>{
@@ -932,7 +936,7 @@ function globalStart(){
  });
  mq.start([TOPIC+'/p',TOPIC+'/hello',TOPIC+'/c',TOPIC+'/h/'+myId,TOPIC+'/g/#',TOPIC+'/e/#']);
  setInterval(()=>{const g=curGame();if(!g)return;let fw=null;try{fw=$('gameFrame').contentWindow;}catch{}if(!fw)return;const list=[];for(const [id,p] of pres)if(p.g===g&&id!==myId)list.push({id,name:p.n||'Jogador'});try{fw.postMessage({c30:true,type:'net-who',me:{id:myId,name:myName},list},'*');}catch{}},2000);
- setInterval(()=>{const g=curGame();if(g!==lastPresG||Date.now()-lastPresAt>10000)pubPresence();const old=Date.now()-25000;let ch=false;for(const [k,p] of pres)if(p.at<old){pres.delete(k);ch=true;}if(ch)refreshCounts();},1000);
+ setInterval(()=>{const g=presGame();if(g!==lastPresG||Date.now()-lastPresAt>10000)pubPresence();const old=Date.now()-25000;let ch=false;for(const [k,p] of pres)if(p.at<old){pres.delete(k);ch=true;}if(ch)refreshCounts();},1000);
  setInterval(refreshCounts,3000);
  addEventListener('pagehide',()=>{try{mq.pub(TOPIC+'/p',{id:myId,bye:1});mq.end();}catch{}});
 }
