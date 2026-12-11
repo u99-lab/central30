@@ -527,7 +527,7 @@ function setup(){
 }
 const SPOTS={1:[[0,.42]],2:[[-14,.42],[22,.6]],3:[[0,.42],[-30,.55],[30,.55]]};
 function kickoff(){
-  ball.pos.set(0,BR,0);ball.vel.set(0,0,0);ballMesh.quaternion.identity();ball.last=null;ball.shotN=(ball.shotN||0)+1;ballMesh.visible=true;rec=[];
+  ball.pos.set(0,BR,0);ball.vel.set(0,0,0);ballMesh.quaternion.identity();ball.last=null;ball.hist=[];ball.shotN=(ball.shotN||0)+1;ballMesh.visible=true;rec=[];
   const sp=SPOTS[S.mode];
   for(const t of[0,1]){const team=cars.filter(c=>c.team===t);
     team.forEach((c,i)=>{const [x,f]=sp[i],s=t===0?1:-1;
@@ -813,6 +813,7 @@ function aiInput(car){
 }
 
 /* ---------- physics step ---------- */
+let nsClock=0;
 function carBall(car){
   const U=car.up(),F=car.fwd(),Rr=car.right();
   const cx=car.pos.x+U.x*.8,cy=car.pos.y+U.y*.8,cz=car.pos.z+U.z*.8;
@@ -845,7 +846,7 @@ function carBall(car){
     const v=-rel;hitSfx(v*power);
     if(v>8)emit(ball.pos,new V(),v*.25,car.mega>0?0xffd23f:TEAMCOL[car.team],.4,Math.min(30,v|0));
     if(car.mega>0&&v>10)emit(ball.pos,new V(),18,0xffd23f,.5,25);
-    ball.last=car;ball.shotN=(ball.shotN||0)+1;
+    ball.last=car;ball.shotN=(ball.shotN||0)+1;(ball.hist||(ball.hist=[])).push({car,t:nsClock});if(ball.hist.length>16)ball.hist.shift();
   }
 }
 function carCar(a,b){
@@ -859,6 +860,7 @@ function carCar(a,b){
 }
 function step(dt,inputs){
   if(S.state==='countdown'||S.state==='paused'||S.state==='menu'||S.state==='over'||S.state==='replay')return;
+  nsClock+=dt;
   cars.forEach((c,i)=>c.update(dt,inputs[i]));
   for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)carCar(cars[i],cars[j]);
   // pads
@@ -895,7 +897,9 @@ function step(dt,inputs){
   // goal?
   if(Math.abs(b.pos.z)>=L+BR&&Math.abs(b.pos.x)<=GW/2-BR&&b.pos.y<=GH-BR){
     const team=b.pos.z<0?0:1;
-    const scorer=b.last,own=scorer&&scorer.team!==team;
+    let scorer=b.last,own=scorer&&scorer.team!==team;
+    /* desvio: se a equipa que marca rematou há pouco (3 s) e o adversário só tocou na bola a caminho da baliza, o golo é de quem rematou (não é autogolo) */
+    if(own){const h=(b.hist||[]).slice().reverse().find(x=>x.car.team===team&&nsClock-x.t<3);if(h){scorer=h.car;own=false;}}
     // Autogolos contam para a equipa adversária, seja o autor humano ou IA.
     S.score[team]++;
     lastReplay=rec.slice();rec=[];
@@ -905,8 +909,8 @@ function step(dt,inputs){
     for(let k=0;k<4;k++)emit(b.pos,new V(0,6,0),45,TEAMCOL[team],1.6,90,-12);
     emit(b.pos,new V(),25,0xffffff,1,80);
     horn();shake=1.2;
-    const bannerTeam=own?scorer.team:team;
-    message(own?'AUTOGOLO!':'GOLO!',bannerTeam===0?'#5aaaff':'#ff9a4a',bannerTeam===0?'EQUIPA AZUL':'EQUIPA LARANJA');
+    /* a faixa mostra sempre a equipa que ganha o ponto (no autogolo diz de quem foi) */
+    message(own?'AUTOGOLO!':'GOLO!',team===0?'#5aaaff':'#ff9a4a',(team===0?'EQUIPA AZUL':'EQUIPA LARANJA')+(own?(scorer.isPlayer?' · autogolo teu':' · autogolo de '+scorer.name):scorer&&scorer.isPlayer?' · marcaste tu':''));
     // push cars away from explosion
     cars.forEach(c=>{const d=c.pos.clone().sub(b.pos);const m=d.length();if(m<25){d.y=0;d.normalize();c.vel.addScaledVector(d,(25-m)*1.6);c.vel.y+=(25-m)*.6;}});
   }
