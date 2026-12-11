@@ -2337,7 +2337,9 @@ function initCarRender() {
   }
   const tire = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 16); tire.rotateZ(Math.PI / 2);
   const hub = new THREE.CylinderGeometry(0.22, 0.22, 0.3, 10); hub.rotateZ(Math.PI / 2);
-  const wg = mergeParts([{ geo: tire, color: '#151515' }, { geo: hub, color: '#a9adb3' }]);
+  /* raios na jante: o pneu e a jante eram cilindros lisos, por isso não se via a roda a girar (para a frente nem em marcha-atrás) */
+  const spA = new THREE.BoxGeometry(0.32, 0.4, 0.07), spB = new THREE.BoxGeometry(0.32, 0.07, 0.4);
+  const wg = mergeParts([{ geo: tire, color: '#151515' }, { geo: hub, color: '#a9adb3' }, { geo: spA, color: '#2b2e33' }, { geo: spB, color: '#2b2e33' }]);
   carRender.wheels = new THREE.InstancedMesh(wg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 }), WHEELMAX);
   carRender.wheels.frustumCulled = false; carRender.wheels.count = 0; carRender.wheels.castShadow = true;
   scene.add(carRender.wheels);
