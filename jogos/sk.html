@@ -511,10 +511,14 @@ function bail(msg){
  if(!B.air){const f=fwd();B.vx=f[0]*B.s;B.vz=f[1]*B.s}B.air=true;B.vy=Math.max(B.vy,2.2);B.vx*=.6;B.vz*=.6;
  B.vr=(Math.random()-.5)*1400;B.vyaw=(Math.random()-.5)*700;B.vp=(Math.random()-.5)*600;tr=null;combo=newCombo();say(msg);sfx('crash');
 }
+/* contacto com corrimões e postes: conta a tábua inteira (0,8 m de comprimento × 0,21 m de largura) e a grossura que se vê da barra, não só o centro do shape (antes o bico atravessava a barra antes de bater) */
 function railCross(px,pz,nx,nz,y){
- for(const r of RAILS){if(r.edge)continue;const d1=(px-r.a[0])*r.uz-(pz-r.a[2])*r.ux,d2=(nx-r.a[0])*r.uz-(nz-r.a[2])*r.ux;if(d1*d2>=0)continue;
-  const tt=((nx-r.a[0])*r.ux+(nz-r.a[2])*r.uz)/r.lenH;if(tt<0||tt>1)continue;const ry=r.a[1]+r.vy*tt;if(ry-y>.03&&ry-y<.16)return 'bar'}
- for(const r of RAILS)for(const q of r.posts){if(y>q[3]-.02||y+.13<q[2])continue;const dx=nx-px,dz=nz-pz,L2=dx*dx+dz*dz||1e-9,k=clamp(((q[0]-px)*dx+(q[1]-pz)*dz)/L2,0,1);if(Math.hypot(px+dx*k-q[0],pz+dz*k-q[1])<.12)return 'post'}
+ const f=fwd(),fx=f[0],fz=f[1],HL=.4,HW=.105;
+ for(const r of RAILS){if(r.edge)continue;const d1=(px-r.a[0])*r.uz-(pz-r.a[2])*r.ux,d2=(nx-r.a[0])*r.uz-(nz-r.a[2])*r.ux;
+  const ext=HL*Math.abs(fx*r.uz-fz*r.ux)+HW*Math.abs(fx*r.ux+fz*r.uz)+.024;if(!(Math.abs(d2)<ext&&(Math.abs(d1)>=ext||d1*d2<0)))continue;
+  const tt=((nx-r.a[0])*r.ux+(nz-r.a[2])*r.uz)/r.lenH;if(tt<0||tt>1)continue;const ry=r.a[1]+r.vy*tt;if(ry-y>.03&&ry-y<.125)return 'bar'}
+ const inBoard=(x,z,q)=>{const dx=q[0]-x,dz=q[1]-z;return Math.abs(dx*fx+dz*fz)<HL+.02&&Math.abs(dx*fz-dz*fx)<HW+.02};
+ for(const r of RAILS)for(const q of r.posts){if(y>q[3]-.02||y+.13<q[2])continue;if(inBoard(nx,nz,q)&&!inBoard(px,pz,q))return 'post'}
  return false;
 }
 function hitSide(sp){if(sp>4.6){bail('Bateu!');return}B.h+=Math.PI;B.base+=180;B.s=sp*.3;if(B.air){B.vx*=-.3;B.vz*=-.3}sfx('clack')}
@@ -697,6 +701,8 @@ function dirTrick(dx,dy){const a=Math.atan2(-dy,dx)/D2R;
  if(a>67.5&&a<=112.5)return'ollie';if(a>-22.5&&a<=67.5)return'kick';if(a>112.5||a<=-157.5)return'heel';
  if(a>-112.5&&a<=-67.5)return'shuv';if(a>-67.5&&a<=-22.5)return'tre';return'varial'}
 const feet=()=>[...PT.values()].filter(q=>q.mode==='foot');
+/* rodar os dois dedos: andam para lados opostos, de través à linha entre eles. Antes isto era lido como Shove-it + Flip e quase não virava */
+function isTwist(){const fs=feet();if(fs.length<2)return false;const a=recent(fs[0],90),b=recent(fs[1],90);if(a.dist<10||b.dist<10)return false;const lx=fs[1].x-fs[0].x,ly=fs[1].y-fs[0].y,L=Math.hypot(lx,ly)||1,perp=v=>Math.abs((v.dx*lx+v.dy*ly)/L)<v.dist*.6;return a.dx*b.dx+a.dy*b.dy<0&&perp(a)&&perp(b)}
 function recent(p,ms){const now=performance.now();let o=p.hist[p.hist.length-1];for(let i=p.hist.length-1;i>=0;i--){if(now-p.hist[i][0]>ms)break;o=p.hist[i]}const dx=p.x-o[1],dy=p.y-o[2],dt=Math.max(1,now-o[0]);return{dx,dy,dist:Math.hypot(dx,dy),speed:Math.hypot(dx,dy)/dt}}
 function footFlick(p,dx,dy){
  const fs=feet(),tail=fs.find(q=>q.role==='tail'),isTail=p===tail||fs.length<2,now=performance.now();
@@ -726,10 +732,10 @@ cv.addEventListener('pointermove',e=>{
   if(!p.steer&&!p.flicked){if(Math.hypot(dx,dy)>28&&v.speed>.8&&el<350){p.flicked=true;doTrick(dirTrick(dx,dy))}else if((Math.abs(dx)>10&&v.speed<=.8)||el>=220){p.steer=true;p.sx=p.x0}}
   if(p.steer){if(v.dist>30&&v.speed>1.1&&now-p.flickT>300){p.flickT=now;doTrick(dirTrick(v.dx,v.dy));p.sx=p.x}steerTouch=clamp((p.x-p.sx)/80,-1,1)}
  }else if(p.mode==='foot'){
-  const v=recent(p,90);
-  if(now-p.flickT>260&&v.dist>22&&v.speed>.45){p.flickT=now;footFlick(p,v.dx,v.dy);p.restY=p.y;if(p.man){p.man=false;releaseHold()}}
+  const v=recent(p,90),tw=isTwist();if(tw)for(const q of feet())q.twistT=now;
+  if(!tw&&now-(p.twistT||0)>250&&now-p.flickT>260&&v.dist>22&&v.speed>.45){p.flickT=now;footFlick(p,v.dx,v.dy);p.restY=p.y;if(p.man){p.man=false;releaseHold()}}
   else{const fs=feet(),tail=fs.find(q=>q.role==='tail');if(p===tail&&v.speed<.12){if(!p.man&&p.y-p.restY>28&&now-p.flickT>400){p.man=true;wantManual=true;tryManual()}else if(p.man&&p.y-p.restY<14){p.man=false;releaseHold()}}}
-  const fs=feet();if(fs.length===2){const a=Math.atan2(fs[1].y-fs[0].y,fs[1].x-fs[0].x),fast=fs.some(q=>recent(q,90).speed>.45||now-q.flickT<300);if(lastTwist!==null&&!fast){const d=wrapR(a-lastTwist);if(state==='play'&&B.bail<=0&&!B.grind){if(B.air){B.h-=d*1.6;B.airSpin+=d*1.6/D2R}else B.h-=d*.9}}lastTwist=a}
+  const fs=feet();if(fs.length===2){const a=Math.atan2(fs[1].y-fs[0].y,fs[1].x-fs[0].x),fast=fs.some(q=>(!tw&&recent(q,90).speed>.45)||now-q.flickT<300);if(lastTwist!==null&&!fast){const d=wrapR(a-lastTwist);if(state==='play'&&B.bail<=0&&!B.grind){if(B.air){B.h-=d*1.6;B.airSpin+=d*1.6/D2R}else B.h-=d*.9}}lastTwist=a}
   dots();
  }
 });
