@@ -88,7 +88,7 @@ try {
     t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800);
   };
 
-  K.result = (root, { score, total, key, again, note, unit }) => {
+  K.result = (root, { score, total, key, again, note, unit, errs, train, training }) => {
     if (key) K.best.set(key, score); K.showBest && K.showBest();
     const r = total > 0 ? score / total : unit === 'pontos' ? score / 100 : 0;
     const stars = r >= 0.9 ? 3 : r >= 0.6 ? 2 : r >= 0.3 ? 1 : 0;
@@ -100,17 +100,22 @@ try {
       K.el('div', { class: 'big' }, String(score), total ? K.el('small', {}, ' / ' + total) : K.el('small', {}, unit ? ' ' + unit : '')),
       K.el('p', {}, note || msg),
       key ? K.el('p', {}, 'O teu melhor: ' + best) : null,
+      errs && errs.length ? K.el('div', { class: 'errs' }, K.el('p', {}, 'Para rever:'), K.el('ul', {}, ...errs.map((q) => K.el('li', { html: q.q + ' → <b>' + q.a + '</b>' })))) : null,
       K.el('div', { class: 'row', style: 'justify-content:center;margin-top:8px' },
-        K.el('button', { class: 'btn primary', onclick: again }, 'Jogar outra vez'),
+        errs && errs.length && train ? K.el('button', { class: 'btn primary', onclick: train }, 'Treinar os erros (' + errs.length + ')') : null,
+        K.el('button', { class: 'btn' + (errs && errs.length && train ? '' : ' primary'), onclick: again }, errs !== undefined ? 'Ronda nova' : 'Jogar outra vez'),
         K.el('a', { class: 'btn', href: K.backHref() }, 'Outras atividades'))));
     root.querySelector('.btn.primary').focus();
   };
 
   /* Perguntas de escolha múltipla.
      q: { q: texto, o: [opções], a: opção certa (texto), e: explicação, v: html/nó visual (opcional), keep: não baralhar } */
-  const quizDeck = function quizDeck(shuffle) {
+  /* memória das perguntas já vistas, por atividade e neste dispositivo: a ronda nova começa pelas que ainda não saíram */
+  const quizDeck = function quizDeck(shuffle, store) {
   const recent = new Map();
   let tick = 0;
+  try { const m = JSON.parse(localStorage.getItem(store) || 'null'); if (m && Array.isArray(m.r)) { m.r.forEach(([k, v]) => recent.set(k, v)); tick = m.t || 0; } } catch (e) {}
+  const save = () => { try { localStorage.setItem(store, JSON.stringify({ t: tick, r: [...recent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 400) })); } catch (e) {} };
   const id = q => JSON.stringify([String(q.q).replace(/\s+/g,' ').trim(),String(q.a)]);
   return function select(questions, gen, n) {
     const pool = new Map();
@@ -122,15 +127,17 @@ try {
     const ordered = shuffle([...pool.entries()]).sort((a,b)=>(recent.get(a[0])||0)-(recent.get(b[0])||0));
     const selected = ordered.slice(0,n);
     for(const [k] of selected) recent.set(k,++tick);
+    save();
     if(recent.size>2000) for(const [k] of [...recent.entries()].sort((a,b)=>a[1]-b[1]).slice(0,recent.size-1500)) recent.delete(k);
     return selected.map(([,q])=>q);
   };
 };
   K.quiz = (root, { key, questions, gen, n = 10, onShow }) => {
-    let qs, i, score, done;
-    const select = quizDeck(K.shuffle);
+    let qs, i, score, done, errs = [], training = false;
+    const select = quizDeck(K.shuffle, 'aprende.kq.' + (key || location.pathname));
+    const train = (list) => { qs = K.shuffle(list.slice()); i = 0; score = 0; errs = []; training = true; show(); };
     const start = () => {
-      qs = select(questions, gen, n);
+      qs = select(questions, gen, n); errs = []; training = false;
       i = 0; score = 0; if(!qs.length){root.textContent='Ainda não há perguntas disponíveis.';return;} show();
     };
     const show = () => {
@@ -139,7 +146,7 @@ try {
       const choices = [...new Map(q.o.map(o=>[String(o),o])).values()]; if(!choices.some(o=>String(o)===String(q.a)))choices.push(q.a); const opts = q.keep ? choices : K.shuffle(choices);
       root.innerHTML = '';
       const card = K.el('div', { class: 'card' });
-      card.append(K.el('div', { class: 'prog' }, K.el('span', {}, (i + 1) + '/' + qs.length), K.el('div', { class: 'bar' }, K.el('i', { style: 'width:' + (i / qs.length) * 100 + '%' })), K.el('span', {}, '✔ ' + score)));
+      card.append(K.el('div', { class: 'prog' }, K.el('span', {}, (training ? 'Treino dos erros · ' : '') + (i + 1) + '/' + qs.length), K.el('div', { class: 'bar' }, K.el('i', { style: 'width:' + (i / qs.length) * 100 + '%' })), K.el('span', {}, '✔ ' + score)));
       if (q.v) { const v = K.el('div', { class: 'visual' }); if (typeof q.v === 'string') v.innerHTML = q.v; else v.append(q.v); card.append(v); }
       card.append(K.el('div', { class: 'q', html: q.q }));
       const box = K.el('div', { class: 'opts' + (opts.some((o) => String(o).length > 38) ? ' one' : '') });
@@ -151,16 +158,18 @@ try {
     const answer = (o) => {
       if (done) return; done = true;
       const q = qs[i], ok = String(o) === String(q.a);
-      if (ok) score++;
+      if (ok) score++; else errs.push(q);
       root.querySelectorAll('.opt').forEach((b) => {
         b.disabled = true;
         if (b.dataset.o === String(q.a)) b.classList.add('ok');
         else if (b.dataset.o === String(o)) b.classList.add('no');
       });
       const last = i === qs.length - 1;
-      const next = K.el('button', { class: 'btn primary', onclick: () => { if (last) K.result(root, { score, total: qs.length, key, again: start }); else { i++; show(); } } }, last ? 'Ver resultado' : 'Seguinte →');
-      root.querySelector('.card').append(K.el('div', { class: 'fb', role: 'status' },
-        K.el('p', { html: '<b class="' + (ok ? 'ok">Certo!' : 'no">Não é bem.') + '</b> ' + (q.e || (ok ? '' : 'A resposta certa é <b>' + q.a + '</b>.')) }), next));
+      const next = K.el('button', { class: 'btn primary', onclick: () => { if (last) { const er = errs.slice(); K.result(root, { score, total: qs.length, key: training ? null : key, again: start, errs: er, train: () => train(er), training }); } else { i++; show(); } } }, last ? 'Ver resultado' : 'Seguinte →');
+      /* resposta errada: diz porque a opção escolhida não serve (q.w = { opção: explicação }, se existir) e qual é a certa */
+      const whyW = !ok && q.w && q.w[String(o)];
+      const fbHtml = ok ? '<b class="ok">Certo!</b> ' + (q.e || '') : '<b class="no">Não é bem.</b> Escolheste <b>' + o + '</b>' + (whyW ? ': ' + whyW + ' ' : ', mas a resposta certa é <b>' + q.a + '</b>. ') + (whyW ? 'A resposta certa é <b>' + q.a + '</b>. ' : '') + (q.e || '');
+      root.querySelector('.card').append(K.el('div', { class: 'fb', role: 'status' }, K.el('p', { html: fbHtml }), next));
       next.focus();
     };
     root._keys && removeEventListener('keydown', root._keys);

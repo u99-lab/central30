@@ -54,18 +54,18 @@
     { p: 'aprender/espanhol-vocabulario/', s: 'lin', e: '🇪🇸', t: "Espanhol: vocabulário", k: "Palavras", d: "Parecem iguais mas não são: as palavras de espanhol que mais enganam." },
     { p: 'aprender/antonimos/', s: 'lin', e: '🔁', t: "Antónimos", k: "Palavras contrárias", d: "Alegre e triste, abrir e fechar: encontra a palavra com o significado contrário." },
     { p: 'aprender/plural-das-palavras/', s: 'lin', e: '📝', t: "Plural das palavras", k: "Português", d: "Cão → cães, mão → mãos, papel → papéis: acerta no plural das palavras difíceis." },
-    {"p":"aprender/desafios.html?tema=sintaxe","s":"lin","e":"📝","t":"Funções sintáticas","k":"Quiz · 6 perguntas","d":"Sujeito, predicado e complementos."},
-    {"p":"aprender/desafios.html?tema=figuras","s":"lin","e":"💬","t":"Figuras de estilo","k":"Quiz · 6 perguntas","d":"Metáfora, comparação, anáfora e mais."},
-    {"p":"aprender/desafios.html?tema=verbos","s":"lin","e":"📖","t":"Modos e formas verbais","k":"Quiz · 6 perguntas","d":"Indicativo, conjuntivo, imperativo e formas não finitas."},
-    {"p":"aprender/desafios.html?tema=english","s":"lin","e":"🇬🇧","t":"English: present & past","k":"Quiz · 6 perguntas","d":"Completa frases no presente e passado."},
-    {"p":"aprender/desafios.html?tema=francais","s":"lin","e":"🇫🇷","t":"Francês: verbos essenciais","k":"Quiz · 6 perguntas","d":"Pratica être, avoir e parler."},
-    {"p":"aprender/desafios.html?tema=placas","s":"cie","e":"🌋","t":"Tectónica de placas","k":"Quiz · 6 perguntas","d":"Limites das placas e sismos."},
-    {"p":"aprender/desafios.html?tema=fosseis","s":"cie","e":"🐚","t":"Fósseis e tempo geológico","k":"Quiz · 6 perguntas","d":"Descobre a vida do passado e os estratos."},
-    {"p":"aprender/desafios.html?tema=circuitos","s":"cie","e":"🔋","t":"Circuitos elétricos","k":"Quiz · 6 perguntas","d":"Corrente, tensão, resistência e circuitos."},
-    {"p":"aprender/desafios.html?tema=proporcao","s":"mat","e":"📊","t":"Proporcionalidade direta","k":"Quiz · 6 perguntas","d":"Treina razões e constantes."},
-    {"p":"aprender/desafios.html?tema=estatistica","s":"mat","e":"📈","t":"Estatística e gráficos","k":"Quiz · 6 perguntas","d":"Média, moda, mediana e frequências."},
-    {"p":"aprender/desafios.html?tema=clima","s":"geo","e":"🌦️","t":"Tempo e clima","k":"Quiz · 6 perguntas","d":"Elementos do clima e instrumentos."},
-    {"p":"aprender/desafios.html?tema=egito","s":"his","e":"🏺","t":"Egito antigo","k":"Quiz · 6 perguntas","d":"Civilização do Nilo, escrita e faraós."},
+    {"p":"aprender/desafios.html?tema=sintaxe","s":"lin","e":"📝","t":"Funções sintáticas","k":"Quiz · 24 perguntas, rondas de 6","d":"Sujeito, predicado e complementos.","w":"sujeito predicado complemento direto indireto oblíquo vocativo predicativo gramática português"},
+    {"p":"aprender/desafios.html?tema=figuras","s":"lin","e":"💬","t":"Figuras de estilo","k":"Quiz · 24 perguntas, rondas de 6","d":"Metáfora, comparação, personificação, hipérbole, anáfora e mais.","w":"português literatura poesia ironia antítese eufemismo"},
+    {"p":"aprender/desafios.html?tema=verbos","s":"lin","e":"📖","t":"Modos e formas verbais","k":"Quiz · 24 perguntas, rondas de 6","d":"Indicativo, conjuntivo, imperativo e formas não finitas.","w":"verbos verbo conjuntivo indicativo imperativo infinitivo gerúndio particípio gramática português"},
+    {"p":"aprender/desafios.html?tema=english","s":"lin","e":"🇬🇧","t":"English: present & past","k":"Quiz · rondas de 6 perguntas","d":"Completa frases no presente e passado.","w":"inglês"},
+    {"p":"aprender/desafios.html?tema=francais","s":"lin","e":"🇫🇷","t":"Francês: verbos essenciais","k":"Quiz · rondas de 6 perguntas","d":"Pratica être, avoir e parler.","w":"francês"},
+    {"p":"aprender/desafios.html?tema=placas","s":"cie","e":"🌋","t":"Tectónica de placas","k":"Quiz · rondas de 6 perguntas","d":"Limites das placas e sismos."},
+    {"p":"aprender/desafios.html?tema=fosseis","s":"cie","e":"🐚","t":"Fósseis e tempo geológico","k":"Quiz · rondas de 6 perguntas","d":"Descobre a vida do passado e os estratos."},
+    {"p":"aprender/desafios.html?tema=circuitos","s":"cie","e":"🔋","t":"Circuitos elétricos","k":"Quiz · rondas de 6 perguntas","d":"Corrente, tensão, resistência e circuitos."},
+    {"p":"aprender/desafios.html?tema=proporcao","s":"mat","e":"📊","t":"Proporcionalidade direta","k":"Quiz · rondas de 6 perguntas","d":"Treina razões e constantes."},
+    {"p":"aprender/desafios.html?tema=estatistica","s":"mat","e":"📈","t":"Estatística e gráficos","k":"Quiz · rondas de 6 perguntas","d":"Média, moda, mediana e frequências."},
+    {"p":"aprender/desafios.html?tema=clima","s":"geo","e":"🌦️","t":"Tempo e clima","k":"Quiz · rondas de 6 perguntas","d":"Elementos do clima e instrumentos."},
+    {"p":"aprender/desafios.html?tema=egito","s":"his","e":"🏺","t":"Egito antigo","k":"Quiz · rondas de 6 perguntas","d":"Civilização do Nilo, escrita e faraós."},
   ];
   const css = `
 .lc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
@@ -89,17 +89,34 @@
 .lc-chips button{font:600 12px/1 inherit;padding:9px 14px;border-radius:999px;border:1px solid var(--lc-line,#ffffff22);background:#ffffff06;color:inherit;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
 .lc-chips button i{width:8px;height:8px;border-radius:50%;background:var(--sc);display:inline-block}
 .lc-chips button[aria-pressed="true"]{background:var(--lc-acc,#c5f47c);border-color:var(--lc-acc,#c5f47c);color:var(--lc-acc-ink,#142018)}
-.lc-chips small{opacity:.7;font:10px ui-monospace,monospace}`;
+.lc-chips small{opacity:.7;font:10px ui-monospace,monospace}
+.lc-q{flex:1 1 100%;display:block;margin-bottom:4px}
+.lc-q input{width:100%;max-width:520px;font:500 15px/1.2 inherit;color:inherit;background:#ffffff0a;border:1px solid var(--lc-line,#ffffff22);border-radius:12px;padding:12px 14px;outline:none}
+.lc-q input:focus{border-color:var(--lc-acc,#c5f47c)}
+.lc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.lc-none{grid-column:1/-1;color:var(--lc-mute,#a9b6b0);margin:8px 0}
+.lc-none button{font:600 12px/1 inherit;margin:6px 6px 0 0;padding:9px 14px;border-radius:999px;border:1px solid var(--lc-line,#ffffff22);background:#ffffff0a;color:inherit;cursor:pointer}`;
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   window.C30Aprender = {
     list: A, subjects: S, count: A.length,
     render(grid, chips, base, suffix) {
       if(!grid)return; base = base || ''; suffix = suffix || '';
       if (!document.getElementById('c30lcCss')) { const st = document.createElement('style'); st.id = 'c30lcCss'; st.textContent = css; document.head.append(st); }
-      let f = 'all';
+      /* filtro por disciplina + pesquisa por tema, sem acentos («fracoes» encontra «frações»); a escolha fica guardada nesta sessão */
+      const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const hay = A.map((a) => ' ' + norm([a.t, a.k, a.d, S[a.s][0], a.w || ''].join(' ')).replace(/[^a-z0-9]+/g, ' '));
+      let f = 'all', q = '';
+      try { const m = JSON.parse(sessionStorage.getItem('aprende.filtro') || 'null'); if (m) { if (m.f === 'all' || S[m.f]) f = m.f; q = String(m.q || ''); } } catch (e) {}
+      const keep = () => { try { sessionStorage.setItem('aprende.filtro', JSON.stringify({ f, q })); } catch (e) {} };
+      const hit = (i) => { const terms = norm(q).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean); return terms.every((t) => hay[i].includes(' ' + t)); }; /* cada palavra pesquisada tem de começar uma palavra da atividade */
       const draw = () => {
         grid.className = 'lc-grid';
-        grid.innerHTML = A.map((a, i) => ({ a, i })).filter(({ a }) => f === 'all' || a.s === f).map(({ a, i }) => {
+        const shown = A.map((a, i) => ({ a, i })).filter(({ a, i }) => (f === 'all' || a.s === f) && hit(i));
+        if (!shown.length) {
+          const other = f !== 'all' && A.some((a, i) => hit(i));
+          grid.innerHTML = `<p class="lc-none">Nenhuma atividade ${f !== 'all' ? 'de ' + esc(S[f][0]) + ' ' : ''}encontrada para «${esc(q)}».${other ? ' <button type="button" data-lc="all">Procurar em todas as disciplinas</button>' : ''} <button type="button" data-lc="clear">Limpar a pesquisa</button></p>`;
+          grid.querySelectorAll('[data-lc]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.lc === 'all') f = 'all'; else { q = ''; const inp = chips && chips.querySelector('input'); if (inp) inp.value = ''; } keep(); draw(); }));
+        } else grid.innerHTML = shown.map(({ a, i }) => {
           const href = base + a.p + suffix, sc = S[a.s][1];
           return `<article class="lc" style="--sc:${sc}"><a class="lc-img" href="${href}" aria-label="Abrir ${esc(a.t)}">` +
             (a.img ? `<img src="${base + a.img}" alt="" loading="lazy">` : `<span class="lc-emo" aria-hidden="true">${a.e}</span>`) +
@@ -107,14 +124,18 @@
             `<div class="lc-body"><div class="lc-k">${esc(a.k)}</div><h2>${esc(a.t)}</h2><p>${esc(a.d)}</p>${a.by ? `<div class="lc-by">${esc(a.by)}</div>` : ''}` +
             `<div class="lc-act"><a class="lc-go" href="${href}">Abrir ↗</a>${(a.extra || []).map(([n, u]) => `<a href="${base + u}" download>${n}</a>`).join('')}</div></div></article>`;
         }).join('');
-        if (chips) chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === f)));
+        if (chips) chips.querySelectorAll('button[data-f]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.f === f)); const sm = b.querySelector('small'); if (sm) sm.textContent = String(A.filter((a, i) => (b.dataset.f === 'all' || a.s === b.dataset.f) && hit(i)).length); });
       };
       if (chips) {
         chips.className = 'lc-chips';
         const cnt = (k) => A.filter((a) => a.s === k).length;
-        chips.innerHTML = `<button type="button" data-f="all" style="--sc:#eef2ec">Tudo <small>${A.length}</small></button>` +
+        chips.innerHTML = `<label class="lc-q"><span class="lc-sr">Pesquisar por tema</span><input type="search" placeholder="Pesquisar por tema (ex.: frações, rios, verbos)" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>` +
+          `<button type="button" data-f="all" style="--sc:#eef2ec">Tudo <small>${A.length}</small></button>` +
           Object.entries(S).map(([k, [n, c]]) => `<button type="button" data-f="${k}" style="--sc:${c}"><i></i>${n} <small>${cnt(k)}</small></button>`).join('');
-        chips.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { f = b.dataset.f; draw(); }));
+        chips.querySelectorAll('button[data-f]').forEach((b) => b.addEventListener('click', () => { f = b.dataset.f; keep(); draw(); }));
+        const inp = chips.querySelector('input'); inp.value = q;
+        inp.addEventListener('input', () => { q = inp.value; keep(); draw(); });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Escape' && inp.value) { inp.value = ''; q = ''; keep(); draw(); } });
       }
       draw();
     },

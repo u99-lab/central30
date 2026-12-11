@@ -1199,7 +1199,7 @@ window.C30online={host,join,leave,publicPlay,state:()=>({role,code,isPublic,room
  try{localStorage.setItem(OWN_KEY,String(GAMES.length));}catch(e){}
  const putCount=(k,n)=>{if(!(n>0))return;for(const el of document.querySelectorAll('[data-c30count="'+k+'"]'))el.textContent=String(n);};
  try{putCount(OTHER,+localStorage.getItem('c30.count.'+OTHER));}catch(e){}
- const aprende=()=>{if(window.C30Aprender){putCount('aprende',C30Aprender.count);return;}const sc=document.createElement('script');sc.src='aprender/catalogo.js?v=160';sc.async=true;sc.onload=()=>{try{putCount('aprende',C30Aprender.count);}catch(e){}};document.head.appendChild(sc);};
+ const aprende=()=>{if(window.C30Aprender){putCount('aprende',C30Aprender.count);return;}const sc=document.createElement('script');sc.src='aprender/catalogo.js?v=161';sc.async=true;sc.onload=()=>{try{putCount('aprende',C30Aprender.count);}catch(e){}};document.head.appendChild(sc);};
  if(window.requestIdleCallback)requestIdleCallback(aprende,{timeout:5000});else setTimeout(aprende,1500);
 
  /* Central 30: boas portas de entrada para a coleção */
