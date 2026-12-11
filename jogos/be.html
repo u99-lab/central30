@@ -307,7 +307,7 @@ body.touch #stars { font-size: 22px; height: 24px; }
   setTimeout(function () { if (!window.__booted) show(window.THREE ? 'o arranque demorou demasiado.' : 'o motor 3D não descarregou (verifica a ligação à internet).'); }, 25000);
 })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script><script>window.THREE||document.write('<script src="../engines/r160.js"><\/script>')</script>
 <script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"><\/script>');</script>
 <script type="module">
 // ============================================================
