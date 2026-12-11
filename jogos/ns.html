@@ -675,6 +675,8 @@ function nsTeamDefense(car,level){
   const maxX=keeper?GW/2-1.6:Math.min(W-5,GW*.85);
   let tx=clamp(xAim,-maxX,maxX),tz=ownZ-s*(keeper?3.5:Math.max(14,Math.min(32,(L-p.z*s)*.43)));
   if(keeper&&near&&level>0&&!shot)tz=ownZ-s*5.5;
+  /* Difícil: sem remate a caminho, o guarda-redes fecha o ângulo e fica na linha entre a bola e o centro da baliza (mais à frente quanto mais longe estiver a bola) */
+  if(keeper&&level===2&&!shot){const gx=p.x,gz=p.z-ownZ,gl=Math.hypot(gx,gz)||1,depth=clamp(gl*.18,4,12);tx=clamp(gx/gl*depth,-maxX,maxX);tz=ownZ+gz/gl*depth;}
   let cut=null;
   if(level>0&&shot&&(keeper||eta>1.1)){
     cut=nsIntercept(car,s,ownZ);
