@@ -1,10 +1,13 @@
 /* Central 30 · Aprender — motor comum: cabeçalho, perguntas, ordenar, memória e resultado. */
 (function () {
   // Mantém a identidade do Aprende+ em todas as atividades que usam este motor.
-  const aprendeIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237cc8f4'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial' font-weight='900' font-size='28' fill='%230b1014'%3EA+%3C/text%3E%3C/svg%3E";
-  const icons = document.head.querySelectorAll('link[rel~="icon"]');
-  if (icons.length) icons.forEach(link => { link.href = aprendeIcon; });
-  else { const link = document.createElement('link'); link.rel = 'icon'; link.href = aprendeIcon; document.head.append(link); }
+  /* o mesmo ícone do Aprende+ em todas as páginas (separador e ecrã principal) */
+  const kitBase = (document.currentScript && document.currentScript.src) || location.href;
+  document.head.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach((l) => l.remove());
+  for (const [rel, file, type, sizes] of [['icon', 'favicon.svg?v=a1', 'image/svg+xml'], ['icon', 'favicon-192.png?v=a1', 'image/png', '192x192'], ['apple-touch-icon', 'apple-touch-icon.png?v=a1']]) {
+    const link = document.createElement('link'); link.rel = rel; link.href = new URL(file, kitBase).href; if (type) link.type = type; if (sizes) link.sizes = sizes; document.head.append(link);
+  }
+  if (!document.querySelector('meta[name="apple-mobile-web-app-title"]')) { const m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = 'Aprende+'; document.head.append(m); }
 
 // Reinício único dos dados da Central 30, MAX e Aprende+.
 try {
