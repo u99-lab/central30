@@ -657,9 +657,9 @@ const geoBox=new THREE.BoxGeometry(1,1,1);
 const pmats={};
 function pmat(color){return pmats[color]||(pmats[color]=new THREE.MeshBasicMaterial({color}));}
 function spawnPart(pos,vel,color,size,life){
-  if(parts.length>1100)return;
+  if(parts.length>=1100)return null;
   const m=new THREE.Mesh(geoBox,pmat(color));m.position.copy(pos);m.scale.setScalar(size);scene.add(m);
-  parts.push({m,v:vel,life,max:life,size});
+  const p={m,v:vel,life,max:life,size};parts.push(p);return p;
 }
 function burst(pos,color){
   for(let i=0;i<70;i++)spawnPart(pos,new THREE.Vector3((Math.random()-.5)*34,Math.random()*28,(Math.random()-.5)*34),color,.6,1.6);
@@ -670,8 +670,8 @@ function confettiRain(side,team){
   const z=side*(L-4),cols=team===0?[0x1e6bff,0x3ba7ff,0xffffff,0xffd84a,...CONF_COLS]:[0xff7a1a,0xffb04a,0xffffff,0xffd84a,...CONF_COLS];
   for(let i=0;i<320;i++){
     const pos=new THREE.Vector3((Math.random()-.5)*2*W*.8,8+Math.random()*26,z-side*Math.random()*45);
-    spawnPart(pos,new THREE.Vector3((Math.random()-.5)*14,6+Math.random()*16,(Math.random()-.5)*14),cols[i%cols.length],.55+Math.random()*.35,3+Math.random()*1.6);
-    const p=parts[parts.length-1];if(p){p.conf=true;p.m.scale.set(p.size,p.size*.08,p.size*.7);p.spin=new THREE.Vector3(Math.random()*8,Math.random()*8,Math.random()*8);}
+    const p=spawnPart(pos,new THREE.Vector3((Math.random()-.5)*14,6+Math.random()*16,(Math.random()-.5)*14),cols[i%cols.length],.55+Math.random()*.35,3+Math.random()*1.6);
+    if(p){p.conf=true;p.m.scale.set(p.size,p.size*.08,p.size*.7);p.spin=new THREE.Vector3(Math.random()*8,Math.random()*8,Math.random()*8);}
   }
 }
 function updParts(dt){
