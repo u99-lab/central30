@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1724">
+<title>Figueira — Atlantic Drive 3.0</title>
+<link rel="stylesheet" href="../figueira-mundo/assets/index-tatil2.css">
+<style>
+html,body{overscroll-behavior:none}
+canvas#game{touch-action:none}
+#ui .seg{flex-wrap:wrap}
+#ui .seg button{min-height:40px}
+#ui .title span{color:#7ee2e5}
+#ui .panel{border-color:rgba(132,210,220,.25)}
+</style>
+<script type="module" src="./engine.js"></script>
+</head>
+<body>
+<div id="app"><canvas id="game" tabindex="0" aria-label="Figueira da Foz, mundo tridimensional"></canvas><div id="ui"></div></div>
+<noscript>Este jogo precisa de JavaScript e WebGL2.</noscript>
+</body>
+</html>
