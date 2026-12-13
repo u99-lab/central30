@@ -1463,4 +1463,9 @@ window.C30online={host,join,leave,publicPlay,state:()=>({role,code,isPublic,room
   for(const q of [mq,mc])q.addEventListener?q.addEventListener('change',re):q.addListener(re);}catch{}
 })();
 </script>
+<script id="c30-portal-link">
+(()=>{const a=document.createElement('a');a.href="portal/";a.textContent='↗ Portal de jogos';a.setAttribute('aria-label','Abrir o portal unificado Central 30');a.style.cssText='display:inline-flex;align-items:center;padding:8px 12px;border:1px solid currentColor;border-radius:10px;font:700 12px system-ui;color:inherit;text-decoration:none;white-space:nowrap';const nav=document.querySelector('.c30sug')||document.querySelector('header nav')||document.querySelector('header')||document.body;nav.appendChild(a);
+const id=new URL(location.href).searchParams.get('jogo');if(!id||!GAMES.some(g=>g.id===id))return;let done=false;const open=()=>{if(done||document.getElementById('c30gate'))return;done=true;const g=GAMES.find(x=>x.id===id);const field=document.getElementById('search')||document.querySelector('#collection input[type=search]');if(field){field.value=g.name;field.dispatchEvent(new Event('input',{bubbles:true}));}requestAnimationFrame(()=>{const card=[...document.querySelectorAll('#gameGrid [data-id]')].find(x=>x.dataset.id===id);if(card){card.scrollIntoView({block:'center'});card.focus({preventScroll:true});}else document.getElementById('gameGrid')?.scrollIntoView({block:'start'});});};if(document.getElementById('c30gate')){const ob=new MutationObserver(()=>{if(!document.getElementById('c30gate')){ob.disconnect();open();}});ob.observe(document.body,{childList:true,subtree:true});}else open();
+})();
+</script>
 </body></html>
