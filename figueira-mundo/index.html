@@ -1,6 +1,31 @@
 <!DOCTYPE html>
 <html lang="pt-PT">
 <head>
+<script id="c30-full-reset">
+(function(){
+  var version='2026-12-13T09:49:36Z',passVersion='pass-2026-12-13-09-49-36Z';
+  /* One reset per browser storage and version, before any game reads its saved data. */
+  for(var name of ['localStorage','sessionStorage']){
+    try{
+      var st=window[name];
+      if((st.getItem('c30.reset')||'')<version){
+        st.clear();
+        st.setItem('c30.reset',version);
+        if(name==='localStorage')window.__C30_DID_RESET=true;
+      }
+    }catch(e){}
+  }
+  try{
+    if(localStorage.getItem('c30.passReset')!==passVersion){
+      for(var name of ['localStorage','sessionStorage']){
+        try{for(var k of ['c30.pass','c30.pass2','c30.passN','c30.trialN','c30max.pass','c30max.pass2','c30max.passN','c30max.trialN'])window[name].removeItem(k)}catch(e){}
+      }
+      localStorage.setItem('c30.passReset',passVersion);
+    }
+  }catch(e){}
+})();
+</script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
