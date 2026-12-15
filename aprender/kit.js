@@ -11,8 +11,8 @@
 
 // Reinício único dos dados da Central 30, MAX e Aprende+.
 try {
-  const RESET = '2026-12-08-reset2';
-  const owned = k => typeof k === 'string' && /^(?:c30|central30|craques3d[._-]|vfig[._-]|patrao[._-]|jdc[._-]|aeronaut[._-]|baia-escarlate-|rotadosol[._-]|cq[._-]|lr[-._]|ea[._-]|pn[._-]|csl_|max[._-]|poeira[._-]|megaRacer3D_|arenabrawl3d$|cubolandia-|onze-elite-|shapelivre(?:\.|\d|$)|football3d_)/i.test(k);
+  const RESET = '2026-12-15T13:00:00Z';
+  const owned = k => typeof k === 'string'; /* reinício de 15/12: apaga tudo */
   if ((localStorage.getItem('c30.reset')||'') < RESET) {
     const del = [];
     for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if(owned(k)) del.push(k); }
