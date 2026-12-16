@@ -206,6 +206,119 @@ save.drops=save.drops||0;if(!save.owned.includes(save.sel))save.sel='faisca';
 const PRICE=400;
 save.lvl=save.lvl||{};
 const lv=id=>save.lvl[id]||1;
+/* ===== mais 86 personagens: quanto mais avanças na carreira (troféus), melhores e mais raras ===== */
+const TIERS=[{n:'Rara',c:'#43e08a',m:1.06,price:600},{n:'Super Rara',c:'#35c8ff',m:1.12,price:1000},{n:'Épica',c:'#b46bff',m:1.19,price:2000},{n:'Mítica',c:'#ff4d6d',m:1.27,price:3500},{n:'Lendária',c:'#ffcf3a',m:1.36,price:6000},{n:'Suprema',c:'#ff8a3d',m:1.46,price:10000}];
+const ARCH={
+ rapid:{role:'Atirador',hp:2200,spd:250,n:1,spread:0,dmg:330,range:330,bs:680,reload:.75,cd:.16,desc:'Tiros rápidos e certeiros.'},
+ shotgun:{role:'Tanque',hp:4600,spd:210,n:5,spread:38,dmg:250,range:210,bs:620,reload:1.1,cd:.35,desc:'Aguenta muito e dispara uma rajada de perto.'},
+ sniper:{role:'Atirador de longe',hp:1900,spd:215,n:1,spread:0,dmg:1200,range:520,bs:1100,reload:1.6,cd:.45,desc:'Dano enorme de muito longe.'},
+ lob:{role:'Artilheiro',hp:2400,spd:215,lob:true,aoe:60,dmg:880,range:420,reload:1.5,cd:.5,desc:'Ataques que passam por cima das paredes.'},
+ heal:{role:'Apoio',hp:2600,spd:225,n:1,spread:0,dmg:420,range:310,bs:620,pierce:true,heal:.7,reload:1.1,cd:.3,desc:'Os tiros atravessam inimigos e curam aliados.'},
+ slow:{role:'Controlo',hp:2700,spd:220,n:1,spread:0,dmg:520,range:340,bs:600,slow:1.5,reload:1.2,cd:.35,desc:'Os tiros abrandam os inimigos.'},
+ flame:{role:'Lança-chamas',hp:3300,spd:225,n:3,spread:16,dmg:230,range:230,bs:520,pierce:true,reload:1.0,cd:.3,desc:'Chamas curtas que atravessam tudo.'},
+ assassin:{role:'Assassino',hp:2000,spd:255,n:2,spread:10,dmg:470,range:270,bs:700,reload:1.0,cd:.3,desc:'Rápido e letal de perto.'},
+ pierce:{role:'Atirador perfurante',hp:2100,spd:240,n:1,spread:0,dmg:510,range:420,bs:900,pierce:true,reload:.9,cd:.25,desc:'Tiros que atravessam vários inimigos.'},
+ twin:{role:'Pistoleiro',hp:2600,spd:225,n:2,spread:14,dmg:400,range:300,bs:640,reload:1.0,cd:.3,desc:'Dois tiros de cada vez.'}};
+const SUPS={haste:['Turbo','Corre mais e dispara o dobro por 5 segundos.'],dash:['Investida','Avança em linha reta e atira os inimigos pelo caminho.'],mega:['Tiro Total','Um tiro enorme que atravessa tudo.'],bomb:['Bombardão','Lança uma bomba gigante por cima das paredes.'],heal:['Cura em Grupo','Cura os aliados à volta e a ti.'],nova:['Onda de Choque','Explosão à tua volta que atordoa os inimigos.'],ring:['Tempestade','Dispara em todas as direções.'],stealth:['Desaparecer','Fica quase invisível e mais rápido por 4 segundos.']};
+const LOOKS={
+ cowboy:{skin:'#e8b48c',pants:'#3a5a8a',shoe:'#6b4a2a',belt:'#6b4a2a',hat:'cowboy',hatC:'#8a5a2a',face:{mouth:'smirk'},ex:['scarf:#c0392b','mustache:#5a3a1a'],w:'pistol',wc:'#555a66'},
+ chef:{skin:'#f6d2b0',shirt:'#ffffff',sleeve:'#ffffff',pants:'#2b2f4a',hat:'chef',face:{mouth:'grin'},ex:['mustache:#3a2414','bowtie:$'],w:'spatula',wc:'#9aa0b0',b:{tw:.45}},
+ surfista:{skin:'#c68a5e',pants:'#ff8a1f',shoe:'#ffd23f',hair:'long',hairC:'#ffd27a',face:{mouth:'grin'},ex:['glasses:#15172b'],w:'pistol'},
+ mineiro:{skin:'#e8b48c',pants:'#3a4a6a',shoe:'#3a2a20',hat:'helmet',hatC:'#ffd23f',ex:['beard:#5a3a1a','lamp'],w:'hammer',wc:'#6a6f7a',b:{tw:.44}},
+ policia:{skin:'#f0c8a0',shirt:'#2b4a8a',pants:'#1d2a4a',hat:'police',hatC:'#1d2a4a',face:{mouth:'flat'},ex:['glasses:#15172b','medal'],w:'pistol'},
+ pescador:{skin:'#e8b48c',shirt:'#ffd23f',pants:'#2b3a67',hat:'beanie',hatC:'#2a6a9a',ex:['beard:#9a9a9a'],w:'trident',wc:'#9aa0b0'},
+ jardineira:{skin:'#ffe0c4',pants:'#3f7a2a',hat:'beret',hatC:'#7bbf4a',hair:'ponytail',hairC:'#b0602a',ex:['flower'],w:'staff',wc:'#7bff9a'},
+ skater:{skin:'#8d5a3b',pants:'#2b2f4a',shoe:'#ffffff',hat:'cap',hatC:'#ff4d6d',face:{mouth:'smirk'},w:'pistol'},
+ boxeador:{skin:'#c68a5e',shirt:'#ffffff',pants:'#c0392b',shoe:'#ffffff',hair:'mohawk',hairC:'#15172b',face:{angry:true,mouth:'grin'},w:'gloves',wc:'#ff3b3b',b:{tw:.45,th:.52}},
+ futebol:{skin:'#f0c8a0',pants:'#ffffff',shoe:'#43e08a',hair:'spiky',hairC:'#3a2414',face:{mouth:'grin'},w:'ball'},
+ dj:{skin:'#8d5a3b',pants:'#15172b',hat:'headphones',hatC:'#ff3d9a',hair:'afro',hairC:'#15172b',ex:['glasses:#ff3d9a'],w:'cannon',wc:'#ff3d9a'},
+ piloto:{skin:'#ffe0c4',shirt:'#6a7a5a',pants:'#4a5a3a',hat:'helmet',hatC:'#8a6a4a',ex:['goggles','scarf:#ffffff'],w:'pistol'},
+ gato:{skin:'$l',shirt:'$',pants:'$d',shoe:'$d',glove:'$l',hat:'ears_cat',hatC:'$',ex:['whiskers','tail:$','nose:#ff9ab8'],w:'claws'},
+ urso:{skin:'$l',shirt:'$',pants:'$d',shoe:'$d',glove:'$l',hat:'ears_bear',hatC:'$',ex:['belly:#ffe8c8','nose:#3a2414'],w:'gloves',wc:'$d',b:{tw:.47,th:.52,hr:.4}},
+ sapo:{skin:'#7bd86a',shirt:'#5fbf4a',pants:'#3f8a3a',shoe:'#3f8a3a',glove:'#7bd86a',face:{es:1.4,ey:.42,mouth:'smile'},ex:['belly:#e8ffd0'],w:'bomb',b:{hr:.42,hsy:.82}},
+ pinguim:{skin:'#2b2f4a',shirt:'#2b2f4a',pants:'#2b2f4a',shoe:'#ff9a1f',glove:'#2b2f4a',face:{mouth:'none',cheek:false},ex:['belly:#ffffff','beak:#ff9a1f','scarf:$'],w:'cannon',wc:'#8ee3ff'},
+ abelha:{skin:'#ffd23f',shirt:'#ffd23f',pants:'#15172b',shoe:'#15172b',glove:'#15172b',hat:'antenna',hatC:'#15172b',ex:['stripes:#15172b','wings:#e8f6ff'],w:'pistol'},
+ cogumelo:{skin:'#fff0dc',shirt:'#fff0dc',pants:'#c8a070',hat:'mushroom',hatC:'$',w:'staff',wc:'#ff7ab8'},
+ palhaco:{skin:'#ffffff',pants:'#ffd23f',shoe:'#ff3b3b',hair:'afro',hairC:'#ff6a1f',face:{mouth:'grin'},ex:['nose:#ff3b3b','bowtie:#43e08a','buttons'],w:'bomb'},
+ explorador:{skin:'#e8b48c',shirt:'#c8b070',pants:'#8a7a4a',shoe:'#6b4a2a',hat:'cowboy',hatC:'#c8a070',ex:['backpack:#6b4a2a','beard:#7a4a2a'],w:'rifle'},
+ viking:{skin:'#f0c8a0',pants:'#5a3a2a',hat:'viking',hatC:'#9aa0b0',face:{angry:true,mouth:'grin'},ex:['beard:#d8902a','pads:#9aa0b0','cape:#7a3a2a'],w:'axe',b:{tw:.47}},
+ samurai:{skin:'#f0c8a0',pants:'#2b2f4a',hat:'kabuto',hatC:'#2b2f4a',face:{angry:true,mouth:'flat'},ex:['pads:$','armor:$d'],w:'sword'},
+ astronauta:{skin:'#ffe0c4',shirt:'#f4f4f4',sleeve:'#f4f4f4',pants:'#f4f4f4',shoe:'#9aa0b0',glove:'#9aa0b0',hat:'bubble',ex:['backpack:#dfe4ea','medal:$'],w:'pistol',wc:'$'},
+ cientista:{skin:'#ffe0c4',shirt:'#f4f4f4',sleeve:'#f4f4f4',pants:'#2b3a67',hair:'afro',hairC:'#e8e8e8',face:{mouth:'o'},ex:['glasses:#15172b','tie:$'],w:'flask'},
+ detetive:{skin:'#f0c8a0',shirt:'#a08a60',pants:'#5a4a30',hat:'fedora',hatC:'#5a4a30',ex:['mustache:#3a2414','scarf:#8a2a2a'],w:'rifle'},
+ mergulhador:{skin:'#ffe0c4',shirt:'#2a6aff',pants:'#15172b',shoe:'#ffd23f',hat:'bubble',ex:['backpack:#ffd23f'],w:'trident'},
+ cavaleiro:{skin:'#f0c8a0',shirt:'#9aa0b0',sleeve:'#9aa0b0',pants:'#6a6f7a',glove:'#9aa0b0',hat:'helmet',hatC:'#b8bec8',face:{mouth:'flat'},ex:['shield:$','pads:#b8bec8','plume:$'],w:'sword'},
+ rockeiro:{skin:'#f0c8a0',shirt:'#15172b',pants:'#2b2f4a',hair:'mohawk',hairC:'$',face:{mouth:'grin'},ex:['glasses:#15172b'],w:'guitar',wc:'$'},
+ medico:{skin:'#ffe0c4',shirt:'#f4f4f4',sleeve:'#f4f4f4',pants:'#4ab0a0',hair:'bun',hairC:'#3a2414',ex:['cross','glasses:#15172b'],w:'flask'},
+ soldado:{skin:'#c68a5e',shirt:'#5a6a3a',pants:'#4a5a2a',hat:'helmet',hatC:'#4a5a2a',face:{angry:true,mouth:'flat'},ex:['backpack:#4a5a2a','pads:#4a5a2a'],w:'rifle'},
+ tubarao:{skin:'#8a9ab0',shirt:'#8a9ab0',pants:'#2a4a8a',glove:'#8a9ab0',face:{angry:true,mouth:'grin'},ex:['fin:#7a8aa0','belly:#ffffff','fangs'],w:'daggers'},
+ neve:{skin:'#eef9ff',shirt:'#eef9ff',pants:'#cfeaff',shoe:'#9ac8e8',glove:'#eef9ff',hat:'tophat',hatC:'#15172b',ex:['scarf:$','nose:#ff8a1f','buttons'],w:'cannon',wc:'#8ee3ff'},
+ monge:{skin:'#e8b48c',shirt:'#ff8a1f',pants:'#ff8a1f',face:{eyes:'sleepy',mouth:'smile'},ex:['beads'],w:'staff',wc:'#ffd23f'},
+ magico:{skin:'#f0c8a0',shirt:'#15172b',pants:'#15172b',hat:'tophat',hatC:'#15172b',ex:['cape:$','bowtie:$','mustache:#15172b'],w:'wand'},
+ mumia:{skin:'#e8dcc0',shirt:'#e8dcc0',pants:'#d8ccb0',shoe:'#c8bca0',glove:'#e8dcc0',face:{eyes:'ghost',mouth:'none',cheek:false},ex:['wraps:#c8bca0'],w:'staff',wc:'#7bff9a'},
+ esqueleto:{skin:'#f4f0e8',shirt:'#f4f0e8',pants:'#2b2f4a',glove:'#f4f0e8',face:{eyes:'ghost',mouth:'grin',cheek:false,brow:false},ex:['ribs:#2b2f4a'],w:'bow'},
+ zombie:{skin:'#8ac87a',shirt:'#6a5a8a',pants:'#3a4a6a',hair:'curls',hairC:'#3a2a20',face:{mouth:'o',pupil:'#c0392b'},ex:['stitches'],w:'gloves',wc:'#8ac87a'},
+ alien:{skin:'#7bff9a',pants:'#2b2f4a',hat:'antenna',hatC:'#7bff9a',face:{es:1.5,mouth:'o',brow:false},w:'pistol',wc:'#bff3ff',b:{hr:.44}},
+ nuvem:{skin:'#e8f0ff',shirt:'#b8c8e0',pants:'#8a9ab0',face:{mouth:'smirk'},ex:['cloud','bolt'],w:'staff',wc:'#ffe66d'},
+ dinossauro:{skin:'$l',shirt:'$',pants:'$d',shoe:'$d',glove:'$l',face:{angry:true,mouth:'grin'},ex:['spikes:#ff8a1f','tail:$','belly:#ffe8b0','fangs'],w:'claws',b:{tw:.47,hr:.42,hsx:1.15}},
+ vampiro:{skin:'#e8e0f0',shirt:'#15172b',pants:'#15172b',hair:'bob',hairC:'#15172b',face:{angry:true,mouth:'smirk',pupil:'#c0392b'},ex:['cape:#8a0a2a','fangs','bowtie:#8a0a2a'],w:'daggers'},
+ dragao:{skin:'$l',shirt:'$',pants:'$d',shoe:'$d',glove:'$l',hat:'horns',hatC:'#ffe8b0',face:{angry:true,mouth:'grin'},ex:['wings:$d','tail:$','spikes:#ffd23f','belly:#ffe8b0'],w:'fireball',b:{tw:.47}},
+ fada:{skin:'#ffe0e8',pants:'$l',hair:'bun',hairC:'#ff9ad0',ex:['wings:#e8f6ff','sparkles'],w:'wand'},
+ bruxa:{skin:'#9ad88a',shirt:'#3a2a55',pants:'#2a1f40',hat:'wizard',hatC:'#15172b',hair:'long',hairC:'#ff6a1f',face:{mouth:'grin'},ex:['nose:#7ac86a'],w:'staff',wc:'#7bff9a'},
+ golem:{skin:'#9a9488',shirt:'#8a8478',pants:'#6a6458',shoe:'#5a5448',glove:'#9a9488',face:{angry:true,mouth:'flat',pupil:'#2a8a8a'},ex:['rocks:#8a8070','moss'],w:'gloves',wc:'#9a9488',b:{tw:.53,th:.56,hr:.3,lr:.13}},
+ lava:{skin:'#5a3a2a',shirt:'#3a2a20',pants:'#2a1a10',shoe:'#1a1010',glove:'#ff6a1f',face:{angry:true,mouth:'grin',pupil:'#ff6a1f'},ex:['flames:#ff6a1f','cracks:#ffb02e'],w:'fireball'},
+ cristal:{skin:'$l',pants:'$d',face:{mouth:'smile'},ex:['crystals:$'],w:'staff',wc:'$l'},
+ ninja:{skin:'$d',shirt:'$d',pants:'#15172b',glove:'#15172b',face:{mask:'#f0c8a0',angry:true,mouth:'none',cheek:false,fx:1.06},ex:['bandana:$'],w:'daggers'},
+ robo:{skin:'#d8dde6',pants:'#4a4f60',glove:'#4a4f60',hat:'antenna',hatC:'#9aa0b0',face:{eyes:'none',brow:false,mouth:'none',cheek:false},ex:['visor','bolts'],w:'pistol'},
+ arqueira:{skin:'#e8b48c',pants:'#4a3a2a',hat:'hood',hatC:'$d',ex:['quiver'],w:'bow'},
+ gladiador:{skin:'#c68a5e',shirt:'#c8a070',pants:'#8a2a2a',hat:'helmet',hatC:'#ffd23f',face:{angry:true,mouth:'flat'},ex:['plume:#c0392b','shield:#ffd23f','pads:#ffd23f'],w:'sword'},
+ lobo:{skin:'$l',shirt:'$',pants:'$d',glove:'$l',hat:'ears_cat',hatC:'$',face:{angry:true,mouth:'grin'},ex:['tail:$','fangs','nose:#15172b'],w:'claws'},
+ polvo:{skin:'$',shirt:'$',pants:'$',face:{es:1.3,mouth:'o'},ex:['tentacles:$'],w:'bomb',b:{noLegs:true}},
+ espantalho:{skin:'#e8d8a0',shirt:'#8a6a3a',pants:'#5a6a8a',hat:'cowboy',hatC:'#c8a050',face:{eyes:'ghost',mouth:'grin',cheek:false},ex:['straw:#e8c860','patch'],w:'staff',wc:'#ff8a1f'},
+ lua:{skin:'#e8eaff',shirt:'#2a2a6a',pants:'#1a1a4a',hair:'long',hairC:'#c8d0ff',face:{eyes:'sleepy',mouth:'smile'},ex:['moon','cape:#1a1a4a'],w:'wand'},
+ sol:{skin:'#ffd27a',shirt:'#ff8a1f',pants:'#c0602a',face:{mouth:'grin'},ex:['sunrays','flames:#ffd23f'],w:'fireball'},
+ tigre:{skin:'#ff9a3a',shirt:'#ff9a3a',pants:'#15172b',glove:'#ff9a3a',hat:'ears_bear',hatC:'#ff9a3a',face:{angry:true,mouth:'grin'},ex:['stripes:#15172b','tail:#ff9a3a','whiskers'],w:'claws'},
+ corvo:{skin:'#2b2f4a',shirt:'#15172b',pants:'#15172b',glove:'#2b2f4a',face:{angry:true,mouth:'none',pupil:'#c0392b',cheek:false},ex:['beak:#ffd23f','wings:#15172b','cape:#2b2f4a'],w:'rifle'},
+ rei:{skin:'#f0c8a0',pants:'#2b2f4a',hat:'crown',face:{mouth:'smirk'},ex:['cape:#c0392b','beard:#e8e8e8','medal'],w:'staff',wc:'#ffd23f'},
+ rainha:{skin:'#ffe0c4',pants:'$d',hat:'crown',hair:'long',hairC:'#ffd27a',ex:['cape:$d','gem'],w:'wand'},
+ pirata:{skin:'#e8b48c',pants:'#3a2f2a',belt:'#6b4a2a',hat:'tricorn',hatC:'#15172b',face:{mouth:'grin'},ex:['eyepatch','mustache:#3a2414','beard:#3a2414'],w:'twin',wc:'#6b4a2a'},
+ feiticeiro:{skin:'#f0c8a0',pants:'$d',hat:'wizard',hatC:'$d',face:{mouth:'flat'},ex:['beard:#e8e8e8','cape:$d'],w:'staff',wc:'$l'},
+ fenix:{skin:'#ffb02e',shirt:'#ff6a1f',pants:'#c0392b',glove:'#ffb02e',face:{mouth:'none'},ex:['wings:#ff6a1f','flames:#ffd23f','beak:#ffd23f','tail:#ff3b3b'],w:'fireball'},
+ anjo:{skin:'#ffe0c4',shirt:'#ffffff',sleeve:'#ffffff',pants:'#f4f0e0',hat:'halo',hair:'curls',hairC:'#ffd27a',ex:['wings:#ffffff'],w:'staff',wc:'#ffe27a'},
+ diabinho:{skin:'#ff5a4a',shirt:'#c0392b',pants:'#7a1a1a',glove:'#ff5a4a',hat:'horns',hatC:'#15172b',face:{angry:true,mouth:'grin'},ex:['tail:#c0392b','fangs'],w:'trident',wc:'#15172b'},
+ yeti:{skin:'#8ab0d0',shirt:'#f4f8ff',sleeve:'#f4f8ff',pants:'#e8f0ff',shoe:'#c8d8e8',glove:'#f4f8ff',face:{angry:true,mouth:'grin'},ex:['fangs','belly:#dfe8f4'],w:'gloves',wc:'#f4f8ff',b:{tw:.53,th:.56,hr:.36}},
+ estrela:{skin:'#fff6c0',pants:'$d',face:{mouth:'grin'},ex:['starhead','cape:$d','sparkles'],w:'wand'},
+ espectro:{ghost:true,hat:'crown',w:'lantern'},
+};
+const ROSTER=[
+ ['xerife','Xerife','cowboy','rapid','haste','#c0392b'],['tacho','Tacho','chef','lob','bomb','#e53935'],['surfa','Surfa','surfista','pierce','haste','#2ab4d8'],['mineiro','Mineiro','mineiro','shotgun','dash','#e07a2a'],['agente','Agente','policia','rapid','stealth','#2b4a8a'],
+ ['pescador','Pescador','pescador','slow','nova','#ffd23f'],['jardim','Jardim','jardineira','heal','heal','#7bbf4a'],['skate','Skate','skater','assassin','haste','#ff8a3d'],['boxe','Boxe','boxeador','shotgun','dash','#ffffff'],['craque','Craque','futebol','rapid','haste','#e53935'],
+ ['batida','Batida','dj','flame','ring','#7a4aff'],['piloto','Piloto','piloto','rapid','mega','#6a7a5a'],['miau','Miau','gato','assassin','stealth','#ff9a3a'],['urso','Urso','urso','shotgun','dash','#9a6a3a'],['coaxo','Coaxo','sapo','lob','bomb','#5fbf4a'],
+ ['pingo','Pingo','pinguim','slow','nova','#35c8ff'],['zumbido','Zumbido','abelha','rapid','haste','#ffd23f'],['fungo','Fungo','cogumelo','heal','heal','#e53935'],['pipoca','Pipoca','palhaco','lob','ring','#43e08a'],['trilho','Trilho','explorador','sniper','mega','#c8b070'],
+ ['brando','Brando','viking','shotgun','dash','#3a6aa8'],['katana','Katana','samurai','assassin','dash','#c0392b'],['cosmo','Cosmo','astronauta','pierce','mega','#2a6aff'],['formula','Fórmula','cientista','lob','bomb','#7bff9a'],['lupa','Lupa','detetive','sniper','mega','#a08a60'],
+ ['bolha','Bolha','mergulhador','slow','nova','#2a6aff'],['armadura','Armadura','cavaleiro','shotgun','dash','#3a6aa8'],['riff','Riff','rockeiro','flame','ring','#ff3d9a'],['doutora','Doutora','medico','heal','heal','#4ab0a0'],['sargento','Sargento','soldado','rapid','mega','#5a6a3a'],
+ ['barbatana','Barbatana','tubarao','assassin','dash','#8a9ab0'],['iglu','Iglu','neve','slow','nova','#3a7ad8'],['zen','Zen','monge','heal','nova','#ff8a1f'],['abracadabra','Abracadabra','magico','pierce','stealth','#b46bff'],['ligadura','Ligadura','mumia','slow','nova','#e8dcc0'],
+ ['ossinho','Ossinho','esqueleto','rapid','stealth','#f4f0e8'],['zomba','Zomba','zombie','shotgun','haste','#6a5a8a'],['zork','Zork','alien','pierce','mega','#b46bff'],['trovoada','Trovoada','nuvem','pierce','ring','#8a9ab0'],['rex','Rex','dinossauro','shotgun','dash','#4fa85a'],
+ ['conde','Conde','vampiro','assassin','stealth','#8a0a2a'],['escama','Escama','dragao','flame','ring','#2f9a52'],['purpurina','Purpurina','fada','heal','heal','#ff7ab8'],['caldeirao','Caldeirão','bruxa','lob','bomb','#3a2a55'],['pedregulho','Pedregulho','golem','shotgun','dash','#8a8478'],
+ ['magma','Magma','lava','flame','ring','#ff6a1f'],['quartzo','Quartzo','cristal','pierce','mega','#b46bff'],['kunai','Kunai','ninja','assassin','stealth','#2f6a8a'],['engrenagem','Engrenagem','robo','rapid','mega','#ff8a3d'],['ciborgue','Ciborgue','robo','sniper','mega','#35c8ff'],
+ ['arqueira','Arqueira','arqueira','sniper','mega','#3f8a3a'],['gladio','Gládio','gladiador','shotgun','dash','#c8a070'],['colmeia','Colmeia','abelha','rapid','ring','#ffb02e'],['uivo','Uivo','lobo','assassin','dash','#7a8aa0'],['tinta','Tinta','polvo','slow','nova','#b46bff'],
+ ['palha','Palha','espantalho','lob','ring','#8a6a3a'],['luar','Luar','lua','pierce','stealth','#5a5ad8'],['solaris','Solaris','sol','flame','ring','#ffb02e'],['riscas','Riscas','tigre','assassin','haste','#ff9a3a'],['corvo','Corvo','corvo','sniper','stealth','#2b2f4a'],
+ ['monarca','Monarca','rei','twin','mega','#7a3aa8'],['soberana','Soberana','rainha','heal','heal','#ff4d9a'],['almirante','Almirante','pirata','twin','bomb','#2b4a8a'],['xogum','Xogum','samurai','shotgun','dash','#15172b'],['arcano','Arcano','feiticeiro','pierce','mega','#3a4ad8'],
+ ['fenix','Fénix','fenix','flame','ring','#ff6a1f'],['abismo','Abismo','polvo','slow','nova','#1a5a8a'],['tita','Titã','robo','shotgun','dash','#9aa0b0'],['serafim','Serafim','anjo','heal','heal','#ffe27a'],['brasa','Brasa','diabinho','flame','ring','#c0392b'],
+ ['yeti','Yeti','yeti','shotgun','nova','#8ab0d0'],['glaciar','Glaciar','cristal','slow','nova','#8ee3ff'],['pistoleiro','Pistoleiro','cowboy','twin','haste','#2b2f4a'],['paladino','Paladino','cavaleiro','shotgun','heal','#ffd23f'],['ciclone','Ciclone','nuvem','pierce','ring','#5a6ad8'],
+ ['draconis','Dracónis','dragao','flame','ring','#8a1a2a'],['colosso','Colosso','golem','shotgun','dash','#6a5a4a'],['supernova','Supernova','estrela','pierce','mega','#ff8a3d'],['espectro','Espectro','espectro','assassin','stealth','#9a8aff'],['rubra','Rubra','ninja','assassin','stealth','#c0392b'],
+ ['omega','Ómega','robo','sniper','mega','#15172b'],['necro','Necro','feiticeiro','lob','bomb','#3a1a4a'],['aurora','Aurora','anjo','heal','heal','#7bffea'],
+ ['imperador','Imperador','rei','twin','mega','#ffd23f'],['cosmos','Cosmos','astronauta','pierce','mega','#15172b'],['infinito','Infinito','estrela','flame','ring','#ff3d9a'],
+];
+ROSTER.forEach((r,k)=>{
+  const [id,name,look,arch,sup,color]=r,A=ARCH[arch],ti=k<20?0:k<40?1:k<60?2:k<75?3:k<83?4:5,T=TIERS[ti];
+  const d=Object.assign({},A,{id,name,color,role:A.role,tier:ti,tr:20*(k+1),look:LOOKS[look]||{},sup,supName:SUPS[sup][0],supDesc:SUPS[sup][1],desc:A.desc+' Raridade '+T.n+'.'});
+  d.hp=Math.round(A.hp*T.m/10)*10;d.dmg=Math.round(A.dmg*T.m/5)*5;d.spd=Math.round(A.spd*(1+(T.m-1)*.25));
+  BR.push(d);BRM[id]=d;
+});
+/* carreira: cada personagem nova abre quando chegas aos troféus dela */
+function careerUnlock(){const got=[];for(const b of BR)if(b.tr&&!save.owned.includes(b.id)&&save.trophies>=b.tr){save.owned.push(b.id);got.push(b.name)}if(got.length)persist();return got}
+careerUnlock();
 
 
 const MODES={
@@ -421,6 +534,8 @@ function buildModel(d){
     return {L,TH,TW,HR,HY,SY,head};
   };
   const face=(h,o)=>{o=o||{};const {HR,HY}=h,fx=HR*.86*(o.fx||1),es=o.es||1,ey=HY+HR*(o.ey==null?.12:o.ey),ez=HR*.38;
+    if(o.mask)P(BX(.1,.12,HR*1.7),o.mask,HR*.8,HY+HR*.12,0,g,false);
+    if(o.eyes==='sleepy')for(const s of [-1,1])S(P(SP(.118*big*es,16,10,0,6.2832,0,1.5),o.lid||'#ffe0c4',fx+.004,ey+.004,s*ez,g,false),.6,1.2,1.05);
     for(const s of [-1,1]){
       if(o.eyes!=='none'){
         if(o.eyes==='ghost'){S(P(SP(.1*big*es,14,10),B('#15172b'),fx,ey,s*ez,g,false),.5,1.5,1)}
@@ -442,6 +557,126 @@ function buildModel(d){
   const gun=(w,len,r,c,tipC)=>{Rt(P(CY(r,r*1.1,len,14),c,len/2-.05,0,0,w,1.12),0,0,Math.PI/2);if(tipC)Rt(P(CY(r*1.3,r*1.3,.07,14),tipC,len-.04,0,0,w),0,0,Math.PI/2);Rt(P(BX(.12,.2,.1),'#1d2033',-.06,-.12,0,w,false),0,0,-.3);};
   const sk={faisca:'#ffe0c4',mira:'#c68a5e',bombito:'#f6d2b0',nevoa:'#ffe0c4',chama:'#e8b48c',sombra:'#f0c8a0',bigode:'#e8b48c',tesla:'#ffe0c4',pocao:'#8d5a3b'};
   let h;
+  /* ===== peças para montar as personagens novas (chapéus, cabelos, extras e armas) ===== */
+  const res=v=>v==null?v:v==='$'?C:v==='$l'?lite(C,.35):v==='$d'?drk(C,.62):v;
+  const HAT={
+    cap:(h,c)=>{P(SP(h.HR*1.04,22,12,0,6.2832,0,1.25),c,0,h.HY+.02,0);Rt(P(BX(h.HR*.8,.035,h.HR*1.1),c,h.HR*.85,h.HY+h.HR*.42,0,g,false),0,0,-.15)},
+    cowboy:(h,c)=>{P(CY(h.HR*1.75,h.HR*1.75,.04,24),c,0,h.HY+h.HR*.55,0);P(CY(h.HR*.72,h.HR*.84,.34,20),c,0,h.HY+h.HR*.78,0);P(CY(h.HR*.85,h.HR*.85,.06,20),B('#2b1a10'),0,h.HY+h.HR*.64,0,g,false)},
+    fedora:(h,c)=>{P(CY(h.HR*1.4,h.HR*1.4,.04,24),c,0,h.HY+h.HR*.6,0);P(CY(h.HR*.7,h.HR*.82,.26,20),c,0,h.HY+h.HR*.78,0);P(CY(h.HR*.83,h.HR*.83,.06,20),B('#15172b'),0,h.HY+h.HR*.68,0,g,false)},
+    helmet:(h,c)=>P(SP(h.HR*1.1,22,12,0,6.2832,0,1.3),c,0,h.HY+.02,0),
+    crown:(h,c)=>{P(CY(h.HR*.62,h.HR*.68,.16,16),'#ffd23f',0,h.HY+h.HR*.98,0);for(let i=0;i<5;i++){const a=i/5*6.283;P(CO(.05,.13,6),'#ffd23f',Math.cos(a)*h.HR*.6,h.HY+h.HR*.98+.13,Math.sin(a)*h.HR*.6,g,false)}P(SP(.05,8,6),B('#ff3b5c'),h.HR*.66,h.HY+h.HR*.98,0,g,false)},
+    tophat:(h,c)=>{P(CY(h.HR*1.3,h.HR*1.3,.04,22),c,0,h.HY+h.HR*.7,0);P(CY(h.HR*.65,h.HR*.65,.45,20),c,0,h.HY+h.HR*.7+.24,0);P(CY(h.HR*.67,h.HR*.67,.07,20),B('#c0392b'),0,h.HY+h.HR*.7+.07,0,g,false)},
+    wizard:(h,c)=>{P(CY(h.HR*1.5,h.HR*1.5,.05,22),c,0,h.HY+h.HR*.55,0);Rt(P(CO(h.HR*1.0,.8,18),c,-.05,h.HY+h.HR*.55+.4,0),0,0,.2);P(new THREE.OctahedronGeometry(.07),B('#ffe27a'),.08,h.HY+h.HR+.25,.17,g,false)},
+    viking:(h,c)=>{HAT.helmet(h,c);for(const s of [-1,1]){const k=P(CO(.07,.34,10),'#f4ecd8',0,h.HY+h.HR*.62,s*h.HR*1.02);k.rotation.x=s*.9}},
+    beanie:(h,c)=>{P(SP(h.HR*1.06,22,12,0,6.2832,0,1.15),c,0,h.HY+.03,0);P(SP(.08,10,8),B('#ffffff'),0,h.HY+h.HR*1.12,0,g,false);P(CY(h.HR*.97,h.HR*.97,.08,22),lite(c,.3),0,h.HY+h.HR*.42,0,g,false)},
+    chef:(h,c)=>{P(CY(h.HR*.78,h.HR*.7,.3,18),'#ffffff',0,h.HY+h.HR*.85,0);S(P(SP(h.HR*.95,16,10),'#ffffff',0,h.HY+h.HR*.85+.26,0),1,.6,1)},
+    bandana:(h,c)=>{Rt(P(TO(h.HR*.99,.05),c,0,h.HY+h.HR*.42,0,g,false),Math.PI/2,0,0);for(const s of [-1,1])Rt(P(BX(.24,.06,.06),c,-h.HR-.08,h.HY+h.HR*.35,s*.05,g,false),0,s*.4,-.5)},
+    bubble:(h,c)=>{P(SP(h.HR*1.38,24,16),new THREE.MeshBasicMaterial({color:'#bfefff',transparent:true,opacity:.22,depthWrite:false}),0,h.HY+.02,0,g,false);Rt(P(TO(h.HR*.92,.06),'#dfe4ea',0,h.HY-h.HR*.88,0),Math.PI/2,0,0)},
+    headphones:(h,c)=>{Rt(P(TO(h.HR*1.06,.035,Math.PI),c,0,h.HY+.03,0,g,false),0,Math.PI/2,0);for(const s of [-1,1])Rt(P(CY(.11,.11,.08,14),c,0,h.HY,s*h.HR*1.02),Math.PI/2,0,0)},
+    ears_cat:(h,c)=>{for(const s of [-1,1]){P(CO(.12,.26,4),c,-.02,h.HY+h.HR*.86,s*h.HR*.55).rotation.x=s*.45;P(CO(.06,.15,4),B('#ff9ab8'),.04,h.HY+h.HR*.86,s*h.HR*.55,g,false).rotation.x=s*.45}},
+    ears_bear:(h,c)=>{for(const s of [-1,1]){P(SP(.12,12,8),c,-.03,h.HY+h.HR*.8,s*h.HR*.68);P(SP(.06,8,6),B('#ffb8a0'),.04,h.HY+h.HR*.8,s*h.HR*.68,g,false)}},
+    horns:(h,c)=>{for(const s of [-1,1]){const k=P(CO(.06,.28,10),c,0,h.HY+h.HR*.86,s*h.HR*.45);k.rotation.x=s*.5;k.rotation.z=.3}},
+    halo:(h,c)=>Rt(P(TO(h.HR*.6,.03),B('#ffe27a'),0,h.HY+h.HR+.2,0,g,false),Math.PI/2,0,0),
+    mushroom:(h,c)=>{S(P(SP(h.HR*1.5,24,12,0,6.2832,0,1.4),c,0,h.HY+h.HR*.3,0),1,.7,1);for(let i=0;i<7;i++){const a=i*.9;P(SP(.065,8,6),B('#ffffff'),Math.cos(a)*h.HR*1.0,h.HY+h.HR*.88,Math.sin(a)*h.HR*1.0,g,false)}},
+    beret:(h,c)=>{const b=S(P(SP(h.HR*1.02,18,10),c,-.03,h.HY+h.HR*.72,.05),1.05,.35,1.05);b.rotation.x=.2},
+    tricorn:(h,c)=>{P(CY(h.HR*1.5,h.HR*1.5,.06,3),c,0,h.HY+h.HR*.75,0).rotation.y=Math.PI;P(SP(h.HR*.85,18,10,0,6.283,0,1.4),c,0,h.HY+h.HR*.65,0);P(SP(.06,8,6),B('#ffffff'),h.HR*.72,h.HY+h.HR*1.05,0,g,false)},
+    kabuto:(h,c)=>{HAT.helmet(h,c);for(const s of [-1,1])Rt(P(BX(.04,.32,.05),'#ffd23f',h.HR*.72,h.HY+h.HR*1.05,s*.1,g,false),s*.5,0,0)},
+    police:(h,c)=>{P(CY(h.HR*1.05,h.HR*.95,.18,20),c,0,h.HY+h.HR*.72,0);Rt(P(BX(h.HR*.65,.03,h.HR*1.1),'#15172b',h.HR*.85,h.HY+h.HR*.55,0,g,false),0,0,-.1);P(new THREE.OctahedronGeometry(.05),B('#ffd23f'),h.HR*1.02,h.HY+h.HR*.76,0,g,false)},
+    antenna:(h,c)=>{for(const s of [-1,1]){P(CY(.015,.015,.36,6),c,0,h.HY+h.HR+.12,s*.12,g,false).rotation.x=s*.3;P(SP(.05,8,6),B(lite(c,.3)),0,h.HY+h.HR+.29,s*.18,g,false)}},
+    hood:(h,c)=>P(SP(h.HR*1.12,24,16,-Math.PI/2-.75,Math.PI+1.5,0,2.4),c,-.02,h.HY+.03,0),
+  };
+  const HAIR={
+    spiky:(h,c)=>{P(SP(h.HR*1.04,22,14,-Math.PI/2,Math.PI,0,2.0),c,-.02,h.HY+.03,0,g,false);for(let i=0;i<7;i++){const a=-1.2+i*.4;P(CO(.11,.42,8),c,-.1-Math.cos(a)*.05,h.HY+h.HR*.8,Math.sin(a)*.24,g,false).rotation.set(-Math.sin(a)*.8,0,.95)}},
+    bob:(h,c)=>{P(SP(h.HR*1.07,22,14,0,6.2832,0,1.05),c,-.02,h.HY+.03,0);P(SP(h.HR*1.07,22,14,-Math.PI/2,Math.PI,0,2.3),c,-.03,h.HY+.03,0,g,false)},
+    mohawk:(h,c)=>{for(let i=0;i<6;i++)P(CO(.07,.3,6),c,h.HR*(.55-.24*i),h.HY+h.HR*.92-.03*Math.abs(i-2.5),0,g,false).rotation.z=.35},
+    ponytail:(h,c)=>{HAIR.bob(h,c);P(SP(.1,10,8),c,-h.HR*.98,h.HY+h.HR*.25,0);P(CY(.08,.03,.38,8),c,-h.HR*1.08,h.HY-.08,0)},
+    long:(h,c)=>{HAIR.bob(h,c);P(BX(.14,.55,h.HR*1.7),c,-h.HR*.72,h.HY-.18,0)},
+    bun:(h,c)=>{HAIR.bob(h,c);P(SP(.14,12,10),c,-h.HR*.45,h.HY+h.HR*1.0,0)},
+    afro:(h,c)=>{S(P(SP(h.HR*1.38,22,14,-Math.PI/2-.4,Math.PI+.8,0,1.9),c,-.04,h.HY+h.HR*.2,0),1,1,1.08)},
+    curls:(h,c)=>{P(SP(h.HR*1.04,22,12,0,6.2832,0,1.1),c,-.02,h.HY+.03,0,g,false);for(let i=0;i<10;i++){const a=i/10*6.283;if(Math.cos(a)>.6)continue;P(SP(.1,10,8),c,Math.cos(a)*h.HR*.85,h.HY+h.HR*.55,Math.sin(a)*h.HR*.85,g,false)}},
+  };
+  const EX={
+    scarf:(h,c)=>{Rt(P(TO(.24*big,.07),c,0,h.L+h.TH+.02,0),Math.PI/2,0,0);Rt(P(BX(.08,.32,.12),c,-.3,h.L+h.TH-.12,.1),0,0,.5)},
+    mustache:(h,c)=>{for(const s of [-1,1])Rt(S(P(SP(.09,12,8),c,h.HR*.93,h.HY-h.HR*.08,s*.08,g,false),.6,.55,1.4),s*.4,0,0)},
+    beard:(h,c)=>S(P(SP(h.HR*.62,16,10),c,h.HR*.5,h.HY-h.HR*.55,0),.75,.85,1.15),
+    bowtie:(h,c)=>{for(const s of [-1,1])Rt(P(CO(.06,.11,4),c,h.TW*.92,h.L+h.TH*.96,s*.055,g,false),s*Math.PI/2,0,0)},
+    tie:(h,c)=>P(BX(.03,.26,.08),c,h.TW*.97,h.L+h.TH*.66,0,g,false),
+    glasses:(h,c)=>{for(const s of [-1,1])Rt(P(TO(.085,.018),c,h.HR*.93,h.HY+h.HR*.12,s*.15,g,false),0,Math.PI/2,0)},
+    goggles:(h,c)=>{Rt(P(TO(h.HR*1.0,.035),'#2b2f4a',0,h.HY+h.HR*.42,0,g,false),Math.PI/2,0,0);for(const s of [-1,1]){Rt(P(CY(.09,.09,.08,14),'#2b2f4a',h.HR*.82,h.HY+h.HR*.55,s*.15,g,false),0,0,Math.PI/2+.5);Rt(P(CY(.065,.065,.09,14),B('#7bffea'),h.HR*.84,h.HY+h.HR*.56,s*.15,g,false),0,0,Math.PI/2+.5)}},
+    eyepatch:(h,c)=>{P(CY(.09,.09,.02,14),B('#15172b'),h.HR*.92,h.HY+h.HR*.12,h.HR*.38,g,false).rotation.z=Math.PI/2;Rt(P(TO(h.HR*1.0,.012),B('#15172b'),0,h.HY+h.HR*.2,0,g,false),Math.PI/2,0,.35)},
+    lamp:(h,c)=>P(SP(.07,10,8),B('#fff6c0'),h.HR*1.02,h.HY+h.HR*.62,0,g,false),
+    medal:(h,c)=>P(CY(.065,.065,.02,12),B(c&&c!==C?c:'#ffd23f'),h.TW*.98,h.L+h.TH*.62,.12,g,false).rotation.z=Math.PI/2,
+    flower:(h,c)=>{for(let i=0;i<5;i++){const a=i/5*6.283;S(P(SP(.07,10,8),B('#ff7ab8'),Math.cos(a)*.09+.05,h.HY+h.HR+.03,Math.sin(a)*.09+.15,g,false),1,.4,1)}P(SP(.05,8,6),B('#ffd23f'),.05,h.HY+h.HR+.06,.15,g,false)},
+    whiskers:(h,c)=>{for(const s of [-1,1])for(let k=-1;k<=1;k++)Rt(P(BX(.01,.012,.24),B('#15172b'),h.HR*.92,h.HY-h.HR*.12+k*.04,s*.2,g,false),k*.25*s,0,0)},
+    tail:(h,c)=>{const t=P(CY(.06,.025,.55,8),c,-h.TW-.18,h.L+.2,0);t.rotation.z=1.0},
+    belly:(h,c)=>S(P(SP(h.TW*.75,18,12),c,h.TW*.45,h.L+h.TH*.45,0,g,false),.45,1,1),
+    nose:(h,c)=>P(SP(.07,12,8),B(c),h.HR*1.0,h.HY-.02,0,g,false),
+    beak:(h,c)=>Rt(P(CO(.08,.2,8),c,h.HR+.06,h.HY-.04,0,g,false),0,0,-Math.PI/2),
+    stripes:(h,c)=>{for(let i=0;i<3;i++)P(CY(h.TW*.985,h.TW*.985,.07,26),c,0,h.L+.12+i*.14,0,g,false)},
+    wings:(h,c)=>{for(const s of [-1,1]){const w=S(P(SP(.32,14,10),c,-h.TW-.06,h.L+h.TH*.85,s*.32),.14,1,.6);w.rotation.x=s*.6}},
+    pads:(h,c)=>{for(const s of [-1,1])S(P(SP(.16,14,10),c,0,h.SY+.07,s*(h.TW+.04)),1.1,.6,1.1)},
+    armor:(h,c)=>P(BX(.08,h.TH*.62,h.TW*1.35),c,h.TW*.86,h.L+h.TH*.55,0),
+    shield:(h,c)=>{const a=arms[0];Rt(P(CY(.24,.24,.05,20),c,.12,-.28,-.09,a),Math.PI/2,0,0);P(SP(.06,8,6),'#ffd23f',.12,-.28,-.13,a,false)},
+    plume:(h,c)=>S(P(SP(.12,12,8),c,-.05,h.HY+h.HR*1.15,0),1.6,.8,.5),
+    cross:(h,c)=>{P(BX(.03,.18,.06),B('#e53935'),h.TW*.98,h.L+h.TH*.62,.13,g,false);P(BX(.03,.06,.18),B('#e53935'),h.TW*.98,h.L+h.TH*.62,.13,g,false)},
+    backpack:(h,c)=>{P(BX(.22,.4,.42),c,-h.TW-.07,h.L+h.TH*.55,0);P(BX(.05,.2,.3),drk(c,.8),-h.TW-.2,h.L+h.TH*.45,0,g,false)},
+    fin:(h,c)=>P(CO(.18,.38,4),c,-.12,h.HY+h.HR*.98,0),
+    fangs:(h,c)=>{for(const s of [-1,1])P(CO(.022,.07,6),B('#ffffff'),h.HR*.95,h.HY-h.HR*.3,s*.045,g,false).rotation.z=Math.PI},
+    buttons:(h,c)=>{for(let i=0;i<3;i++)P(SP(.04,8,6),'#15172b',h.TW*.98,h.L+.12+i*.13,0,g,false)},
+    beads:(h,c)=>{for(let i=0;i<9;i++){const a=i/9*Math.PI-Math.PI/2;P(SP(.04,8,6),B('#8a3a1a'),Math.cos(a)*h.TW*.85+.05,h.L+h.TH*.85-Math.abs(Math.sin(a))*.05,Math.sin(a)*h.TW*.85,g,false)}},
+    cape:(h,c)=>Rt(P(CO(.44,.88,16),c,-.22,h.L+h.TH*.5,0,g),0,0,.25).scale.set(.45,1,1.18),
+    wraps:(h,c)=>{for(let i=0;i<3;i++)Rt(P(TO(h.HR*(.97-.06*Math.abs(i-1)),.03),c,0,h.HY-h.HR*.3+i*h.HR*.35,0,g,false),Math.PI/2,(i-1)*.15,0);for(let i=0;i<3;i++)P(CY(h.TW*.99,h.TW*.99,.04,24),c,0,h.L+.1+i*.16,0,g,false)},
+    ribs:(h,c)=>{for(let i=0;i<3;i++)P(BX(.02,.035,h.TW*1.1),c,h.TW*.97,h.L+.18+i*.1,0,g,false)},
+    stitches:(h,c)=>{P(BX(.02,.02,.2),B('#15172b'),h.HR*.8,h.HY+h.HR*.55,-.08,g,false);for(let i=0;i<4;i++)P(BX(.02,.06,.015),B('#15172b'),h.HR*.8,h.HY+h.HR*.55,-.16+i*.05,g,false)},
+    cloud:(h,c)=>{for(let i=0;i<8;i++){const a=i/8*6.283;P(SP(.17,12,8),'#ffffff',Math.cos(a)*h.TW*.95,h.L+.05,Math.sin(a)*h.TW*.95)}},
+    bolt:(h,c)=>Rt(P(CO(.07,.3,4),B('#ffe66d'),h.TW*.98,h.L+h.TH*.55,0,g,false),0,0,-.4),
+    spikes:(h,c)=>{for(let i=0;i<5;i++)P(CO(.07,.2,6),c,-h.TW-.02+Math.max(0,i-2)*-.04,h.L+.1+i*.17,0,g,false).rotation.z=1.2},
+    rocks:(h,c)=>{const rk=new THREE.DodecahedronGeometry(.17,0);for(const [x,y,z,s] of [[-.05,h.SY+.12,.44,1.2],[-.05,h.SY+.12,-.44,1.2],[-.36,h.L+.35,0,1.4],[-.3,h.L+.15,.25,.9]]){const r=P(rk,c,x,y,z);r.scale.setScalar(s);r.rotation.set(x*5,y*3,z*4)}},
+    moss:(h,c)=>{for(let i=0;i<5;i++)S(P(SP(.08,8,6),B('#5a9a3a'),Math.cos(i)*h.HR*.6,h.HY+h.HR*.85,Math.sin(i*1.7)*h.HR*.6,g,false),1.4,.4,1.4)},
+    flames:(h,c)=>{for(let i=0;i<5;i++)P(CO(.09,.32-.05*Math.abs(i-2),8),B(i%2?'#ffd23f':c),-.05,h.HY+h.HR*.9+.1,(i-2)*.11,g,false)},
+    cracks:(h,c)=>{for(let i=0;i<5;i++)Rt(P(BX(.02,.16,.025),B(c),h.TW*.96,h.L+.1+i*.08,(i%2?.1:-.1),g,false),i,0,0)},
+    crystals:(h,c)=>{for(let i=0;i<5;i++){const a=(i-2)*.4,o=P(new THREE.OctahedronGeometry(.1),B(lite(c,.4)),-.05,h.HY+h.HR*.85+(i===2?.15:.05),Math.sin(a)*.26,g,false);o.scale.set(.6,i===2?2.4:1.7,.6);o.rotation.x=-a}for(const s of [-1,1]){const o=P(new THREE.OctahedronGeometry(.1),B(lite(c,.4)),-.1,h.SY+.15,s*(h.TW+.02),g,false);o.scale.set(.6,1.8,.6);o.rotation.x=s*.5}},
+    visor:(h,c)=>{P(BX(.12,h.HR*.9,h.HR*1.5),'#15172b',h.HR*.78,h.HY+h.HR*.05,0,g,false);for(const s of [-1,1])P(BX(.04,.09,.12),B('#7bffea'),h.HR*.86,h.HY+h.HR*.12,s*.13,g,false);P(BX(.04,.03,.16),B('#7bffea'),h.HR*.86,h.HY-h.HR*.15,0,g,false)},
+    bolts:(h,c)=>{for(const s of [-1,1])P(CY(.08,.08,.06,12),'#9aa0b0',0,h.HY,s*h.HR,g,false).rotation.x=Math.PI/2},
+    quiver:(h,c)=>{Rt(P(CY(.08,.07,.45,10),'#6b4a2a',-h.TW-.05,h.L+h.TH*.7,0),.4,0,0);for(let i=0;i<3;i++)P(CO(.03,.08,4),B('#ff3b3b'),-h.TW-.05,h.L+h.TH*.7+.27,(i-1)*.04+.08,g,false)},
+    straw:(h,c)=>{for(let i=0;i<6;i++)P(CO(.03,.18,4),c,h.TW*.6,h.L+h.TH*.95,(i-2.5)*.06,g,false).rotation.z=-2.5;for(const a of arms)for(let i=0;i<3;i++)P(CO(.025,.14,4),c,0,-.4,(i-1)*.04,a,false).rotation.z=Math.PI},
+    patch:(h,c)=>P(BX(.03,.14,.14),B('#c0392b'),h.TW*.97,h.L+h.TH*.45,.12,g,false),
+    moon:(h,c)=>Rt(P(TO(.15,.05,Math.PI*1.3),B('#fff6c0'),0,h.HY+h.HR+.22,0,g,false),0,Math.PI/2,-.6),
+    sunrays:(h,c)=>{Rt(P(TO(h.HR*1.25,.04),B('#ffd23f'),-h.HR*.35,h.HY,0,g,false),0,Math.PI/2,0);for(let i=0;i<10;i++){const a=i/10*6.283;const k=P(CO(.06,.2,6),B('#ffb02e'),-h.HR*.35,h.HY+Math.cos(a)*h.HR*1.45,Math.sin(a)*h.HR*1.45,g,false);k.rotation.x=-a}},
+    gem:(h,c)=>P(new THREE.OctahedronGeometry(.07),B('#7bffea'),h.TW*.98,h.L+h.TH*.7,0,g,false),
+    starhead:(h,c)=>{for(let i=0;i<5;i++){const a=i/5*6.283;const k=P(CO(.14,.34,4),'#ffd23f',-h.HR*.3,h.HY+Math.cos(a)*h.HR*1.15,Math.sin(a)*h.HR*1.15);k.rotation.x=-a}},
+    sparkles:(h,c)=>{for(let i=0;i<4;i++){const a=i*1.6;P(new THREE.OctahedronGeometry(.045),B('#ffffff'),Math.cos(a)*.5,h.L+h.TH*.4+i*.2,Math.sin(a)*.5,g,false)}},
+    tentacles:(h,c)=>{for(let i=0;i<6;i++){const a=i/6*6.283;const t=P(CY(.07,.035,.42,8),c,Math.cos(a)*h.TW*.75,h.L-.12,Math.sin(a)*h.TW*.75);t.rotation.set(Math.sin(a)*.5,0,-Math.cos(a)*.5)}},
+  };
+  const WP={
+    pistol:(h,c)=>gun(WG(h),.42,.06,c,'#15172b'),
+    rifle:(h,c)=>{const w=WG(h);gun(w,.95,.045,c,'#15172b');Rt(P(CY(.05,.05,.3,12),'#15172b',.3,.1,0,w),0,0,Math.PI/2);P(BX(.25,.1,.08),'#6b4a2a',-.15,-.02,0,w)},
+    cannon:(h,c)=>{const w=WG(h);Rt(P(CY(.15,.11,.5,16),c,.2,0,0,w,1.1),0,0,Math.PI/2);Rt(P(TO(.14,.035),'#ffd23f',.42,0,0,w,false),0,Math.PI/2,0)},
+    bomb:(h,c)=>{const w=WG(h);P(SP(.17,18,14),'#1b1b25',.12,.02,0,w);P(CY(.03,.03,.12,8),'#999',.12,.21,0,w,false);P(SP(.05,8,6),B('#ffb02e'),.12,.29,0,w,false)},
+    staff:(h,c)=>{const w=WG(h);P(CY(.03,.03,1.15,10),'#6b4a2a',.05,.25,0,w);P(SP(.11,14,10),B(lite(c,.3)),.05,.86,0,w,false);Rt(P(TO(.13,.02),'#ffd23f',.05,.86,0,w,false),Math.PI/2,0,0)},
+    wand:(h,c)=>{const w=WG(h);P(CY(.02,.02,.5,6),'#3a2414',.18,.08,0,w,false).rotation.z=-1.1;P(new THREE.OctahedronGeometry(.08),B('#ffe27a'),.42,.19,0,w,false)},
+    daggers:(h,c)=>{for(const ag of arms){Rt(P(CO(.045,.42,6),'#d8dde6',.13,-.32,0,ag),0,0,-Math.PI/2);P(BX(.03,.03,.13),c,0,-.32,0,ag,false)}},
+    twin:(h,c)=>{const w=WG(h);gun(w,.4,.07,c,'#2b2f4a');const w2=new THREE.Group();w2.position.set(w.position.x,w.position.y,-w.position.z);g.add(w2);gun(w2,.4,.07,c,'#2b2f4a')},
+    sword:(h,c)=>{const a=arms[1];P(BX(.75,.08,.03),'#e8ecf2',.45,-.32,0,a);P(BX(.05,.05,.22),'#ffd23f',.06,-.32,0,a,false);P(CY(.03,.03,.12,8),c,-.02,-.32,0,a,false).rotation.z=Math.PI/2},
+    hammer:(h,c)=>{const a=arms[1];P(CY(.03,.03,.6,8),'#6b4a2a',.25,-.32,0,a).rotation.z=Math.PI/2;P(BX(.2,.22,.32),c,.55,-.32,0,a)},
+    axe:(h,c)=>{const a=arms[1];P(CY(.03,.03,.6,8),'#6b4a2a',.25,-.32,0,a).rotation.z=Math.PI/2;P(BX(.12,.3,.04),'#d8dde6',.52,-.22,0,a)},
+    bow:(h,c)=>{const w=WG(h);Rt(P(TO(.36,.025,Math.PI),'#6b4a2a',.12,0,0,w),Math.PI/2,0,-Math.PI/2);P(BX(.01,.72,.01),B('#ffffff'),.12,0,0,w,false);P(BX(.5,.015,.015),'#6b4a2a',.25,0,0,w,false)},
+    guitar:(h,c)=>{const w=WG(h);S(P(SP(.16,14,10),c,0,-.05,0,w),1,.4,1.3);P(BX(.5,.05,.06),'#3a2414',.32,-.03,0,w);P(BX(.1,.08,.08),'#15172b',.6,-.03,0,w,false)},
+    spatula:(h,c)=>{const w=WG(h);P(CY(.025,.025,.45,8),'#6b4a2a',.15,0,0,w).rotation.z=Math.PI/2;P(BX(.18,.02,.16),c,.45,0,0,w)},
+    trident:(h,c)=>{const w=WG(h);P(CY(.025,.025,1.1,8),'#6b4a2a',.05,.2,0,w);for(let i=-1;i<=1;i++)P(CO(.03,.16,6),c,.05,.82,i*.07,w,false)},
+    flask:(h,c)=>{const w=WG(h);P(SP(.14,16,12),B('#7bff9a'),.12,.02,0,w,false);P(CY(.05,.05,.12,10),B('#bfffd0'),.12,.17,0,w,false);P(CY(.055,.05,.05,10),'#c8a070',.12,.25,0,w,false)},
+    lantern:(h,c)=>{const w=WG(h);P(BX(.16,.2,.16),'#4a4f60',.15,-.08,0,w);P(SP(.07,10,8),B('#bff3ff'),.15,-.08,0,w,false);P(TO(.06,.015,Math.PI),'#4a4f60',.15,.06,0,w,false)},
+    gloves:(h,c)=>{for(const ag of arms)S(P(SP(.17,16,12),c,.03,-.32,0,ag),1.1,1,1)},
+    claws:(h,c)=>{for(const ag of arms)for(let i=-1;i<=1;i++)Rt(P(CO(.025,.14,5),'#f4f0e8',.1,-.34,i*.05,ag,false),0,0,-Math.PI/2)},
+    fireball:(h,c)=>{const w=WG(h);P(SP(.15,14,10),B('#ffb02e'),.12,.05,0,w,false);P(SP(.09,10,8),B('#fff6c0'),.15,.06,0,w,false)},
+    ball:(h,c)=>{const w=WG(h);P(SP(.15,14,10),'#ffffff',.1,.02,0,w);for(let i=0;i<4;i++)P(SP(.045,6,4),B('#15172b'),.1+Math.cos(i*1.57)*.12,.02+Math.sin(i*1.57)*.12,0,w,false)},
+  };
+  const ghost=(c)=>{h={L:.05,TH:.7,TW:.42,HR:.4,HY:1.0,SY:.75};for(const s of [-1,1]){const lg=new THREE.Group();g.add(lg);legs.push(lg)}
+    const prof=[];for(let i=0;i<=10;i++){const t=i/10;prof.push(new THREE.Vector2((.46-.08*Math.sin(t*Math.PI*.5))*(t<.95?1:.6),.1+t*1.1))}prof.unshift(new THREE.Vector2(.36,.06));prof.push(new THREE.Vector2(0,1.25));
+    const bodyG=new THREE.LatheGeometry(prof,28),bp=bodyG.attributes.position;for(let i=0;i<bp.count;i++){if(bp.getY(i)<.2){const a=Math.atan2(bp.getZ(i),bp.getX(i));bp.setY(i,bp.getY(i)+Math.sin(a*6)*.05)}}bodyG.computeVertexNormals();
+    P(bodyG,c,0,0,0,g,1.05);
+    for(const s of [-1,1]){const ag=new THREE.Group();ag.position.set(.05,.72,s*.45);g.add(ag);arms.push(ag);S(P(SP(.11,12,8),c,0,-.12,0,ag),.8,1.5,.8)}
+    face({HR:.44,HY:.98},{eyes:'ghost',brow:false,mouth:'o',cheek:true});return h};
   switch(d.id){
     case'faisca':{h=hum({skin:sk.faisca,shirt:C,pants:'#2b3a67',shoe:'#ff4d4d',belt:'#23263f',tw:.36,th:.48,leg:.32});face(h,{mouth:'grin'});
       P(SP(h.HR*1.04,22,14,-Math.PI/2,Math.PI,0,2.0),'#ffc21a',-.02,h.HY+.03,0,g,false);
@@ -519,7 +754,14 @@ function buildModel(d){
       for(const s of [-1,1]){const ag=new THREE.Group();ag.position.set(.05,.72,s*.45);g.add(ag);arms.push(ag);S(P(SP(.11,12,8),C,0,-.12,0,ag),.8,1.5,.8)}
       face({HR:.44,HY:.98},{eyes:'ghost',brow:false,mouth:'o',cheek:true});
       const w=WG({TW:.42,SY:.72});P(BX(.16,.2,.16),'#4a4f60',.15,-.08,0,w);P(SP(.07,10,8),B('#bff3ff'),.15,-.08,0,w,false);P(TO(.06,.015,Math.PI),'#4a4f60',.15,.06,0,w,false);break}
-    default:{h=hum({skin:'#ffe0c4',shirt:C,pants:'#2b3a67',shoe:'#1d2033'});face(h);const w=WG(h);gun(w,.45,.06,'#2b2f4a',C)}
+    default:{const Lk=d.look||{};
+      if(Lk.ghost)ghost(res(Lk.skin)||C);
+      else{h=hum(Object.assign({skin:res(Lk.skin)||'#ffe0c4',shirt:res(Lk.shirt)||C,pants:res(Lk.pants)||'#2b3a67',shoe:res(Lk.shoe)||'#1d2033',belt:res(Lk.belt),glove:res(Lk.glove),sleeve:res(Lk.sleeve)},Lk.b||{}));
+        face(h,Object.assign({lid:res(Lk.skin)||'#ffe0c4'},Lk.face||{}));
+        if(Lk.hair&&HAIR[Lk.hair])HAIR[Lk.hair](h,res(Lk.hairC)||'#3a2414');}
+      if(Lk.hat&&HAT[Lk.hat])HAT[Lk.hat](h,res(Lk.hatC)||drk(C,.8));
+      for(const e of Lk.ex||[]){const i=e.indexOf(':'),n=i<0?e:e.slice(0,i),c=i<0?C:res(e.slice(i+1));if(EX[n])EX[n](h,c)}
+      (WP[Lk.w]||WP.pistol)(h,res(Lk.wc)||'#2b2f4a');}
   }
   g.traverse(o=>{if(o.isMesh)o.castShadow=true});
   for(const o of outl)o.castShadow=false;
@@ -556,6 +798,7 @@ function drawIcon(c,d,size){
   const x=c.getContext('2d');x.clearRect(0,0,size,size);
   x.save();x.translate(size/2,size/2+4);const s=size/52;x.scale(s,s);
   const R=d.id==='rochedo'?19:16;
+  if(d.tier!=null){x.strokeStyle=TIERS[d.tier].c;x.lineWidth=4;x.beginPath();x.arc(0,0,R+4,0,7);x.stroke()}
   x.fillStyle=d.color;x.strokeStyle='#080c1c';x.lineWidth=3;x.beginPath();x.arc(0,0,R,0,7);x.fill();x.stroke();
   x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.arc(-R*.3,-R*.35,R*.45,0,7);x.fill();
   x.fillStyle='#fff';x.beginPath();x.arc(-5,-3,4.2,0,7);x.fill();x.beginPath();x.arc(5,-3,4.2,0,7);x.fill();
@@ -611,17 +854,20 @@ function buildBrawlers(){
     const own=save.owned.includes(d.id);
     const b=document.createElement('button');b.type='button';b.className='card'+(d.id===viewId?' on':'')+(own?'':' lk');
     const c=document.createElement('canvas');c.width=c.height=80;drawIcon(c,d,80);
-    b.append(c);b.insertAdjacentHTML('beforeend','<b>'+d.name+'</b><span class="mute">'+(own?d.role:'Bloqueado')+'</span>');
+    const Tq=d.tier!=null?TIERS[d.tier]:null;if(Tq)b.style.boxShadow='inset 0 -4px 0 '+Tq.c;
+    b.append(c);b.insertAdjacentHTML('beforeend','<b>'+d.name+'</b><span class="mute">'+(own?(Tq?'<span style="color:'+Tq.c+'">'+Tq.n+'</span> · ':'')+d.role:(d.tr?'🏆 '+d.tr+' troféus':'Bloqueado'))+'</span>');
     b.onclick=()=>{viewId=d.id;if(own){save.sel=d.id;persist()}buildBrawlers()};grid.append(b);
   });
-  const d=BRM[viewId],own=save.owned.includes(d.id),mx={hp:5200,spd:260,dmg:1300,range:540};
+  const d=BRM[viewId],own=save.owned.includes(d.id),mx={hp:7000,spd:270,dmg:1800,range:540},PR=d.tier!=null?TIERS[d.tier].price:PRICE;
+  {const nx=BR.filter(b=>b.tr&&!save.owned.includes(b.id)).sort((a,b)=>a.tr-b.tr)[0];const hd=$('#bCareer')||(()=>{const e=document.createElement('p');e.id='bCareer';e.className='mute';$('#bGrid').before(e);return e})();
+   hd.innerHTML='Tens '+save.owned.length+' de '+BR.length+' personagens · '+save.trophies+' troféus'+(nx?' · próxima: <b>'+nx.name+'</b> ('+TIERS[nx.tier].n+') aos '+nx.tr+' troféus':' · tens todas!')}
   const bar=(l,v,m)=>'<div class="stat"><span>'+l+'</span><div class="bar"><i style="width:'+Math.min(100,v/m*100)+'%"></i></div></div>';
   const dm=d.lob?d.dmg:d.dmg*(d.n||1);
-  const act=own?'<button class="btn" id="bSel" type="button">Usar '+d.name+'</button> '+(lv(d.id)<10?'<button class="btn alt" id="bUp" type="button">Melhorar · nível '+(lv(d.id)+1)+' · '+100*lv(d.id)+' moedas</button><p class="mute">Cada nível dá +6% de vida e +5% de dano.</p>':'<p class="mute">Nível máximo</p>'):'<button class="btn" id="bBuy" type="button">'+(save.coins>=PRICE?'Desbloquear · '+PRICE+' moedas':'Faltam '+(PRICE-save.coins)+' moedas')+'</button><p class="mute">Também podes ganhá-lo num Star Drop.</p>';
-  $('#bDetail').innerHTML='<div><h3>'+d.name+'</h3><div class="mute">'+d.desc+'</div>'+bar('Vida',d.hp,mx.hp)+bar('Velocidade',d.spd,mx.spd)+bar('Dano',Math.min(dm,1300),mx.dmg)+bar('Alcance',d.range,mx.range)+'</div><div><h3 style="font-size:22px">Super: '+d.supName+'</h3><div class="mute">'+d.supDesc+'</div><p class="mute">Nível '+lv(d.id)+' · Troféus: '+(save.bt[d.id]||0)+' · Moedas: '+save.coins+'</p>'+act+'</div>';
+  const act=own?'<button class="btn" id="bSel" type="button">Usar '+d.name+'</button> '+(lv(d.id)<10?'<button class="btn alt" id="bUp" type="button">Melhorar · nível '+(lv(d.id)+1)+' · '+100*lv(d.id)+' moedas</button><p class="mute">Cada nível dá +6% de vida e +5% de dano.</p>':'<p class="mute">Nível máximo</p>'):'<button class="btn" id="bBuy" type="button">'+(save.coins>=PR?'Desbloquear · '+PR+' moedas':'Faltam '+(PR-save.coins)+' moedas')+'</button><p class="mute">'+(d.tr?'Abre sozinho quando chegares aos '+d.tr+' troféus. ':'')+'Também podes ganhá-lo num Star Drop.</p>';
+  $('#bDetail').innerHTML='<div><h3>'+d.name+(d.tier!=null?' <span class="tag" style="background:'+TIERS[d.tier].c+';color:#10132a">'+TIERS[d.tier].n+'</span>':'')+'</h3><div class="mute">'+d.desc+'</div>'+bar('Vida',d.hp,mx.hp)+bar('Velocidade',d.spd,mx.spd)+bar('Dano',Math.min(dm,1300),mx.dmg)+bar('Alcance',d.range,mx.range)+'</div><div><h3 style="font-size:22px">Super: '+d.supName+'</h3><div class="mute">'+d.supDesc+'</div><p class="mute">Nível '+lv(d.id)+' · Troféus: '+(save.bt[d.id]||0)+' · Moedas: '+save.coins+'</p>'+act+'</div>';
   if(own)$('#bSel').onclick=()=>{save.sel=d.id;persist();show('home')};
   const up=$('#bUp');if(up)up.onclick=()=>{const c=100*lv(d.id);if(save.coins>=c){save.coins-=c;save.lvl[d.id]=lv(d.id)+1;persist();buildBrawlers()}else{up.textContent='Faltam '+(c-save.coins)+' moedas'}};
-  else $('#bBuy').onclick=()=>{if(save.coins>=PRICE){save.coins-=PRICE;save.owned.push(d.id);save.sel=d.id;persist();buildBrawlers()}};
+  else $('#bBuy').onclick=()=>{if(save.coins>=PR){save.coins-=PR;save.owned.push(d.id);save.sel=d.id;persist();buildBrawlers()}};
 }
 function buildEvents(){
   const g=$('#mGrid');g.innerHTML='';
@@ -684,7 +930,7 @@ function startGame(){
   G={mk:M.rule||mk,key:mk,M,map,W:map.W,H:map.H,g:map.g,th:map.md.th,t:0,state:'intro',introT:2.8,br:[],proj:[],parts:[],pops:[],pick:[],feed:[],shake:0,
      time:M.time||0,score:[0,0],gc:[0,0],cd:[-1,-1],zone:[0,0],spawnT:2,msg:null,freeze:0,overT:0,ball:null,safes:[],boxes:[],boxHp:{},rankOf:{},angOff:Math.random()*6.28,
      cam:{x:0,y:0},hint:7};
-  const pool=BR.map(b=>b);
+  const pool=BR.filter(b=>!b.tr||b.tr<=save.trophies+120);
   const mkB=(i,team,idx,isP)=>{
     const def=isP?BRM[save.sel]:pool[Math.floor(Math.random()*pool.length)];
     const b=makeBrawler(def,team,idx,isP,isP?'Tu':NAMES[(i*3+Math.floor(Math.random()*5))%NAMES.length]);b.i=i;return b;
@@ -1640,6 +1886,7 @@ function showResult(){
   let dr=0;const won=M.kind==='team'?G.result===1:(G.rankV<=3);
   dr=won?1:0;if(M.special&&G.result===1)dr+=1;
   save.drops+=dr;
+  const newB=careerUnlock();if(newB.length)rows+='<div style="color:#ffd23f">Desbloqueaste: '+newB.join(', ')+'!</div>';
   persist();
   $('#bDropR').hidden=save.drops<1;
   $('#rTitle').innerHTML=title;
@@ -1935,7 +2182,7 @@ function openDrop(){
   dropBusy=true;dropClicks=0;save.drops--;
   setTimeout(()=>{
     let q=Math.random()*100,r=RAR[0];for(const x of RAR){if((q-=x.w)<0){r=x;break}}
-    const locked=BR.filter(b=>!save.owned.includes(b.id));let msg='';
+    const locked=BR.filter(b=>!save.owned.includes(b.id)&&(!b.tr||b.tr<=save.trophies+300));let msg='';
     if(r.n==='Comum'||r.n==='Rara'||!locked.length){
       const c=r.n==='Comum'?20+Math.floor(Math.random()*30):r.n==='Rara'?80+Math.floor(Math.random()*70):r.n==='Épica'?200:400;
       save.coins+=c;msg='+'+c+' moedas';
