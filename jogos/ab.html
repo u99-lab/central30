@@ -200,8 +200,8 @@ const BR=[
  {id:'fantasma',name:'Fantasma',role:'Assombração',color:'#e8e8ff',hp:2200,spd:235,n:1,spread:0,dmg:560,range:360,bs:620,slow:1.0,reload:1.1,cd:.35,sup:'stealth',supName:'Desvanecer',supDesc:'Fica quase invisível e mais rápido por 4 segundos.',desc:'Tiros que abrandam e desaparece à vontade.'},
 ];
 const BRM={};BR.forEach(b=>BRM[b.id]=b);
-const START=['faisca','rochedo','mira','bombito','nevoa','gelinho','chama','sombra'];
-if(!Array.isArray(save.owned))save.owned=START.slice();
+const START=['faisca','rochedo','mira'];
+if(!Array.isArray(save.owned)||save.start3!==1){save.owned=START.slice();save.start3=1;}
 save.drops=save.drops||0;if(!save.owned.includes(save.sel))save.sel='faisca';
 const PRICE=400;
 save.lvl=save.lvl||{};
