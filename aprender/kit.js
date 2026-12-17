@@ -10,23 +10,25 @@
   if (!document.querySelector('meta[name="apple-mobile-web-app-title"]')) { const m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = 'Aprende+'; document.head.append(m); }
 
 // Reinício único dos dados da Central 30, MAX e Aprende+.
-try {
-  const RESET = '2026-12-15T13:00:00Z';
-  const owned = k => typeof k === 'string'; /* reinício de 15/12: apaga tudo */
-  if ((localStorage.getItem('c30.reset')||'') < RESET) {
-    const del = [];
-    for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if(owned(k)) del.push(k); }
-    del.forEach(k=>localStorage.removeItem(k));
-    localStorage.setItem('c30.reset', RESET);
-    if (del.length) window.__C30_DID_RESET=true;
+(function(){
+  const version='2026-12-17T21:40:00Z';
+  // Preservar os acessos, incluindo os de cada jogo, e os dados de outros sites.
+  const access=/^c30(?:max)?\.(?:pass|trial|gpass\.)/i;
+  const owned=/^(?:c30[._-]|c30max\.|c30dev\.|c30sec|c30aprender_|central30[._]|aprende\.|craques3d[._]|vfig[._]|patrao[._]|jdc[._]|aeronaut[._]|baia-escarlate-|rotadosol[._]|cq[._]|lr[-._]|fow-|pn\.|ea\.|max\.|poeira\.|football3d_|relvado\.|megaRacer3D_|onze-elite-|arenabrawl3d|cubolandia-|shapelivre|stormroyale_|csl_|c3-best-)/i;
+  for(const name of ['localStorage','sessionStorage']){
+    try{
+      const st=window[name];
+      if((st.getItem('c30.reset')||'')>=version) continue;
+      for(let i=st.length-1;i>=0;i--){
+        const k=st.key(i);
+        if(k!=='c30.reset' && owned.test(k) && !access.test(k)) st.removeItem(k);
+      }
+      st.setItem('c30.reset',version);
+      if(name==='localStorage') window.__C30_DID_RESET=true;
+    }catch(e){}
   }
-  if ((sessionStorage.getItem('c30.reset')||'') < RESET) {
-    const del=[];
-    for (let i=0;i<sessionStorage.length;i++) { const k=sessionStorage.key(i); if(owned(k)) del.push(k); }
-    del.forEach(k=>sessionStorage.removeItem(k));
-    sessionStorage.setItem('c30.reset',RESET);
-  }
-} catch(e) {}
+})();
+
 
 
   const K = (window.K = {});
