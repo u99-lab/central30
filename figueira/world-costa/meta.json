@@ -1,0 +1,22 @@
+{
+ "version": "2.0.0",
+ "region": "costa",
+ "rot": 0.1832595714594046,
+ "origin": [
+  40.1497,
+  -8.8668
+ ],
+ "bounds": [
+  -5200.0,
+  -58400.0,
+  9800.0,
+  5600.0
+ ],
+ "hstep": 10.0,
+ "cstep": 10.0,
+ "cover": [
+  1500,
+  6400
+ ],
+ "fontes": "Overture Maps Foundation (release 2026-11-18.0; ODbL/CDLA-Permissive) com dados OpenStreetMap; relevo Terrarium (Mapzen/AWS Open Data, SRTM)"
+}
