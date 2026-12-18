@@ -1,0 +1,22 @@
+{
+ "version": "2.0.0",
+ "region": "lisboa",
+ "rot": 0.0,
+ "origin": [
+  38.735,
+  -9.165
+ ],
+ "bounds": [
+  -6900.0,
+  -7200.0,
+  7800.0,
+  7000.0
+ ],
+ "hstep": 8.0,
+ "cstep": 12.0,
+ "cover": [
+  1225,
+  1183
+ ],
+ "fontes": "Overture Maps Foundation (release 2026-11-18.0; ODbL/CDLA-Permissive) com dados OpenStreetMap; relevo Terrarium (Mapzen/AWS Open Data, SRTM)"
+}
