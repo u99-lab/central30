@@ -1,0 +1,22 @@
+{
+ "version": "2.0.0",
+ "region": "barcelona",
+ "rot": 0.0,
+ "origin": [
+  41.3475,
+  2.1325
+ ],
+ "bounds": [
+  -6880.0,
+  -8050.0,
+  6880.0,
+  8050.0
+ ],
+ "hstep": 8.0,
+ "cstep": 12.0,
+ "cover": [
+  1146,
+  1341
+ ],
+ "fontes": "Overture Maps Foundation (release 2026-11-18.0; ODbL/CDLA-Permissive) com dados OpenStreetMap; relevo Terrarium (Mapzen/AWS Open Data, SRTM)"
+}
