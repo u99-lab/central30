@@ -1,0 +1,22 @@
+{
+ "version": "2.0.0",
+ "region": "paris",
+ "rot": 0.0,
+ "origin": [
+  48.8025,
+  2.34
+ ],
+ "bounds": [
+  -5120.0,
+  -9720.0,
+  5120.0,
+  9720.0
+ ],
+ "hstep": 8.0,
+ "cstep": 12.0,
+ "cover": [
+  853,
+  1620
+ ],
+ "fontes": "Overture Maps Foundation (release 2026-11-18.0; ODbL/CDLA-Permissive) com dados OpenStreetMap; relevo Terrarium (Mapzen/AWS Open Data, SRTM)"
+}
