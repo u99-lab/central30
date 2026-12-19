@@ -1,0 +1,22 @@
+{
+ "version": "2.0.0",
+ "region": "roma",
+ "rot": 0.0,
+ "origin": [
+  41.857,
+  12.525
+ ],
+ "bounds": [
+  -7450.0,
+  -8700.0,
+  7450.0,
+  8700.0
+ ],
+ "hstep": 8.0,
+ "cstep": 12.0,
+ "cover": [
+  1241,
+  1450
+ ],
+ "fontes": "Overture Maps Foundation (release 2026-11-18.0; ODbL/CDLA-Permissive) com dados OpenStreetMap; relevo Terrarium (Mapzen/AWS Open Data, SRTM)"
+}
