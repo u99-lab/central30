@@ -76,8 +76,85 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
 </style>
 <style id="brand-halo-v1">.brand .logo{box-shadow:0 0 0 1px #7cc8f4a6,0 0 0 4px #7cc8f415,0 4px 14px #7cc8f425}.brand:focus-visible{outline:2px solid #7cc8f4;outline-offset:6px;border-radius:12px}
 /* atalhos com os ícones verdadeiros de cada site */.sg[href="../"] .sg-i{background-image:url(../favicon.svg?v=c30b)!important;background-color:transparent!important;background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important;color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;overflow:hidden}.sg[href="../max/"] .sg-i{background-image:url(../max/favicon-original-fixed.svg?v=max6)!important;background-color:transparent!important;background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important;color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;overflow:hidden}</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://u99-lab.github.io/central30/#site", "name": "Central 30", "alternateName": ["Central30", "Central 30 Jogos"], "url": "https://u99-lab.github.io/central30/", "inLanguage": "pt-PT"}, {"@type": "CollectionPage", "name": "Aprende+ · Central 30", "url": "https://u99-lab.github.io/central30/aprender/", "description": "60 atividades interativas da Central 30 para o 7.º ano.", "isPartOf": {"@id": "https://u99-lab.github.io/central30/#site"}, "inLanguage": "pt-PT"}]}</script></head>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://u99-lab.github.io/central30/#site", "name": "Central 30", "alternateName": ["Central30", "Central 30 Jogos"], "url": "https://u99-lab.github.io/central30/", "inLanguage": "pt-PT"}, {"@type": "CollectionPage", "name": "Aprende+ · Central 30", "url": "https://u99-lab.github.io/central30/aprender/", "description": "60 atividades interativas da Central 30 para o 7.º ano.", "isPartOf": {"@id": "https://u99-lab.github.io/central30/#site"}, "inLanguage": "pt-PT"}]}</script><style id="aprende-gate-style">
+html.aprende-locked .wrap{display:none!important}
+#aprendeGate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px}
+#aprendeGate[hidden],#aprendeTrial[hidden]{display:none!important}
+#aprendeGate form{width:min(100%,390px);padding:26px 22px;background:#141c22;border:1px solid #ffffff25;border-radius:20px;text-align:center;box-shadow:0 20px 60px #0007}
+#aprendeGate img{width:56px;height:56px;border-radius:12px}
+#aprendeGate h1{font:700 26px var(--disp);margin:12px 0}
+#aprendeGate p{color:var(--mute);margin:0 0 16px}
+#aprendeGate label{display:block;text-align:left;font-size:13px;font-weight:600;margin:0 0 6px}
+#aprendeGate input{width:100%;padding:13px;border:1px solid #ffffff35;border-radius:10px;background:var(--bg);color:var(--ink);font:16px var(--text)}
+#aprendeGate button{width:100%;border:0;border-radius:10px;background:var(--acc);color:var(--acc-ink);padding:13px;font:700 16px var(--text);cursor:pointer}
+#aprendeGate button:disabled{opacity:.6;cursor:wait}
+#aprendeGateMsg{min-height:24px;color:#ffb6ad;margin:8px 0;font-size:14px}
+#aprendeTrial{max-width:1200px;margin:12px auto 0;padding:10px 14px;border:1px solid #7cc8f455;border-radius:10px;background:#7cc8f419;text-align:center;font-weight:600;color:var(--acc);font-size:13px}
+</style>
+<script>document.documentElement.classList.add('aprende-locked');</script></head>
 <body>
+<section id="aprendeGate" aria-label="Acesso ao Aprende+">
+<form id="aprendeGateForm">
+<img src="favicon.svg?v=a1" alt="">
+<h1>Aprende+</h1>
+<p>As cinco entradas experimentais terminaram. Escreve a palavra-passe para continuar.</p>
+<label for="aprendeGatePw">Palavra-passe</label>
+<input id="aprendeGatePw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" autocorrect="off" required maxlength="128">
+<div id="aprendeGateMsg" role="status" aria-live="polite"></div>
+<button id="aprendeGateBtn" type="submit">Entrar</button>
+</form>
+</section>
+<div id="aprendeTrial" role="status" hidden></div>
+<script id="aprende-access">
+(function(){
+  'use strict';
+  const PASS='c30.passAprende',TRIAL='c30.trialAprende';
+  const SALT='eb3781c43301d044b3f0e4eb878554d2', CHECK='07946123569ef0d256473e8d533837c3e044590d5060a1e061373e8a5ce52bed';
+  const gate=document.getElementById('aprendeGate'), form=document.getElementById('aprendeGateForm'), input=document.getElementById('aprendeGatePw'), msg=document.getElementById('aprendeGateMsg'), btn=document.getElementById('aprendeGateBtn'), trial=document.getElementById('aprendeTrial');
+  let unlocked=false;
+  function open(n){
+    if(unlocked)return;
+    unlocked=true;gate.hidden=true;document.documentElement.classList.remove('aprende-locked');
+    if(typeof n==='number'){
+      trial.textContent='Entrada experimental '+n+' de 5'+(n===5?' · Na próxima, usa a palavra-passe.':'');
+      trial.hidden=false;
+    }
+  }
+  function authorized(){
+    try{if(localStorage.getItem(PASS)===CHECK)return true;}catch(e){}
+    try{if(sessionStorage.getItem(PASS)===CHECK)return true;}catch(e){}
+    return false;
+  }
+  function enter(){
+    if(unlocked)return;
+    if(authorized()){open();return;}
+    try{
+      const used=Number(localStorage.getItem(TRIAL));
+      if(Number.isInteger(used)&&used>=0&&used<5){
+        localStorage.setItem(TRIAL,String(used+1));open(used+1);return;
+      }
+    }catch(e){msg.textContent='O navegador não permite recordar entradas. Usa a palavra-passe.';}
+  }
+  form.addEventListener('submit',async function(e){
+    e.preventDefault();if(btn.disabled||unlocked)return;
+    const value=input.value.trim();if(!value){msg.textContent='Escreve a palavra-passe.';return;}
+    btn.disabled=true;btn.textContent='A verificar…';msg.textContent='';
+    try{
+      const salt=Uint8Array.from(SALT.match(/../g),h=>parseInt(h,16));
+      const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(value),'PBKDF2',false,['deriveBits']);
+      const derived=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},base,256);
+      const hex=Array.from(new Uint8Array(derived),v=>v.toString(16).padStart(2,'0')).join('');
+      if(hex!==CHECK){msg.textContent='Palavra-passe incorreta. Tenta novamente.';input.select();return;}
+      try{localStorage.setItem(PASS,CHECK);}catch(e){}
+      try{sessionStorage.setItem(PASS,CHECK);}catch(e){}
+      input.value='';open();
+    }catch(e){msg.textContent='Não foi possível verificar a palavra-passe neste navegador.';}
+    finally{btn.disabled=false;btn.textContent='Entrar';}
+  });
+  if(navigator.locks&&navigator.locks.request){navigator.locks.request('c30.aprendeGate',enter).catch(enter);}
+  else enter();
+})();
+</script>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="./" aria-label="Aprende+ — início"><span class="logo" aria-hidden="true"></span><span><b>Aprende+</b><small>Aprender a jogar</small></span></a>
