@@ -1,18 +1,123 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v349';
+const CACHE = 'central30-v350';
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
 let slowUntil = 0;
 function slowNet() { try { const c = self.navigator && self.navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || '') || (c.rtt && c.rtt > 400))) return true; } catch (_) {} return Date.now() < slowUntil; }
 function markSlow() { slowUntil = Date.now() + 3 * 60 * 1000; }
-const CORE = ['jogos/onze-de-elite.html', 'jogos/onze-de-elite.html?v=9', 'img/oe.jpg', 'img/t/oe.jpg', './', 'index.html', 'max/', 'max/index.html', 'max/favicon.svg', 'max/favicon-48.png', 'max/favicon-96.png', 'max/favicon-192.png', 'max/apple-touch-icon.png', 'aprender/', 'aprender/index.html', 'aprender/catalogo.js', 'aprender/kit.js', 'escola/index.html', 'escola/index.html?v=135', 'corrida/index.html', 'corrida/index.html?v=131', 'joaquim-3d/index.html', 'joaquim-3d/index.html?v=134', 'craques/index.html', 'craques/index.html?v=133', 'liga/index.html', 'liga/index.html?v=131', 'portugal/index.html', 'portugal/index.html?v=174', 'portugal/world/_paises.json', 'favicon.svg', 'favicon-48.png', 'favicon-96.png', 'favicon-192.png', 'apple-touch-icon.png', 'jogos/aa.html', 'jogos/rs.html', 'img/rs.jpg', 'jogos/pr.html', 'jogos/pr.html?v=130', 'img/pr.jpg', 'jogos/ab.html', 'jogos/ab.html?v=135', 'jogos/an.html', 'jogos/bf.html', 'jogos/bf.html?v=14', 'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/fb.html', 'jogos/fb.html?v=167', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173', 'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=168', 'jogos/ns.html', 'jogos/ns.html?v=181', 'img/ns.jpg', 'jogos/be.html', 'jogos/bb.html', 'img/bb.jpg', 'jogos/be.html?v=182', 'img/be.jpg', 'engines/r160.js', 'engines/r128.js', 'engines/r134.js', 'img/aa.jpg', 'img/ab.jpg', 'img/an.jpg', 'img/bf2.png', 'img/cb.jpg', 'img/cl.png', 'img/cm.jpg', 'img/cq.jpg', 'img/cr.png', 'img/ct.jpg', 'img/ea.jpg', 'img/fb.jpg', 'img/jc.jpg', 'img/lr.jpg', 'img/mr.png', 'img/pn.jpg', 'img/sl.jpg', 'img/tb.jpg'];
-CORE.push(...["max/jogos/pe.html","max/jogos/pe.html?v=142","max/jogos/kt.html","max/jogos/kt.html?v=142","max/jogos/rn.html","max/jogos/rn.html?v=142","max/jogos/bq.html","max/jogos/bq.html?v=142","max/jogos/mg.html","max/jogos/mg.html?v=142","max/jogos/mt.html","max/jogos/mt.html?v=143","max/jogos/pl.html","max/jogos/pl.html?v=142","max/jogos/ej.html","max/jogos/ej.html?v=142","max/jogos/la.html","max/jogos/la.html?v=142","max/jogos/bw.html","max/jogos/bw.html?v=143","max/jogos/mo.html","max/jogos/mo.html?v=142","max/jogos/ah.html","max/jogos/ah.html?v=142","max/jogos/to.html","max/jogos/to.html?v=142","max/jogos/co.html","max/jogos/co.html?v=142","max/jogos/ps.html","max/jogos/ps.html?v=142","max/jogos/vp.html","max/jogos/vp.html?v=142","max/jogos/tx.html","max/jogos/tx.html?v=142","max/jogos/f5.html","max/jogos/f5.html?v=142","max/jogos/dr.html","max/jogos/dr.html?v=142","distritos/index.html","aprender/onde-fica-distrito/index.html","aprender/onde-fica-concelho/index.html","aprender/rosa-dos-ventos/index.html","aprender/escalas/index.html","aprender/coordenadas/index.html","aprender/linha-do-tempo/index.html","aprender/numeracao-romana/index.html","aprender/deuses/index.html","aprender/camadas-da-terra/index.html","aprender/rochas/index.html","aprender/escala-de-mohs/index.html","aprender/sistema-solar/index.html","aprender/fases-da-lua/index.html","aprender/calculo-rapido/index.html","aprender/numeros-inteiros/index.html","aprender/equacoes/index.html","aprender/fracoes-percentagens/index.html","aprender/angulos/index.html","aprender/classes-de-palavras/index.html","aprender/irregular-verbs/index.html","aprender/capitais-europa/index.html","aprender/capitais-mundo/index.html","aprender/bandeiras/index.html","aprender/monumentos-do-mundo/index.html","aprender/rios-e-serras/index.html","aprender/continentes-e-oceanos/index.html","aprender/reis-de-portugal/index.html","aprender/datas-de-portugal/index.html","aprender/descobrimentos/index.html","aprender/inventores/index.html","aprender/tabuada/index.html","aprender/potencias-e-raizes/index.html","aprender/numeros-primos/index.html","aprender/areas-e-perimetros/index.html","aprender/unidades-de-medida/index.html","aprender/divisibilidade/index.html","aprender/elementos-quimicos/index.html","aprender/corpo-humano/index.html","aprender/estados-da-materia/index.html","aprender/animais-vertebrados/index.html","aprender/ingles-vocabulario/index.html","aprender/frances-vocabulario/index.html","aprender/espanhol-vocabulario/index.html","aprender/antonimos/index.html","aprender/plural-das-palavras/index.html","aprender/kit.css","aprender/mapa.js","distritos/atlas.json","distritos/meta.json"]);
-CORE.push(...["aprender/desafios.html"]);
-CORE.push(...["jogos/sr.html","jogos/sr.html?v=10","img/sr.jpg","img/t/sr.jpg"]);
-CORE.push(...["jogos/sk.html","jogos/sk.html?v=13","img/sk.jpg","img/t/sk.jpg"]);
-CORE.push(...["aprender/recursos-e-ambiente/index.html", "aprender/portugal-seculo-xviii/index.html"]);
+const START = [
+  './', 'index.html', 'max/', 'max/index.html',
+  'aprender/', 'aprender/index.html', 'portal/', 'portal/index.html',
+  'aprender/catalogo.js', 'aprender/kit.js'
+];
+// O catálogo pede miniaturas mesmo para jogos que ainda não apareceram no ecrã.
+// Cada par partilha a mesma ilustração. As miniaturas das capas PNG são JPEG.
+const COVERS = [
+  'img/sr.jpg', 'img/fo.jpg', 'img/bb.jpg', 'img/oe.jpg', 'img/be.jpg', 'img/pr.jpg',
+  'img/ct.jpg', 'img/mr.png', 'img/cl.png', 'img/fb.jpg', 'img/sl.jpg', 'img/cr.png',
+  'img/bf2.png', 'img/an.jpg', 'img/aa.jpg', 'img/ab.jpg', 'img/rs.jpg', 'img/tb.jpg',
+  'img/ns.jpg', 'img/sk.jpg', 'img/pn.jpg', 'img/jc.jpg', 'img/cb.jpg', 'img/lr.jpg',
+  'img/cm.jpg', 'img/cq.jpg', 'img/ea.jpg', 'max/img/f5.jpg', 'max/img/dr.jpg', 'max/img/tx.jpg',
+  'max/img/pe.jpg', 'max/img/kt.jpg', 'max/img/rn.jpg', 'max/img/bq.jpg', 'max/img/mg.jpg', 'max/img/mt.jpg',
+  'max/img/pl.jpg', 'max/img/ej.jpg', 'max/img/la.jpg', 'max/img/bw.jpg', 'max/img/mo.jpg', 'max/img/ah.jpg',
+  'max/img/to.jpg', 'max/img/co.jpg', 'max/img/ps.jpg', 'max/img/vp.jpg'
+];
+const ALTERNATE = new Map();
+const THUMBS = COVERS.map(cover => {
+  const small = cover.replace('img/', 'img/t/').replace(/\.png$/, '.jpg');
+  const a = new URL(cover, self.registration.scope).href;
+  const b = new URL(small, self.registration.scope).href;
+  ALTERNATE.set(a, b);
+  ALTERNATE.set(b, a);
+  return small;
+});
+const PICTURES = [...THUMBS, ...COVERS,
+  'max/favicon.svg', 'max/favicon-48.png', 'max/favicon-96.png', 'max/favicon-192.png',
+  'max/apple-touch-icon.png', 'favicon.svg', 'favicon-48.png', 'favicon-96.png',
+  'favicon-192.png', 'apple-touch-icon.png', 'aprender/apple-touch-icon.png', 'aprender/favicon-192.png',
+  'aprender/favicon-48.png', 'aprender/favicon-96.png', 'aprender/favicon.svg', 'caderneta/favicon.svg',
+  'max/apple-touch-icon-original-fixed.png', 'max/favicon-original-fixed-192.png', 'max/favicon-original-fixed-48.png', 'max/favicon-original-fixed-96.png',
+  'max/favicon-original-fixed.svg', 'img/distritos.jpg', 'img/arena-cover.svg', 'jogos/onze-capa.webp',
+  'og-central30.jpg'
+];
+const CORE = [...START,
+  'jogos/onze-de-elite.html', 'jogos/onze-de-elite.html?v=9', 'escola/index.html', 'escola/index.html?v=135',
+  'corrida/index.html', 'corrida/index.html?v=131', 'joaquim-3d/index.html', 'joaquim-3d/index.html?v=134',
+  'craques/index.html', 'craques/index.html?v=133', 'liga/index.html', 'liga/index.html?v=131',
+  'portugal/index.html', 'portugal/index.html?v=174', 'portugal/world/_paises.json', 'jogos/aa.html',
+  'jogos/rs.html', 'jogos/pr.html', 'jogos/pr.html?v=130', 'jogos/ab.html',
+  'jogos/ab.html?v=135', 'jogos/an.html', 'jogos/bf.html', 'jogos/bf.html?v=14',
+  'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/fb.html',
+  'jogos/fb.html?v=167', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
+  'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=168', 'jogos/ns.html',
+  'jogos/ns.html?v=181', 'jogos/be.html', 'jogos/bb.html', 'jogos/be.html?v=182',
+  'engines/r160.js', 'engines/r128.js', 'engines/r134.js', 'max/jogos/pe.html',
+  'max/jogos/pe.html?v=142', 'max/jogos/kt.html', 'max/jogos/kt.html?v=143', 'max/jogos/rn.html',
+  'max/jogos/rn.html?v=142', 'max/jogos/bq.html', 'max/jogos/bq.html?v=142', 'max/jogos/mg.html',
+  'max/jogos/mg.html?v=142', 'max/jogos/mt.html', 'max/jogos/mt.html?v=143', 'max/jogos/pl.html',
+  'max/jogos/pl.html?v=142', 'max/jogos/ej.html', 'max/jogos/ej.html?v=142', 'max/jogos/la.html',
+  'max/jogos/la.html?v=142', 'max/jogos/bw.html', 'max/jogos/bw.html?v=143', 'max/jogos/mo.html',
+  'max/jogos/mo.html?v=142', 'max/jogos/ah.html', 'max/jogos/ah.html?v=142', 'max/jogos/to.html',
+  'max/jogos/to.html?v=142', 'max/jogos/co.html', 'max/jogos/co.html?v=142', 'max/jogos/ps.html',
+  'max/jogos/ps.html?v=142', 'max/jogos/vp.html', 'max/jogos/vp.html?v=142', 'max/jogos/tx.html',
+  'max/jogos/tx.html?v=142', 'max/jogos/f5.html', 'max/jogos/f5.html?v=142', 'max/jogos/dr.html',
+  'max/jogos/dr.html?v=142', 'distritos/index.html', 'aprender/onde-fica-distrito/index.html', 'aprender/onde-fica-concelho/index.html',
+  'aprender/rosa-dos-ventos/index.html', 'aprender/escalas/index.html', 'aprender/coordenadas/index.html', 'aprender/linha-do-tempo/index.html',
+  'aprender/numeracao-romana/index.html', 'aprender/deuses/index.html', 'aprender/camadas-da-terra/index.html', 'aprender/rochas/index.html',
+  'aprender/escala-de-mohs/index.html', 'aprender/sistema-solar/index.html', 'aprender/fases-da-lua/index.html', 'aprender/calculo-rapido/index.html',
+  'aprender/numeros-inteiros/index.html', 'aprender/equacoes/index.html', 'aprender/fracoes-percentagens/index.html', 'aprender/angulos/index.html',
+  'aprender/classes-de-palavras/index.html', 'aprender/irregular-verbs/index.html', 'aprender/capitais-europa/index.html', 'aprender/capitais-mundo/index.html',
+  'aprender/bandeiras/index.html', 'aprender/monumentos-do-mundo/index.html', 'aprender/rios-e-serras/index.html', 'aprender/continentes-e-oceanos/index.html',
+  'aprender/reis-de-portugal/index.html', 'aprender/datas-de-portugal/index.html', 'aprender/descobrimentos/index.html', 'aprender/inventores/index.html',
+  'aprender/tabuada/index.html', 'aprender/potencias-e-raizes/index.html', 'aprender/numeros-primos/index.html', 'aprender/areas-e-perimetros/index.html',
+  'aprender/unidades-de-medida/index.html', 'aprender/divisibilidade/index.html', 'aprender/elementos-quimicos/index.html', 'aprender/corpo-humano/index.html',
+  'aprender/estados-da-materia/index.html', 'aprender/animais-vertebrados/index.html', 'aprender/ingles-vocabulario/index.html', 'aprender/frances-vocabulario/index.html',
+  'aprender/espanhol-vocabulario/index.html', 'aprender/antonimos/index.html', 'aprender/plural-das-palavras/index.html', 'aprender/kit.css',
+  'aprender/mapa.js', 'distritos/atlas.json', 'distritos/meta.json', 'aprender/desafios.html',
+  'jogos/sr.html', 'jogos/sr.html?v=10', 'jogos/sk.html', 'jogos/sk.html?v=13',
+  'aprender/recursos-e-ambiente/index.html', 'aprender/portugal-seculo-xviii/index.html'
+];
+
+async function prepareOffline(cache) {
+  // Primeiro as páginas, as miniaturas e as capas. Só depois os jogos mais pesados.
+  const queue = [...START, ...PICTURES, ...CORE.slice(START.length)];
+  const retry = [];
+  let next = 0;
+  async function save(path) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const req = new Request(path, {cache:'reload', signal:controller.signal});
+      const res = await fetch(req);
+      if (!res.ok) return false;
+      await cache.put(req, res);
+      return true;
+    } catch (_) {
+      return false;
+    } finally { clearTimeout(timer); }
+  }
+  async function work() {
+    while (next < queue.length) {
+      const path = queue[next++];
+      if (!await save(path) && PICTURES.includes(path) && retry.length < 6) retry.push(path);
+    }
+  }
+  await Promise.all(Array.from({length:slowNet() ? 2 : 6}, work));
+  // Repetir falhas pontuais, com um limite para ligações lentas.
+  if (retry.length && self.navigator.onLine !== false) {
+    queue.push(...retry);
+    await Promise.all([work(), work()]);
+  }
+}
 self.addEventListener('install', e => {
-  e.waitUntil((async()=>{const c=await caches.open(CACHE);let next=0;const work=async()=>{while(next<CORE.length){const u=CORE[next++];const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);try{const req=new Request(u,{cache:'reload',signal:controller.signal});const res=await fetch(req);if(res.ok)await c.put(req,res);}catch(e){}finally{clearTimeout(timer);}}};await Promise.all(Array.from({length:slowNet()?2:6},work));const required=['index.html','max/index.html','aprender/index.html'];for(const path of required){if(!(await c.match(new URL(path,self.registration.scope).href)))throw new Error('Offline shell unavailable: '+path);}await self.skipWaiting();})());
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await prepareOffline(c);
+    for (const path of ['index.html','max/index.html','aprender/index.html']) {
+      if (!await c.match(new URL(path, self.registration.scope).href)) throw new Error('Offline shell unavailable: ' + path);
+    }
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async()=>{const ks=(await caches.keys()).filter(k=>/^central30-v\d+$/.test(k)&&k!==CACHE).sort((a,b)=>Number(b.split('v').pop())-Number(a.split('v').pop()));await Promise.all(ks.slice(1).map(k=>caches.delete(k)));await self.clients.claim();})());
@@ -28,7 +133,16 @@ function refreshCore() {
     const scope = self.registration.scope, pages = [scope + 'index.html', scope + 'max/index.html'];
     const games = () => Promise.all(pages.map(pg => fetch(new Request(pg, { cache: 'no-cache' })).then(r => r.ok ? r.text() : '').then(t => { const base = pg.endsWith('max/index.html') ? scope : scope; const srcs = [...new Set([...t.matchAll(/src:'([^']+\?v=[^']+)'/g)].map(m => m[1]))]; return srcs.reduce((q, src) => q.then(() => slowNet() ? null : put(new URL(src, base).href, true)), Promise.resolve()); }).catch(() => {})));
     // 3 de cada vez e só depois de a página/jogo abrir: antes eram ~250 pedidos ao mesmo tempo, que travavam a internet
-    const queue = CORE.slice(); const worker = async () => { while (queue.length) { if (slowNet()) return; await put(queue.shift(), false); } };
+    // As imagens vistas já são atualizadas ao abrir. Aqui repõem-se só as que faltam.
+    const queue = [...PICTURES, ...CORE];
+    const worker = async () => {
+      while (queue.length) {
+        if (slowNet()) return;
+        const path = queue.shift();
+        if (PICTURES.includes(path) && await c.match(new URL(path, scope).href)) continue;
+        await put(path, false);
+      }
+    };
     return new Promise(r => setTimeout(r, 12000)).then(() => Promise.all([...Array.from({ length: 3 }, worker), games()]));
   });
 }
@@ -43,13 +157,16 @@ self.addEventListener('fetch', e => {
   // o "?v=…" dos links não conta: é sempre a mesma página
   const versionedGame = same && /\/(?:jogos\/[^/]+\.html|(?:portugal|escola|corrida|joaquim-3d|craques|liga)\/index\.html)$/.test(url.pathname) && url.searchParams.has('v');
   const key = same ? new Request(url.origin + url.pathname + ((versionedGame) ? url.search : ''), { credentials: 'same-origin' }) : req;
+  const root = new URL(self.registration.scope).pathname;
+  const home = ['max/','aprender/','portal/',''].find(dir =>
+    url.pathname === root + dir || url.pathname === root + dir + 'index.html');
+  const isHome = same && home !== undefined;
+  const homeURL = isHome ? new URL(home + 'index.html', self.registration.scope).href : null;
   // A atualização manual tem prioridade sobre a cache e não usa o atalho dos 15 segundos.
   if(same&&req.mode==='navigate'&&url.searchParams.has('c30refresh')){
-    const root=new URL(self.registration.scope).pathname;
-    const home=url.pathname===root+'max/'||url.pathname===root+'max/index.html'?'max/index.html':url.pathname===root+'aprender/'||url.pathname===root+'aprender/index.html'?'aprender/index.html':'index.html';
     e.respondWith((async()=>{const c=await caches.open(CACHE);const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),35000);
-      try{const response=await fetch(req,{cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);try{await c.put(key,response.clone());if([root,root+'index.html',root+'max/',root+'max/index.html',root+'aprender/',root+'aprender/index.html'].includes(url.pathname))await c.put(new URL(home,self.registration.scope).href,response.clone());}catch(_){}return response;}
-      catch(_){const cached=await c.match(key)||await c.match(new URL(home,self.registration.scope).href);if(cached)return cached;return new Response('Não foi possível atualizar. Verifica a ligação e volta a abrir a Central.',{status:503,headers:{'content-type':'text/plain; charset=utf-8'}});}
+      try{const response=await fetch(req,{cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);try{await c.put(key,response.clone());if(isHome)await c.put(homeURL,response.clone());}catch(_){}return response;}
+      catch(_){const cached=await c.match(key)||(isHome && await c.match(homeURL));if(cached)return cached;return new Response('Não foi possível atualizar. Verifica a ligação e volta a abrir a Central.',{status:503,headers:{'content-type':'text/plain; charset=utf-8'}});}
       finally{clearTimeout(timer)}})());return;
   }
   const img = (same && /\.(jpg|png|svg|webp)$/.test(url.pathname)) || (same && /\/engines\/[^/]+\.js$/.test(url.pathname)) || font;
@@ -62,13 +179,39 @@ self.addEventListener('fetch', e => {
   }).catch(err => { if (Date.now() - t0 > 4000) markSlow(); throw err; }).finally(()=>{clearTimeout(deadline); if (same && Date.now() - t0 > 4000) markSlow();});
   e.waitUntil(net.then(()=>cacheWrite).catch(()=>{}));
   // sem internet: cada central abre a sua página guardada (antes a MAX podia abrir a Central 30 normal)
-  const home = /\/max\//.test(url.pathname) ? 'max/index.html' : (/\/aprender\//.test(url.pathname) ? 'aprender/index.html' : 'index.html');
-  const root = new URL(self.registration.scope).pathname;
-  const isHome = same && [root, root+'max/', root+'aprender/', root+'index.html', root+'max/index.html', root+'aprender/index.html'].includes(url.pathname);
-  const cached = async () => {const c=await caches.open(CACHE);const exact=await c.match(key);if(exact)return exact;if(isHome&&req.mode==='navigate')return c.match(new URL(home,self.registration.scope).href);if(!same||req.mode==='navigate'||/\.html$/i.test(url.pathname)&&!versionedGame)return undefined;const previous=(await caches.keys()).filter(k=>/^central30-v\d+$/.test(k)&&k!==CACHE).sort((a,b)=>Number(b.split('v').pop())-Number(a.split('v').pop()))[0];if(previous)return (await caches.open(previous)).match(key);};
+  const cached = async (target = key) => {
+    const c = await caches.open(CACHE);
+    const exact = await c.match(target);
+    if (exact) return exact;
+    if (isHome && req.mode === 'navigate') return c.match(homeURL);
+    if (!same || req.mode === 'navigate' || /\.html$/i.test(url.pathname) && !versionedGame) return;
+    const previous = (await caches.keys()).filter(k => /^central30-v\d+$/.test(k) && k !== CACHE)
+      .sort((a,b) => Number(b.split('v').pop()) - Number(a.split('v').pop()))[0];
+    if (previous) return (await caches.open(previous)).match(target);
+  };
   const fail = () => new Response('Sem internet e esta parte ainda não estava guardada.', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   // imagens: a guardada logo (e atualiza por trás); o resto: a nova, mas se a internet demorar mais de 4 s usa a guardada
-  if (img) { e.respondWith(cached().then(r => r || net).catch(() => net).catch(fail)); net.catch(() => {}); return; }
+  if (img) {
+    e.respondWith((async () => {
+      const exact = await cached().catch(() => null);
+      if (exact) return exact;
+      const other = ALTERNATE.get(key.url);
+      // Se a rede falhar, usar a outra resolução do mesmo jogo sem substituir a original.
+      const offline = self.navigator.onLine === false;
+      if (other && offline) {
+        const backup = await cached(other).catch(() => null);
+        if (backup) return backup;
+      }
+      const response = await net.catch(() => null);
+      if (response && (response.ok || response.type === 'opaque')) return response;
+      if (other && !offline) {
+        const backup = await cached(other).catch(() => null);
+        if (backup) return backup;
+      }
+      return response || fail();
+    })());
+    return;
+  }
   // com internet lenta espera até 15 s pela versão nova; se mesmo assim tiver de usar a guardada, avisa quando a nova chegar
   let servedOld = false;
   e.respondWith(new Promise(resolve => {

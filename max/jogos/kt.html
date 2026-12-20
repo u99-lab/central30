@@ -307,7 +307,7 @@ function update(dt){if(state==='menu'||state==='done'){/* câmara do menu a desl
  for(const b of boxes){if(b.t>0){b.t-=dt;if(b.t<=0){b.m.visible=true;b.g=0}}if(b.g!=null&&b.g<1){b.g=Math.min(1,b.g+dt*2.5);b.m.scale.setScalar(.05+.95*b.g*(1+Math.sin(b.g*Math.PI)*.25))}b.m.rotation.y+=dt*2;b.m.rotation.x+=dt;b.m.position.y=1.2+Math.sin(K.time*3+b.m.position.x)*.15;}
  for(const b of bananas)b.t+=dt;
  for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.t+=dt;b.s+=50*dt/seg;const j=((Math.floor(b.s)%N)+N)%N;let tgt=null,bd=1e9;for(const k of karts){if(k===b.o||k.fin)continue;let d=k.prog-b.o.prog;if(d>0&&d<bd){bd=d;tgt=k;}}if(tgt)b.lat=K.damp(b.lat,tgt.lat,6,dt);const x=P[j].x+Nr[j].x*b.lat,z=P[j].z+Nr[j].z*b.lat;b.m.position.set(x,.6+Math.abs(Math.sin(b.t*9))*.5,z);b.m.rotation.x+=dt*12;let dead=b.t>5;
-  for(const k of karts)if(k!==b.o&&(k.x-x)**2+(k.z-z)**2<3.4){spinOut(k,'BOLADA!');dead=true;if(b.o===me){K.sfx.good();K.toast('Acertaste no '+k.name+'!');}break;}if(dead){scene.remove(b.m);balls.splice(i,1);}}
+  for(const k of karts)if(k!==b.o&&(k.x-x)**2+(k.z-z)**2<3.4){spinOut(k,'BOLADA!');dead=true;if(b.o===me){K.sfx.good();K.toast(`Acertaste ${k.name==='Bia'?'na':'no'} ${k.name}!`);}break;}if(dead){scene.remove(b.m);balls.splice(i,1);}}
  order=karts.slice().sort((a,b)=>(a.fin||1e9)-(b.fin||1e9)||b.prog-a.prog);
  // câmara e HUD
  camA+=K.angDiff(camA,me.a-me.dr*.2)*Math.min(1,dt*5);const bd=8+(me.boost>0?1.5:0),tx=me.x-Math.sin(camA)*bd,tz=me.z-Math.cos(camA)*bd;cam.position.x=K.damp(cam.position.x,tx,12,dt);cam.position.z=K.damp(cam.position.z,tz,12,dt);cam.position.y=K.damp(cam.position.y,3.7,5,dt);cam.lookAt(me.x+Math.sin(camA)*6,1.2,me.z+Math.cos(camA)*6);

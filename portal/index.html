@@ -1,4 +1,9 @@
 <!doctype html><html lang="pt-PT"><head><script>(function(){var canonical='https://u99-lab.github.io/central30/portal/';if(location.href!==canonical){location.replace(canonical)}})();</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('../sw.js').catch(() => {});
+}
+</script>
 <script id="c30-full-reset">
 (function(){
   const version='2026-12-20T08:52:42Z';
