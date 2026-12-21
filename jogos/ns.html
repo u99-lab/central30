@@ -527,7 +527,7 @@ function setup(){
 }
 const SPOTS={1:[[0,.42]],2:[[-14,.42],[22,.6]],3:[[0,.42],[-30,.55],[30,.55]]};
 function kickoff(){
-  ball.pos.set(0,BR,0);ball.vel.set(0,0,0);ballMesh.quaternion.identity();ball.last=null;ball.hist=[];ball.shotN=(ball.shotN||0)+1;ballMesh.visible=true;rec=[];
+  ball.pos.set(0,BR,0);ball.vel.set(0,0,0);ballMesh.quaternion.identity();ball.last=null;ball.credit=null;ball.shotN=(ball.shotN||0)+1;ballMesh.visible=true;rec=[];
   const sp=SPOTS[S.mode];
   for(const t of[0,1]){const team=cars.filter(c=>c.team===t);
     team.forEach((c,i)=>{const [x,f]=sp[i],s=t===0?1:-1;
@@ -813,7 +813,41 @@ function aiInput(car){
 }
 
 /* ---------- physics step ---------- */
-let nsClock=0;
+function advanceBall(b,dt){
+  b.vel.y+=GRAV*.9*dt;
+  const bs=b.vel.length();b.vel.multiplyScalar(Math.exp(-(.018+bs*.00065)*dt));if(bs>58)b.vel.multiplyScalar(58/bs);
+  b.pos.addScaledVector(b.vel,dt);
+}
+function bounceBall(b,dt,sound){
+  if(b.pos.y<BR){b.pos.y=BR;if(b.vel.y<0){const vy=-b.vel.y;b.vel.y=vy*clamp(.52+vy*.004,.52,.67);if(b.vel.y<1.5)b.vel.y=0;if(sound&&vy>6)hitSfx(vy*.4);}
+    }
+  // a rolar ou a saltitar rente ao chão também abranda (antes só abrandava quando estava mesmo no chão)
+  if(b.pos.y<BR+.08&&Math.abs(b.vel.y)<1.5){const speed=Math.hypot(b.vel.x,b.vel.z),f=speed>0?Math.max(0,speed-(.65+speed*.16)*dt)/speed:0;b.vel.x*=f;b.vel.z*=f;}
+  const frameHit=goalFrame(b.pos,b.vel);
+  const imp=walls(b.pos,b.vel,BR,.72);if(sound&&Math.max(imp,frameHit)>8)hitSfx(Math.max(imp,frameHit)*.5);
+}
+function goalTeam(p){
+  return Math.abs(p.z)>=L+BR&&Math.abs(p.x)<=GW/2-BR&&p.y<=GH-BR?(p.z<0?0:1):-1;
+}
+// Um desvio mantém a autoria se a bola já ia entrar sem o defensor.
+function onTarget(pos,vel,defender){
+  const sign=defender===0?1:-1;
+  if(vel.z*sign<=0)return false;
+  const b={pos:pos.clone(),vel:vel.clone()};
+  for(let i=0;i<6/STEP;i++){
+    advanceBall(b,STEP);
+    bounceBall(b,STEP,false);
+    if(goalTeam(b.pos)===1-defender)return true;
+    if(b.vel.z*sign<=0)return false;
+  }
+  return false;
+}
+function recordTouch(car,pos,vel){
+  const prev=ball.credit;
+  ball.credit=prev&&prev.team!==car.team&&onTarget(pos,vel,car.team)?prev:car;
+  ball.last=car;
+  ball.shotN=(ball.shotN||0)+1;
+}
 function carBall(car){
   const U=car.up(),F=car.fwd(),Rr=car.right();
   const cx=car.pos.x+U.x*.8,cy=car.pos.y+U.y*.8,cz=car.pos.z+U.z*.8;
@@ -824,6 +858,7 @@ function carBall(car){
   const wx=cx+Rr.x*qx+U.x*qy+F.x*qz,wy=cy+Rr.y*qx+U.y*qy+F.y*qz,wz=cz+Rr.z*qx+U.z*qy+F.z*qz;
   const n=new V(ball.pos.x-wx,ball.pos.y-wy,ball.pos.z-wz);let d=n.length();
   if(d>=BR)return;
+  const before=ball.pos.clone(),incoming=ball.vel.clone();
   if(d<1e-4){n.set(0,1,0);d=0;}else n.multiplyScalar(1/d);
   ball.pos.set(wx,wy,wz).addScaledVector(n,BR+.01);
   /* bola entalada debaixo do carro: nunca entra no chão; o carro fica por cima dela e a bola escorrega para fora (antes o carro empurrava-a para dentro da relva e entravam os dois na baliza) */
@@ -846,7 +881,7 @@ function carBall(car){
     const v=-rel;hitSfx(v*power);
     if(v>8)emit(ball.pos,new V(),v*.25,car.mega>0?0xffd23f:TEAMCOL[car.team],.4,Math.min(30,v|0));
     if(car.mega>0&&v>10)emit(ball.pos,new V(),18,0xffd23f,.5,25);
-    ball.last=car;ball.shotN=(ball.shotN||0)+1;(ball.hist||(ball.hist=[])).push({car,t:nsClock});if(ball.hist.length>16)ball.hist.shift();
+    recordTouch(car,before,incoming);
   }
 }
 function carCar(a,b){
@@ -860,7 +895,6 @@ function carCar(a,b){
 }
 function step(dt,inputs){
   if(S.state==='countdown'||S.state==='paused'||S.state==='menu'||S.state==='over'||S.state==='replay')return;
-  nsClock+=dt;
   cars.forEach((c,i)=>c.update(dt,inputs[i]));
   for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)carCar(cars[i],cars[j]);
   // pads
@@ -879,27 +913,18 @@ function step(dt,inputs){
   if(S.state==='goal')return;
   // ball
   const b=ball;
-  b.vel.y+=GRAV*.9*dt;
-  const bs=b.vel.length();b.vel.multiplyScalar(Math.exp(-(.018+bs*.00065)*dt));if(bs>58)b.vel.multiplyScalar(58/bs);
-  b.pos.addScaledVector(b.vel,dt);
+  advanceBall(b,dt);
   // online: os carros dos amigos são sólidos para a bola e para o teu carro
-  try{const ps=window.C30peers?window.C30peers():[];for(const q of ps){let dx=b.pos.x-q.x,dy=b.pos.y-(q.y+1.2),dz=b.pos.z-q.z,d=Math.hypot(dx,dy,dz);if(d<4.4&&d>.01){dx/=d;dy/=d;dz/=d;const vn=b.vel.x*dx+b.vel.y*dy+b.vel.z*dz;b.pos.set(q.x+dx*4.4,q.y+1.2+dy*4.4,q.z+dz*4.4);if(vn<0){b.vel.x-=1.7*vn*dx;b.vel.y-=1.7*vn*dy;b.vel.z-=1.7*vn*dz;}}
+  try{const ps=window.C30peers?window.C30peers():[];for(const q of ps){let dx=b.pos.x-q.x,dy=b.pos.y-(q.y+1.2),dz=b.pos.z-q.z,d=Math.hypot(dx,dy,dz);if(d<4.4&&d>.01){dx/=d;dy/=d;dz/=d;const vn=b.vel.x*dx+b.vel.y*dy+b.vel.z*dz;b.pos.set(q.x+dx*4.4,q.y+1.2+dy*4.4,q.z+dz*4.4);if(vn<0){b.last=b.credit=null;b.vel.x-=1.7*vn*dx;b.vel.y-=1.7*vn*dy;b.vel.z-=1.7*vn*dz;}}
     if(player){const ex=player.pos.x-q.x,ez=player.pos.z-q.z,e=Math.hypot(ex,ez);if(e<4.2&&e>.01&&Math.abs(player.pos.y-q.y)<3){player.pos.x=q.x+ex/e*4.2;player.pos.z=q.z+ez/e*4.2;const pv=player.vel.x*ex/e+player.vel.z*ez/e;if(pv<0){player.vel.x-=1.3*pv*ex/e;player.vel.z-=1.3*pv*ez/e;}}}}}catch(e){}
-  if(b.pos.y<BR){b.pos.y=BR;if(b.vel.y<0){const vy=-b.vel.y;b.vel.y=vy*clamp(.52+vy*.004,.52,.67);if(b.vel.y<1.5)b.vel.y=0;if(vy>6)hitSfx(vy*.4);}
-    }
-  // a rolar ou a saltitar rente ao chão também abranda (antes só abrandava quando estava mesmo no chão)
-  if(b.pos.y<BR+.08&&Math.abs(b.vel.y)<1.5){const speed=Math.hypot(b.vel.x,b.vel.z),f=speed>0?Math.max(0,speed-(.65+speed*.16)*dt)/speed:0;b.vel.x*=f;b.vel.z*=f;}
-  const frameHit=goalFrame(b.pos,b.vel);
-  const imp=walls(b.pos,b.vel,BR,.72);if(Math.max(imp,frameHit)>8)hitSfx(Math.max(imp,frameHit)*.5);
+  bounceBall(b,dt,true);
   cars.forEach(carBall);
   goalFrame(b.pos,b.vel);walls(b.pos,b.vel,BR,.72);
   if(b.pos.y<BR){b.pos.y=BR;b.vel.y=Math.max(0,b.vel.y);}
   // goal?
-  if(Math.abs(b.pos.z)>=L+BR&&Math.abs(b.pos.x)<=GW/2-BR&&b.pos.y<=GH-BR){
-    const team=b.pos.z<0?0:1;
-    let scorer=b.last,own=scorer&&scorer.team!==team;
-    /* desvio: se a equipa que marca rematou há pouco (3 s) e o adversário só tocou na bola a caminho da baliza, o golo é de quem rematou (não é autogolo) */
-    if(own){const h=(b.hist||[]).slice().reverse().find(x=>x.car.team===team&&nsClock-x.t<3);if(h){scorer=h.car;own=false;}}
+  const team=goalTeam(b.pos);
+  if(team>=0){
+    const scorer=b.credit,own=scorer&&scorer.team!==team;
     // Autogolos contam para a equipa adversária, seja o autor humano ou IA.
     S.score[team]++;
     lastReplay=rec.slice();rec=[];
@@ -910,7 +935,9 @@ function step(dt,inputs){
     emit(b.pos,new V(),25,0xffffff,1,80);
     horn();shake=1.2;
     /* a faixa mostra sempre a equipa que ganha o ponto (no autogolo diz de quem foi) */
-    message(own?'AUTOGOLO!':'GOLO!',team===0?'#5aaaff':'#ff9a4a',(team===0?'EQUIPA AZUL':'EQUIPA LARANJA')+(own?(scorer.isPlayer?' · autogolo teu':' · autogolo de '+scorer.name):scorer&&scorer.isPlayer?' · marcaste tu':''));
+    const side=team===0?'Azul':'Laranja';
+    const author=own?(scorer.isPlayer?'autogolo teu':'autogolo de '+scorer.name+' ('+(scorer.team===0?'Azul':'Laranja')+')'):scorer?(scorer.isPlayer?'marcaste tu':'golo de '+scorer.name):'';
+    message(own?'AUTOGOLO!':'GOLO!',team===0?'#5aaaff':'#ff9a4a','+1 '+side+(author?' · '+author:''));
     // push cars away from explosion
     cars.forEach(c=>{const d=c.pos.clone().sub(b.pos);const m=d.length();if(m<25){d.y=0;d.normalize();c.vel.addScaledVector(d,(25-m)*1.6);c.vel.y+=(25-m)*.6;}});
   }
