@@ -1,14 +1,16 @@
 // Banda sonora das Centrais: a secção na página inicial e o leitor que fica aberto enquanto se joga.
 // O som só é descarregado quando se escolhe uma música.
+// Uma faixa sem «mp3: true» abre a página dela no Suno, noutro separador; com os ficheiros no site, toca no leitor.
 // Para juntar uma música: musica/<f>.mp3, a capa em musica/<f>.jpg (e em PICTURES, no sw.js) e uma linha em FAIXAS.
 (() => {
   'use strict';
   const FAIXAS = [
-    { nome: 'Nitro Drift', estilo: 'Phonk · instrumental', f: 'nitro-drift', cor: '#d9b43c' },
-    { nome: 'Corre o Sinal', estilo: 'Electro house', f: 'corre-o-sinal', cor: '#d5dde2' },
-    { nome: 'Drift da Noite', estilo: 'Phonk · instrumental', f: 'drift-da-noite', cor: '#ff9d4d' },
-    { nome: 'Treme a Cidade', estilo: 'Phonk · montagem', f: 'treme-a-cidade', cor: '#6db4ff' }
+    { suno: 'e54aac19-29c1-46e0-8f01-22e82682985b', nome: 'Nitro Drift', estilo: 'Phonk · instrumental', f: 'nitro-drift', cor: '#d9b43c' },
+    { suno: 'd6317788-eeaf-45ef-a0d3-47261ed86e2e', nome: 'Corre o Sinal', estilo: 'Electro house', f: 'corre-o-sinal', cor: '#d5dde2' },
+    { suno: '6c4b5a1c-6dc4-4f71-aa2c-be61a630ffec', nome: 'Drift da Noite', estilo: 'Phonk · instrumental', f: 'drift-da-noite', cor: '#ff9d4d' },
+    { suno: '04ba4201-e2ac-4e7b-b86b-a1f14a5ed6b4', nome: 'Treme a Cidade', estilo: 'Phonk · montagem', f: 'treme-a-cidade', cor: '#6db4ff' }
   ];
+  const haSom = FAIXAS.some(f => f.mp3);
   const html = document.documentElement, $ = id => document.getElementById(id);
   const hero = $('hero'), colecao = $('collection');
   if (!hero || !colecao || $('c30som')) return;
@@ -18,7 +20,7 @@
   css.textContent = `
 #c30som{margin:0 0 26px}
 #c30som .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-#c30som .faixa{position:relative;min-width:0;text-align:left;cursor:pointer;color:inherit;font:inherit}
+#c30som .faixa{position:relative;min-width:0;text-align:left;text-decoration:none;cursor:pointer;color:inherit;font:inherit}
 #c30som .faixa b,#c30som .faixa small{display:block;overflow-wrap:anywhere}
 #c30som .capa{position:relative;display:block;flex:none;overflow:hidden}
 #c30som .capa img{display:block;width:100%;height:100%;object-fit:cover}
@@ -53,7 +55,7 @@ html.c30playing #c30leitor{z-index:2147482400}
 :root{--somcor:#ff3d8b;--sombot:#ffe14a;--sombotx:#17104a}
 #c30som h2{font:800 22px/1.1 var(--disp);letter-spacing:-.03em;margin:0 0 14px}
 #c30som .row{gap:16px}
-#c30som .faixa{padding:0;border-radius:20px;overflow:hidden;background:var(--panel);box-shadow:0 0 0 2px #ffffff24;transition:transform .2s,box-shadow .2s}
+#c30som .faixa{display:block;padding:0;border-radius:20px;overflow:hidden;background:var(--panel);box-shadow:0 0 0 2px #ffffff24;transition:transform .2s,box-shadow .2s}
 #c30som .capa{aspect-ratio:1.5}
 #c30som .txt{display:block;padding:12px 14px 14px}
 #c30som .faixa b{font:800 15px/1.2 var(--disp);letter-spacing:-.02em}
@@ -93,9 +95,14 @@ html.c30playing #c30leitor{z-index:2147482400}
   const NOTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
   const sec = document.createElement('section');
   sec.id = 'c30som'; sec.setAttribute('aria-labelledby', 'c30somT');
-  sec.innerHTML = '<h2 id="c30somT">Banda sonora</h2><div class="row">' + FAIXAS.map((f, i) =>
-    `<button type="button" class="faixa" data-faixa="${i}" style="--cor:${f.cor}" aria-label="Ouvir ${f.nome}"><span class="capa"><img src="musica/${f.f}.jpg" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="tocar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></span><span class="txt"><b>${f.nome}</b><small>${f.estilo}</small></span></button>`).join('') + '</div>';
+  sec.innerHTML = '<h2 id="c30somT">Banda sonora</h2><div class="row">' + FAIXAS.map((f, i) => {
+    const dentro = `<span class="capa"><img src="musica/${f.f}.jpg" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="tocar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></span><span class="txt"><b>${f.nome}</b><small>${f.mp3 ? f.estilo : 'Ouvir no Suno ↗'}</small></span>`;
+    return f.mp3 ? `<button type="button" class="faixa" data-faixa="${i}" style="--cor:${f.cor}" aria-label="Ouvir ${f.nome}">${dentro}</button>`
+      : `<a class="faixa" href="https://suno.com/song/${f.suno}" target="_blank" rel="noopener noreferrer" style="--cor:${f.cor}" aria-label="Ouvir ${f.nome} no Suno (abre noutro separador)">${dentro}</a>`;
+  }).join('') + '</div>';
   ($('c30portas') || hero).after(sec);
+
+  if (!haSom) return; // sem ficheiros não há leitor
 
   const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const bt = (a, t, d) => `<button type="button" data-a="${a}" title="${t}" aria-label="${t}">${ico(d)}</button>`;
@@ -118,7 +125,7 @@ html.c30playing #c30leitor{z-index:2147482400}
   function marcar() {
     const a = atual >= 0 && !audio.paused;
     sec.querySelectorAll('.faixa').forEach((b, i) => {
-      const esta = i === atual; b.classList.toggle('on', esta);
+      if (!FAIXAS[i].mp3) return; const esta = i === atual; b.classList.toggle('on', esta);
       b.querySelector('path').setAttribute('d', esta && a ? 'M7 5h4v14H7zM13 5h4v14h-4z' : PLAY);
       b.setAttribute('aria-label', (esta && a ? 'Pausar ' : 'Ouvir ') + FAIXAS[i].nome);
     });
@@ -139,8 +146,10 @@ html.c30playing #c30leitor{z-index:2147482400}
     q('.estilo').textContent = FAIXAS[atual].estilo;
     audio.play().catch(e => { if (e.name !== 'AbortError') falhou(); });
   }
-  function escolher(i) {
-    const f = FAIXAS[atual = (i + FAIXAS.length) % FAIXAS.length];
+  function escolher(i, passo = 1) {
+    const n = FAIXAS.length; i = (i + n) % n;
+    while (!FAIXAS[i].mp3) i = (i + passo + n) % n;
+    const f = FAIXAS[atual = i];
     audio.src = `musica/${f.f}.mp3`;
     q('.corpo img').src = `musica/${f.f}.jpg`; q('.nome').textContent = f.nome;
     pos.value = 0; agora.textContent = total.textContent = '0:00';
@@ -157,7 +166,7 @@ html.c30playing #c30leitor{z-index:2147482400}
   audio.addEventListener('timeupdate', () => { agora.textContent = mmss(audio.currentTime); if (audio.duration) pos.value = audio.currentTime / audio.duration * 100; });
   pos.addEventListener('input', () => { if (audio.duration) audio.currentTime = pos.value / 100 * audio.duration; });
   vol.addEventListener('input', () => { audio.volume = +vol.value; });
-  if ('mediaSession' in navigator) for (const [a, d] of [['previoustrack', -1], ['nexttrack', 1]]) try { navigator.mediaSession.setActionHandler(a, () => { if (atual >= 0) escolher(atual + d); }); } catch (_) {}
+  if ('mediaSession' in navigator) for (const [a, d] of [['previoustrack', -1], ['nexttrack', 1]]) try { navigator.mediaSession.setActionHandler(a, () => { if (atual >= 0) escolher(atual + d, d); }); } catch (_) {}
 
   sec.addEventListener('click', e => {
     const b = e.target.closest('[data-faixa]'); if (!b) return;
@@ -166,7 +175,7 @@ html.c30playing #c30leitor{z-index:2147482400}
   });
   leitor.addEventListener('click', e => {
     const a = e.target.closest('[data-a]')?.dataset.a;
-    if (a === 'ant') escolher(atual - 1); else if (a === 'seg') escolher(atual + 1); else if (a === 'toca') alternarSom(); else if (a === 'min') mostrar(false); else if (a === 'fim') desligar();
+    if (a === 'ant') escolher(atual - 1, -1); else if (a === 'seg') escolher(atual + 1); else if (a === 'toca') alternarSom(); else if (a === 'min') mostrar(false); else if (a === 'fim') desligar();
   });
   // as teclas usadas no leitor não chegam aos atalhos da Central
   leitor.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); });
