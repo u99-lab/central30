@@ -1238,4 +1238,5 @@ window.C30online={host,join,leave,publicPlay,state:()=>({role,code,isPublic,room
 const id=new URL(location.href).searchParams.get('jogo');if(!id||!GAMES.some(g=>g.id===id))return;let done=false;const open=()=>{if(done||document.getElementById('c30gate'))return;done=true;try{const u=new URL(location.href);u.searchParams.delete('jogo');history.replaceState(history.state,'',u.href);}catch(e){}requestAnimationFrame(()=>{try{launch(id)}catch(e){const g=GAMES.find(x=>x.id===id),field=document.getElementById('search');if(field&&g){field.value=g.name;field.dispatchEvent(new Event('input',{bubbles:true}));}}});};if(document.getElementById('c30gate')){const ob=new MutationObserver(()=>{if(!document.getElementById('c30gate')){ob.disconnect();open();}});ob.observe(document.body,{childList:true,subtree:true});}else open();
 })();
 </script>
+<script src="musica/player.js?v=1" defer></script>
 </body></html>
