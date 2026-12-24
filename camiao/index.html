@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1220">
+<title>EUROPE TRUCK LEGENDS</title>
+<meta name="claude:search" content="Simulador de camiões em 3D no navegador, com um mundo aberto da Europa que começa em Portugal, na Figueira da Foz. O jogador conduz um camião com semirreboque, segue o GPS pela autoestrada e entrega cargas em armazéns, com trânsito, cidades, clima e ciclo dia e noite. Jogo de condução e simulação de transportes em português.">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0;touch-action:none}
+#game canvas{display:block;width:100%;height:100%}
+#ui{position:fixed;inset:0;pointer-events:none;color:#fff;font-size:14px}
+#ui button,#ui .panel,#ui .menu,#ui .tc,#ui input,#ui select,#ui .clickable{pointer-events:auto}
+/* ---------- HUD ---------- */
+.hud{position:absolute;inset:0;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.h-tl{position:absolute;left:12px;top:10px;display:flex;flex-direction:column;gap:4px;max-width:44vw}
+.h-clock{font-size:16px}.h-clock span{opacity:.75;font-size:13px}
+.h-money{font-size:15px;color:#9fe870;font-weight:600}
+.h-job{font-size:13px;background:rgba(10,18,28,.55);border-radius:8px;padding:6px 9px;line-height:1.35}
+.h-job:empty{display:none}
+.h-job b{color:#ffcf5a}
+.h-toasts{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(560px,80vw)}
+.toast{background:rgba(12,20,30,.82);border-left:4px solid #3aa0ff;padding:8px 14px;border-radius:8px;font-size:14px;transition:opacity .5s,transform .5s;max-width:100%}
+.toast.good{border-color:#5fd16a}.toast.bad{border-color:#ff4b3a}.toast.warn{border-color:#ffb000}
+.toast.out{opacity:0;transform:translateY(-10px)}
+.h-prompt{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 16px;border-radius:20px;font-size:15px;display:none}
+.h-center{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);text-align:center;font-size:28px;font-weight:700;display:none}
+.h-gps{position:absolute;left:12px;bottom:12px;width:240px}
+.h-gps canvas{width:240px;height:240px;border-radius:14px;border:2px solid rgba(255,255,255,.25);display:block;opacity:.94}
+.h-instr{position:absolute;left:0;bottom:calc(100% + 6px);width:max(100%,216px);box-sizing:border-box;background:rgba(20,90,170,.88);border-radius:10px;padding:5px 9px;display:flex;align-items:center;gap:8px;font-size:13px}
+.h-instr .ar{font-size:24px}.h-instr .d{font-weight:700;font-size:16px;white-space:nowrap}.h-instr .t{opacity:.95;overflow:hidden;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.h-eta{position:absolute;left:6px;bottom:6px;font-size:12px;background:rgba(0,0,0,.5);padding:2px 6px;border-radius:6px}
+.h-eta:empty{display:none}
+.h-dash{position:absolute;right:14px;bottom:12px;width:230px;background:rgba(8,14,22,.55);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px}
+.h-speed b{font-size:44px;line-height:1;font-weight:700}.h-speed span{font-size:12px;opacity:.7;margin-left:3px}
+.h-gear{font-size:24px;font-weight:700;color:#9fe870;min-width:40px;text-align:center}
+.h-limit{width:38px;height:38px;border-radius:50%;background:#fff;border:5px solid #d0141e;color:#111;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px;text-shadow:none;box-sizing:border-box}
+.h-limit.over{animation:pulse .6s infinite alternate}
+@keyframes pulse{to{transform:scale(1.15)}}
+.h-rpm{grid-column:1/4;height:6px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden}.h-rpm i{display:block;height:100%;width:0}
+.h-icons{grid-column:1/4;display:flex;flex-wrap:wrap;gap:6px;min-height:18px;font-size:12px}
+.h-icons i{font-style:normal;font-weight:700;padding:1px 4px;border-radius:4px;background:rgba(255,255,255,.08)}
+.h-icons .red{color:#ff4b3a}.h-icons .grn{color:#5fd16a}.h-icons .ylw{color:#ffb000}.h-icons .blu{color:#58a6ff}.h-icons .dim{opacity:.25}
+.h-bars{grid-column:1/4;display:flex;gap:8px}
+.h-bars div{flex:1;display:flex;align-items:center;gap:4px;font-size:11px}.h-bars i{display:block;height:5px;flex:1;border-radius:3px;background:#f0b429}
+.h-mirror{position:absolute;top:70px;width:150px;height:96px;border:3px solid #111;border-radius:10px;display:none}
+.h-mirror.l{left:12px}.h-mirror.r{right:12px}
+.int .h-gps{transform:scale(.72);transform-origin:left bottom}.int .h-dash{transform:scale(.74);transform-origin:right bottom}.int .h-job{opacity:.8}
+/* ---------- toque ---------- */
+.touch{position:absolute;inset:0}
+.tc{position:absolute;touch-action:none;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+.tb{border-radius:50%;background:rgba(20,28,40,.7);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.tb.on{background:rgba(58,160,255,.75)}
+.twheel .rim{width:100%;height:100%;border-radius:50%;border:14px solid rgba(30,34,40,.85);box-sizing:border-box;position:relative;box-shadow:0 0 0 2px rgba(255,255,255,.3) inset,0 0 0 2px rgba(255,255,255,.3)}
+.twheel .spoke{position:absolute;left:8%;right:8%;top:46%;height:12px;background:rgba(30,34,40,.85);border-radius:6px}
+.twheel .mark{position:absolute;left:47%;top:-12px;width:8px;height:14px;background:#ff8a00;border-radius:3px}
+.tpedal{border-radius:14px;background:rgba(20,28,40,.65);border:2px solid rgba(255,255,255,.35);overflow:hidden;display:flex;align-items:flex-start;justify-content:center;font-size:11px;font-weight:700;padding-top:6px}
+.tpedal i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(95,209,106,.55)}
+.tpedal.brake i{background:rgba(255,75,58,.55)}
+.tpedal span{position:relative;z-index:1}
+.touch.editing .tc{outline:2px dashed #ffcf5a;opacity:.9!important}
+/* ---------- menus e painéis ---------- */
+.menu{position:absolute;inset:0;display:flex;background:linear-gradient(90deg,rgba(4,8,14,.88) 0,rgba(4,8,14,.55) 38%,rgba(4,8,14,0) 70%)}
+.menu .side{width:min(380px,90vw);padding:5vh 34px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.logo{font-size:34px;font-weight:900;letter-spacing:1px;line-height:1;margin-bottom:4px;background:linear-gradient(90deg,#ffcf5a,#ff7a3a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{display:block;font-size:13px;letter-spacing:5px;color:#cfd6de;-webkit-text-fill-color:#cfd6de;margin-top:6px;font-weight:600}
+.mbtn{all:unset;cursor:pointer;padding:11px 16px;border-radius:10px;background:rgba(255,255,255,.06);font-size:16px;font-weight:600;transition:background .15s,transform .15s;pointer-events:auto}
+.mbtn:hover,.mbtn:focus-visible{background:rgba(58,160,255,.35);transform:translateX(4px)}
+.mbtn.primary{background:linear-gradient(90deg,#ff8a00,#ff5a3a)}
+.mbtn[disabled]{opacity:.35;pointer-events:none}
+.ver{margin-top:auto;font-size:11px;opacity:.6;line-height:1.5}
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(980px,94vw);max-height:88vh;background:rgba(10,16,24,.95);border:1px solid rgba(255,255,255,.12);border-radius:16px;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.panel header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+.panel header h2{margin:0;font-size:20px}
+.panel .body{padding:14px 18px;overflow:auto;flex:1}
+.panel .x{all:unset;cursor:pointer;font-size:22px;padding:4px 10px;border-radius:8px}.panel .x:hover{background:rgba(255,255,255,.1)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.card h3{margin:0;font-size:16px}.card .muted,.muted{opacity:.65;font-size:12.5px}
+.card .row{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.btn{all:unset;cursor:pointer;padding:8px 12px;border-radius:8px;background:#2563c9;font-weight:600;text-align:center;font-size:14px;pointer-events:auto}
+.btn:hover{filter:brightness(1.15)}.btn.sec{background:rgba(255,255,255,.12)}.btn.ok{background:#2f9e44}.btn.bad{background:#c92a2a}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs .btn{background:rgba(255,255,255,.08)}.tabs .btn.on{background:#2563c9}
+table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
+.set{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;font-size:14px}
+.set select,.set input[type=range]{min-width:180px}
+select,input{font:inherit;background:#1a2330;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:5px 8px}
+.swatch{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.4);cursor:pointer;display:inline-block;margin:2px}
+.swatch.on{border-color:#fff;box-shadow:0 0 0 2px #3aa0ff}
+.loading{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#18263a,#05080d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;pointer-events:auto}
+.loading .bar{width:min(420px,70vw);height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}.loading .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8a00,#ffcf5a);transition:width .2s}
+.loading .tip{opacity:.7;font-size:13px;max-width:70vw;text-align:center}
+.mapview{position:absolute;inset:0;background:#0d141d;pointer-events:auto;touch-action:none}
+.mapview canvas{width:100%;height:100%;display:block}
+.mapview .mapbar{position:absolute;left:12px;top:12px;display:flex;gap:8px;align-items:center;max-width:calc(100% - 24px)}
+.mapdest{background:rgba(12,20,28,.88);border-radius:10px;padding:5px 12px;line-height:1.25;min-width:0}.mapdest small{display:block;font-size:12px;opacity:.75}.mapdest b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mapside{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}.mapside .btn{box-sizing:border-box;height:38px;padding:0 12px;line-height:38px;font-size:13px;background:rgba(12,20,28,.88);border:1px solid rgba(255,255,255,.18)}.mapbar .btn{background:rgba(12,20,28,.88);white-space:nowrap}
+.faclist{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;max-height:32vh;overflow:auto}.faclist span{padding:4px 8px}
+.mapview .legend{position:absolute;left:12px;bottom:12px;background:rgba(12,20,28,.9);padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.7;max-width:260px}
+.dialog{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:rgba(10,16,24,.94);border-radius:14px;padding:14px 18px;max-width:min(620px,90vw);pointer-events:auto;border:1px solid rgba(255,255,255,.12);font-size:15px;line-height:1.45}
+.dialog .who{color:#ffcf5a;font-weight:700;margin-bottom:4px}
+.dialog .acts{display:flex;gap:8px;margin-top:10px;justify-content:flex-end;flex-wrap:wrap}
+.fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .8s;pointer-events:none}
+.fade.on{opacity:1}
+.kbd{display:inline-block;border:1px solid rgba(255,255,255,.4);border-bottom-width:3px;border-radius:5px;padding:0 5px;font-size:12px;margin:0 2px;font-family:ui-monospace,monospace}
+@media (max-height:480px) and (min-width:761px){.h-gps,.h-gps canvas{width:190px}.h-gps canvas{height:190px}.h-instr{font-size:12px}}
+#mvSel{width:min(88vw,440px);box-sizing:border-box}
+@media (max-width:760px){.mapside{top:66px}}
+@media (max-width:760px){.h-gps,.h-gps canvas{width:150px}.h-gps canvas{height:150px}.h-dash{width:180px}.h-speed b{font-size:32px}.logo{font-size:26px}}
+</style>
+<link rel="canonical" href="https://u99-lab.github.io/central30/camiao/">
+<link rel="icon" href="../favicon.svg?v=c30b" type="image/svg+xml">
+</head>
+<body>
+<div id="game"></div>
+<div id="ui"></div>
+<noscript>O EUROPE TRUCK LEGENDS precisa de JavaScript e WebGL.</noscript>
+<script type="module" src="game.js?v=031111db"></script>
+</body>
+</html>
