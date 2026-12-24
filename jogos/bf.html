@@ -294,7 +294,12 @@ ROADS.push(...(MD.city?(()=>{const r=[];for(let k=-5;k<=4;k++){const v=k*34+17;r
  :[[0,170,0,-170],[FLAGS[0].x-4,FLAGS[0].z,0,0],[0,0,FLAGS[2].x+4,FLAGS[2].z],[FLAGS[0].x,FLAGS[0].z,0,165],[FLAGS[2].x,FLAGS[2].z,0,-165]]));
 ROADW=MD.city?6:5}
 const rawH=(x0,z0)=>{const PH=MD.ph||0,x=x0+PH,z=z0-PH*.7;return MD.amp*(Math.sin(x*.021)*Math.cos(z*.017)*6.5+Math.sin(x*.047+z*.031)*2.8+Math.cos(x*.013-z*.024)*4.5+Math.sin(z*.06+x*.01)*1.3+Math.sin(x*.11)*Math.sin(z*.13)*.5)+(MD.k==='deserto'?Math.sin(x*.035+Math.sin(z*.02)*2)*2.2:0)};
-function H(x,z){let h=rawH(x,z);for(const f of FLATS){const d=Math.hypot(x-f.x,z-f.z);if(d<f.r+28){const k=smooth(clamp((d-f.r)/28,0,1));h=f.h+(h-f.h)*k}}const e=Math.max(Math.abs(x),Math.abs(z))-182;if(e>0)h+=e*e*.08;return h}
+function Hf(x,z){let h=rawH(x,z);for(const f of FLATS){const d=Math.hypot(x-f.x,z-f.z);if(d<f.r+28){const k=smooth(clamp((d-f.r)/28,0,1));h=f.h+(h-f.h)*k}}const e=Math.max(Math.abs(x),Math.abs(z))-182;if(e>0)h+=e*e*.08;return h}
+// a altura do chão é a dos triângulos que se veem (malha de 2,5 m): assim ninguém fica enterrado nem a flutuar
+let HG=null;const HC=2.5,HN=177,HO=220;
+function fazH(){HG=new Float32Array(HN*HN);for(let j=0;j<HN;j++)for(let i=0;i<HN;i++)HG[j*HN+i]=Hf(i*HC-HO,j*HC-HO)}
+function H(x,z){if(!HG)return Hf(x,z);const u=(x+HO)/HC,v=(z+HO)/HC,i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>=HN-1||j>=HN-1)return Hf(x,z);
+ const a=u-i,b=v-j,k=j*HN+i,A=HG[k],D=HG[k+1],B=HG[k+HN],C=HG[k+HN+1];return a+b<=1?A+(D-A)*a+(B-A)*b:C+(B-C)*(1-a)+(D-C)*(1-b)}
 function roadD(x,z){let m=1e9;for(const [ax,az,bx,bz] of ROADS){const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);m=Math.min(m,Math.hypot(x-ax-dx*t,z-az-dz*t))}return m}
 function noiseTex(sz,lo,hi,rep){const c=document.createElement('canvas');c.width=c.height=sz;const g=c.getContext('2d'),im=g.createImageData(sz,sz);for(let i=0;i<sz*sz;i++){const v=lo+Math.random()*(hi-lo);im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255}g.putImageData(im,0,0);
  for(let i=0;i<sz;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*.08})`;g.beginPath();g.arc(Math.random()*sz,Math.random()*sz,Math.random()*8+2,0,7);g.fill()}
@@ -497,7 +502,7 @@ function buildGrid(){grid.clear();COL.forEach((c,i)=>{for(let gx=Math.floor(c[0]
 qmark=new Uint32Array(COL.length)}
 let qstamp=0,qmark=null;
 function disposeObj(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();const ms=n.material?(Array.isArray(n.material)?n.material:[n.material]):[];for(const m of ms){if(m.map)m.map.dispose();m.dispose()}})}
-function buildWorld(first){if(WG){scene.remove(WG);disposeObj(WG)}WG=new T.Group();scene.add(WG);applyLook();setupMap();COL.length=boxes.length=cyls.length=0;
+function buildWorld(first){if(WG){scene.remove(WG);disposeObj(WG)}WG=new T.Group();scene.add(WG);applyLook();HG=null;setupMap();fazH();COL.length=boxes.length=cyls.length=0;
  {let sd=7+MAPS.indexOf(MD)*1013;rand=()=>(sd=(sd*16807)%2147483647)/2147483647}
  buildTerrain();buildObjects();buildGrid();if(!first)drawMapImg()}
 buildWorld(true);
@@ -824,7 +829,7 @@ function botUpdate(b,dt){
   // movement while fighting: strafe & keep range
   b.strafeT=(b.strafeT||0)-dt;if(b.strafeT<=0){b.strafeT=rnd(.8,2);b.strafe=Math.random()<.5?-1:1;b.crouch=Math.random()<.3&&w.n!=='SPAS-12'}
   const ideal=w.n==='SPAS-12'?8:w.scope?60:w.n==='MP5'||w.n==='P90'?18:30;
-  const fwd=d>ideal+10?1:d<ideal-8?-.6:0;const sx=-Math.sin(b.yaw),sz=-Math.cos(b.yaw);mx=sx*fwd+Math.cos(b.yaw)*b.strafe*.7;mz=sz*fwd-Math.sin(b.yaw)*b.strafe*.7;spd=b.crouch?1.8:3;
+  const fwd=d>ideal+10?1:d<Math.min(9,ideal-3)?-.45:0;const sx=-Math.sin(b.yaw),sz=-Math.cos(b.yaw);mx=sx*fwd+Math.cos(b.yaw)*b.strafe*.7;mz=sz*fwd-Math.sin(b.yaw)*b.strafe*.7;spd=b.crouch?1.8:3;
   if(G.t-b.seen<.4&&b.react<=0&&Math.abs(da)<.25&&b.fireT<=0&&b.relT<=0){
    if(b.mag<=0){b.relT=w.rel*1.1;b.mag=w.mag;}
    else{if(b.burst<=0){b.burst=w.auto?(w.scope?1:3+(Math.random()*6|0)):1;}
@@ -835,7 +840,7 @@ function botUpdate(b,dt){
   // obstacle avoidance
   if(b.detourT>0){b.detourT-=dt;const c=Math.cos(b.detour),s=Math.sin(b.detour);[hx,hz]=[hx*c-hz*s,hx*s+hz*c]}
   else if(blocked(b.pos.x+hx*1.6,b.pos.z+hz*1.6,b.pos.y)){for(const a of[.6,-.6,1.2,-1.2,1.8,-1.8,2.6]){const c=Math.cos(a),s=Math.sin(a),tx=hx*c-hz*s,tz=hx*s+hz*c;if(!blocked(b.pos.x+tx*1.8,b.pos.z+tz*1.8,b.pos.y)){b.detour=a;b.detourT=rnd(.6,1.2);hx=tx;hz=tz;break}}}
-  mx=hx;mz=hz;const want=Math.atan2(-hx,-hz);let da=((want-b.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;b.yaw+=clamp(da,-4*dt,4*dt);b.pitch=0;spd=d>30?5.6:4.4}
+  mx=hx;mz=hz;const want=Math.atan2(-hx,-hz);let da=((want-b.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;b.yaw+=clamp(da,-7*dt,7*dt);b.pitch=0;spd=(d>30?5.6:4.4)*clamp(Math.cos(da)*1.25,0,1)}
  // separation
  for(const o of soldiers){if(o===b||!o.alive)continue;const dx=b.pos.x-o.pos.x,dz=b.pos.z-o.pos.z,d2=dx*dx+dz*dz;if(d2<1.2&&d2>1e-4){const d=Math.sqrt(d2);mx+=dx/d*.8;mz+=dz/d*.8}}
  const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
@@ -859,10 +864,10 @@ function botShoot(b,t,w,d){if(friendInLine(b,t,d)){b.burst=0;b.fireT=.25;b.straf
  b.lastShot=G.t;P({x:mxp,y:oy-.05,z:mzp,life:.05,s:.18,col:'#ffcf70',k:'glow'});play(w.snd,b.pos.x,b.pos.z,.9)}
 function animBot(b,dt){const m=b.model;
  if(!b.alive){b.deadT+=dt;const k=clamp(b.deadT/.6,0,1),e=smooth(k);m.g.position.copy(b.pos);m.body.rotation.x=-e*Math.PI/2*.97;m.body.rotation.z=(m.deathYaw||0)*e;m.body.position.y=e*.12;m.kneeL.rotation.x=-e*1.1;m.kneeR.rotation.x=-e*.5;m.legL.rotation.x=e*.5;m.torso.rotation.x=-e*.25;if(m.mark)m.mark.visible=false;if(b.deadT>10)m.g.visible=false;return}
- m.g.position.copy(b.pos);m.g.rotation.y=b.yaw;const sp=Math.hypot(b.vel.x,b.vel.z);b.walk=(b.walk||0)+sp*dt*2.3;const a=Math.min(1,sp/3),ph=b.walk,cr=b.crouch?1:0;
+ m.g.position.copy(b.pos);m.g.rotation.y=b.yaw;const sp=Math.hypot(b.vel.x,b.vel.z);b.walk=(b.walk||0)+(b.vel.x*-Math.sin(b.yaw)+b.vel.z*-Math.cos(b.yaw)<-.3?-1:1)*sp*dt*2.3;const a=Math.min(1,sp/3),ph=b.walk,cr=b.crouch?1:0;
  m.legL.rotation.x=Math.sin(ph)*.62*a*(1-cr)+cr*1.25;m.legR.rotation.x=-Math.sin(ph)*.62*a*(1-cr)+cr*.15;
- m.kneeL.rotation.x=-Math.max(0,Math.sin(ph-1.3))*1.15*a*(1-cr)-cr*1.85;m.kneeR.rotation.x=-Math.max(0,Math.sin(ph+Math.PI-1.3))*1.15*a*(1-cr)-cr*1.55;
- m.body.rotation.set(0,0,0);m.body.position.y=-cr*.4+Math.abs(Math.cos(ph))*.035*a;
+ m.kneeL.rotation.x=-Math.max(0,Math.sin(ph+1.75))*1.15*a*(1-cr)-cr*1.85;m.kneeR.rotation.x=-Math.max(0,Math.sin(ph+Math.PI+1.75))*1.15*a*(1-cr)-cr*1.55;
+ m.body.rotation.set(0,0,0);m.body.position.y=.055-cr*.36+Math.abs(Math.cos(ph))*.035*a;
  b.flinch=Math.max(0,(b.flinch||0)-dt*5);
  m.torso.rotation.x=clamp(b.pitch,-.6,.6)*.8+cr*.1-b.flinch*.35+(sp>5&&!b.target?.18:0);m.torso.rotation.y=Math.sin(ph)*.07*a;m.torso.rotation.z=b.flinch*.15;
  if(m.mark)m.mark.visible=true}
