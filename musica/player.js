@@ -1,14 +1,15 @@
 // Banda sonora das Centrais: a secção na página inicial e o leitor que fica aberto enquanto se joga.
 // O som só é descarregado quando se escolhe uma música.
+// Os MP3 são versões instrumentais feitas para as Centrais; «suno» é a página da música original.
 // Uma faixa sem «mp3: true» abre a página dela no Suno, noutro separador; com os ficheiros no site, toca no leitor.
 // Para juntar uma música: musica/<f>.mp3, a capa em musica/<f>.jpg (e em PICTURES, no sw.js) e uma linha em FAIXAS.
 (() => {
   'use strict';
   const FAIXAS = [
-    { suno: 'e54aac19-29c1-46e0-8f01-22e82682985b', nome: 'Nitro Drift', estilo: 'Phonk · instrumental', f: 'nitro-drift', cor: '#d9b43c' },
-    { suno: 'd6317788-eeaf-45ef-a0d3-47261ed86e2e', nome: 'Corre o Sinal', estilo: 'Electro house', f: 'corre-o-sinal', cor: '#d5dde2' },
-    { suno: '6c4b5a1c-6dc4-4f71-aa2c-be61a630ffec', nome: 'Drift da Noite', estilo: 'Phonk · instrumental', f: 'drift-da-noite', cor: '#ff9d4d' },
-    { suno: '04ba4201-e2ac-4e7b-b86b-a1f14a5ed6b4', nome: 'Treme a Cidade', estilo: 'Phonk · montagem', f: 'treme-a-cidade', cor: '#6db4ff' }
+    { mp3: true, suno: 'e54aac19-29c1-46e0-8f01-22e82682985b', nome: 'Nitro Drift', estilo: 'Phonk', f: 'nitro-drift', cor: '#d9b43c' },
+    { mp3: true, suno: 'd6317788-eeaf-45ef-a0d3-47261ed86e2e', nome: 'Corre o Sinal', estilo: 'Electro house', f: 'corre-o-sinal', cor: '#d5dde2' },
+    { mp3: true, suno: '6c4b5a1c-6dc4-4f71-aa2c-be61a630ffec', nome: 'Drift da Noite', estilo: 'Phonk', f: 'drift-da-noite', cor: '#ff9d4d' },
+    { mp3: true, suno: '04ba4201-e2ac-4e7b-b86b-a1f14a5ed6b4', nome: 'Treme a Cidade', estilo: 'Phonk brasileiro', f: 'treme-a-cidade', cor: '#6db4ff' }
   ];
   const haSom = FAIXAS.some(f => f.mp3);
   const html = document.documentElement, $ = id => document.getElementById(id);
@@ -38,7 +39,9 @@ html.c30playing #c30leitor{z-index:2147482400}
 #c30leitor .corpo img{display:block;width:84px;height:84px;object-fit:cover;border-radius:12px}
 #c30leitor .nome,#c30leitor .estilo{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #c30leitor .estilo{margin-top:2px;font-size:12px;opacity:.75}
-#c30leitor .tempo{display:flex;align-items:center;gap:8px;margin-top:8px;font:11px ui-monospace,monospace}
+#c30leitor .orig{display:inline-block;padding:4px 0;font-size:12px;color:inherit;text-underline-offset:3px}
+#c30leitor .orig:focus-visible{outline:2px solid var(--somcor);outline-offset:2px}
+#c30leitor .tempo{display:flex;align-items:center;gap:8px;margin-top:2px;font:11px ui-monospace,monospace}
 #c30leitor input{flex:1;min-width:0;width:100%;height:24px;margin:0;accent-color:var(--somcor);cursor:pointer}
 #c30leitor .comandos{display:flex;align-items:center;gap:6px;padding:0 14px 12px}
 #c30leitor .comandos button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
@@ -96,7 +99,7 @@ html.c30playing #c30leitor{z-index:2147482400}
   const sec = document.createElement('section');
   sec.id = 'c30som'; sec.setAttribute('aria-labelledby', 'c30somT');
   sec.innerHTML = '<h2 id="c30somT">Banda sonora</h2><div class="row">' + FAIXAS.map((f, i) => {
-    const dentro = `<span class="capa"><img src="musica/${f.f}.jpg" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="tocar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></span><span class="txt"><b>${f.nome}</b><small>${f.mp3 ? f.estilo : 'Ouvir no Suno ↗'}</small></span>`;
+    const dentro = `<span class="capa"><img src="musica/${f.f}.jpg" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="tocar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></span><span class="txt"><b>${f.nome}</b><small>${f.mp3 ? 'Versão da Central' : 'Ouvir no Suno ↗'}</small></span>`;
     return f.mp3 ? `<button type="button" class="faixa" data-faixa="${i}" style="--cor:${f.cor}" aria-label="Ouvir ${f.nome}">${dentro}</button>`
       : `<a class="faixa" href="https://suno.com/song/${f.suno}" target="_blank" rel="noopener noreferrer" style="--cor:${f.cor}" aria-label="Ouvir ${f.nome} no Suno (abre noutro separador)">${dentro}</a>`;
   }).join('') + '</div>';
@@ -110,7 +113,7 @@ html.c30playing #c30leitor{z-index:2147482400}
   const leitor = document.createElement('aside');
   leitor.id = 'c30leitor'; leitor.setAttribute('aria-label', 'Leitor de música');
   leitor.innerHTML = '<header><b>Banda sonora</b>' + bt('min', 'Esconder o leitor (a música continua)', 'm6 9 6 6 6-6') + bt('fim', 'Desligar a música', 'M6 6l12 12M18 6 6 18') +
-    '</header><div class="corpo"><img alt=""><div><span class="nome"></span><span class="estilo" role="status"></span><div class="tempo"><span>0:00</span><input type="range" min="0" max="100" step="any" value="0" aria-label="Posição na música"><span>0:00</span></div></div></div><div class="comandos">' +
+    '</header><div class="corpo"><img alt=""><div><span class="nome"></span><span class="estilo" role="status"></span><a class="orig" target="_blank" rel="noopener noreferrer">Ouvir a original no Suno ↗</a><div class="tempo"><span>0:00</span><input type="range" min="0" max="100" step="any" value="0" aria-label="Posição na música"><span>0:00</span></div></div></div><div class="comandos">' +
     bt('ant', 'Música anterior', 'M18 6v12l-9-6zM6 6v12') + bt('toca', 'Tocar', PLAY) + bt('seg', 'Música seguinte', 'M6 6v12l9-6zM18 6v12') +
     '<label title="Volume da música">' + ico('M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11') + '<input type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Volume da música"></label></div>';
   document.body.appendChild(leitor);
@@ -151,7 +154,7 @@ html.c30playing #c30leitor{z-index:2147482400}
     while (!FAIXAS[i].mp3) i = (i + passo + n) % n;
     const f = FAIXAS[atual = i];
     audio.src = `musica/${f.f}.mp3`;
-    q('.corpo img').src = `musica/${f.f}.jpg`; q('.nome').textContent = f.nome;
+    q('.corpo img').src = `musica/${f.f}.jpg`; q('.nome').textContent = f.nome; q('.orig').href = 'https://suno.com/song/' + f.suno;
     pos.value = 0; agora.textContent = total.textContent = '0:00';
     if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: f.nome, artist: max ? 'Central 30 MAX' : 'Central 30', artwork: [{ src: `musica/${f.f}.jpg`, sizes: '400x400', type: 'image/jpeg' }] });
     tocar();
