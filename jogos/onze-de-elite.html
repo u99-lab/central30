@@ -398,4 +398,32 @@ const p=sim.players[9];for(const q of sim.players){q.x=clamp(q.bx+24*(q.side?-.4
 await Promise.allSettled([view.pitch.decode(),view.crowd.decode()]);view.draw(sim,1/60);
 const shot=document.createElement('canvas');shot.width=view.w;shot.height=view.h;const ctx=shot.getContext('2d');ctx.drawImage(view.canvas,0,0);if(view.gpu)ctx.drawImage(view.overlay,0,0);const data=shot.toDataURL('image/jpeg',.88);if(parent!==window)parent.postMessage({eliteCover:data},location.origin);
 }catch(e){if(parent!==window)parent.postMessage({eliteCoverFailed:true},location.origin)}finally{view?.destroy()}})()}
-</script></body></html>
+</script><script>
+
+// Central 30 · botões com vários dedos: o tablet só dá "clique" quando há um único dedo no ecrã. Com o polegar a virar ou a
+// andar, os botões normais dos jogos (saltar, câmara, pausa, trocar…) ficavam mudos. Aqui esse clique é dado na mesma.
+(()=>{try{
+ const st=document.createElement('style');st.textContent=':where(button,a,select,label,[role=button],[onclick]){touch-action:manipulation}:where(button,[role=button],[onclick],canvas){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}';
+ (document.head||document.documentElement).appendChild(st);
+ const SEL='button,a[href],summary,label,input[type=checkbox],input[type=radio],input[type=button],input[type=submit],[role=button],[role=tab],[onclick],[data-act],[data-action]';
+ const alvo=el=>{if(!el||!el.closest)return null;const a=el.closest(SEL);if(a)return a;for(let q=el;q&&q!==document.body&&q!==document.documentElement;q=q.parentElement){if(q.tagName==='CANVAS')return null;if(typeof q.onclick==='function')return el;}return null;};
+ const T=new Map();let ultimo=null,quando=0;
+ addEventListener('click',e=>{if(e.isTrusted){ultimo=e.target;quando=e.timeStamp;}},true);
+ addEventListener('touchstart',e=>{if(!e.isTrusted)return;const multi=e.touches.length>1;if(multi)for(const s of T.values())s.multi=true;
+  for(const t of e.changedTouches){const el=alvo(t.target);if(!el)continue;const s={el,x:t.clientX,y:t.clientY,multi,ev:e};T.set(t.identifier,s);
+   /* o ouvinte fica no próprio botão: se o jogo o redesenhar, o fim do toque só chega aí */
+   const fim=f=>{if(![...f.changedTouches].some(q=>q.identifier===t.identifier))return;t.target.removeEventListener('touchend',fim);t.target.removeEventListener('touchcancel',fim);T.delete(t.identifier);if(f.type==='touchend')setTimeout(()=>acaba(s,f,[...f.changedTouches].find(q=>q.identifier===t.identifier)),0);};
+   t.target.addEventListener('touchend',fim,{passive:true});t.target.addEventListener('touchcancel',fim,{passive:true});}
+ },{capture:true,passive:true});
+ function acaba(s,f,t){
+  if(s.ev.defaultPrevented||f.defaultPrevented)return;                         // o jogo já tratou deste toque
+  if(Math.hypot(t.clientX-s.x,t.clientY-s.y)>24||f.timeStamp-s.ev.timeStamp>2500)return;     // arrastou ou ficou a segurar
+  let el=s.el;const vivo=el.isConnected;
+  if(!vivo){const q=alvo(document.elementFromPoint(t.clientX,t.clientY));if(!q||q.tagName!==el.tagName||q.id!==el.id||q.textContent.trim()!==el.textContent.trim())return;el=q;} // redesenhado a meio do toque
+  if(!s.multi&&vivo)return;                                                    // um só dedo: o clique normal chega sozinho
+  setTimeout(()=>{if(quando>=f.timeStamp&&ultimo&&(el===ultimo||el.contains(ultimo)))return;if(!el.isConnected||el.disabled)return;
+   el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,composed:true,view:window,detail:1,clientX:t.clientX,clientY:t.clientY}));},30);
+ }
+}catch(e){}})();
+</script>
+</body></html>
