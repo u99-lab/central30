@@ -1,6 +1,6 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v362';
+const CACHE = 'central30-v363';
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
 let slowUntil = 0;
 function slowNet() { try { const c = self.navigator && self.navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || '') || (c.rtt && c.rtt > 400))) return true; } catch (_) {} return Date.now() < slowUntil; }
@@ -38,8 +38,7 @@ const PICTURES = [...THUMBS, ...COVERS,
   'aprender/favicon-48.png', 'aprender/favicon-96.png', 'aprender/favicon.svg', 'caderneta/favicon.svg',
   'max/apple-touch-icon-original-fixed.png', 'max/favicon-original-fixed-192.png', 'max/favicon-original-fixed-48.png', 'max/favicon-original-fixed-96.png',
   'max/favicon-original-fixed.svg', 'img/distritos.jpg', 'img/arena-cover.svg', 'jogos/onze-capa.webp',
-  'og-central30.jpg',
-  'musica/nitro-drift.jpg', 'musica/corre-o-sinal.jpg', 'musica/drift-da-noite.jpg', 'musica/treme-a-cidade.jpg'
+  'og-central30.jpg'
 ];
 const CORE = [...START,
   'jogos/onze-de-elite.html', 'jogos/onze-de-elite.html?v=9', 'escola/index.html', 'escola/index.html?v=135',
@@ -77,7 +76,8 @@ const CORE = [...START,
   'aprender/mapa.js', 'distritos/atlas.json', 'distritos/meta.json', 'aprender/desafios.html',
   'jogos/sr.html', 'jogos/sr.html?v=10', 'jogos/sk.html', 'jogos/sk.html?v=13',
   'aprender/recursos-e-ambiente/index.html', 'aprender/portugal-seculo-xviii/index.html',
-  'musica/player.js'
+  'musica/musica.js', 'musica/nitro-drift.mp3', 'musica/corre-o-sinal.mp3',
+  'musica/drift-da-noite.mp3', 'musica/treme-a-cidade.mp3'
 ];
 
 async function prepareOffline(cache) {
@@ -154,7 +154,6 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
   if (same && req.mode === 'navigate' && self.navigator && self.navigator.onLine !== false) e.waitUntil(refreshCore());
-  if (/\.mp3$/.test(url.pathname)) return; // a música é pedida aos bocados, diretamente à rede
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if ((!same && !font) || (same && !url.pathname.startsWith(new URL(self.registration.scope).pathname))) return;
   // o "?v=…" dos links não conta: é sempre a mesma página

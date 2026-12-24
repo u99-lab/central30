@@ -1,210 +1,188 @@
 import sys,wave
-from base import *
-def riff(M,k,notes,bar,g=1.,oct=0,**kw):
-    for s,m,*v in notes: M.put(k,cowbell(m+oct,**kw),bar,s,g*(v[0] if v else 1),.12*(1 if int(s)%4 else -1))
-def bass(M,bar,notes,g=1.,k='bass',**kw):
-    for s,l,m,*to in notes: M.put(k,b808(m,l*M.st*.98,to[0] if to else None,**kw),bar,s,g)
-def drums(M,bar,ks,ss,sn=snare,g=1.,kicks=None):
-    for s in ks:
-        M.put('kick',kick(),bar,s,g)
-        if kicks is not None: kicks.append((bar*16+s)*M.st)
-    for s in ss: M.put('drum',sn(),bar,s,.62*g)
-def hats(M,bar,steps,g=.2):
-    for i,s in enumerate(steps): M.put('hat',hat(),bar,s,g*(1. if s%2==0 else .62),.3*(-1)**i)
-def roll(M,bar,s,l,n,g=.2):
-    for i in range(n): M.put('hat',hat(.014),bar,s+l*i/n,g*(.45+.55*i/n),-.4+.8*i/n)
-def build(M,bar,bars,g=.5):
-    M.put('fx',riser(bars*M.bar),bar,0,.42)
-    n=0
-    for b in range(bars):
-        div=4 if b<bars-2 else (2 if b<bars-1 else 1)
-        for s in range(0,16,div):
-            if b==bars-1 and s>=12: break
-            M.put('drum',snare(),bar+b,s,g*(.25+.55*n/(bars*8))); n+=1
-def drop(M,bar): M.put('fx',impact(),bar,0,.55); M.put('fx',crash(),bar,0,.22,.2)
-def hiss(M,a,b):
-    d=(b-a)*M.bar; x=noise(d)*.012; k=rng.integers(0,len(x)-50,int(d*9)); x[k]+=rng.uniform(-.25,.25,len(k)); M.put('fx',bp(x,500,7000),a,0,.8)
-def soma(M,kicks,sc,**g):
-    out=np.zeros((M.n,2)); D=duck(M.n,kicks,*sc)
-    for k,x in M.b.items(): out+=x*(D if k in('bass','pad','lead2','sub') else 1)*g.get(k,1.)
-    return out
-
-def nitro():
-    M=Mix(150,60);K=[]
-    # fá menor; gancho de dois compassos + resposta
-    A=[(0,72),(3,72,.8),(4,75),(6,72,.8),(8,71),(10,72,.8),(12,68),(14,67,.9)]
-    B=[(0,72),(3,72,.8),(4,75),(6,77,.9),(8,75),(10,72,.8),(11,75,.7),(12,71),(14,68,.9)]
-    C=[(0,77),(2,75,.8),(4,72),(6,75,.8),(8,72),(11,71,.8),(12,72),(14,67,.9)]
-    BS=[[(0,5,29),(6,2,29),(8,3,29),(12,4,32,29)],[(0,5,29),(6,4,29),(11,2,27),(13,3,28,29)],[(0,5,25),(6,2,25),(8,4,25),(13,3,27)],[(0,5,24),(6,4,24),(11,5,36,24)]]
-    seq=[A,B,A,C]
-    hiss(M,0,8)
-    for b in range(8): riff(M,'intro',seq[b%4],b,.8)
-    for b in range(4,8): hats(M,b,range(0,16,4),.13)
-    M.put('fx',riser(2*M.bar),6,0,.35)
-    def corpo(a,n,v):
-        for b in range(a,a+n):
-            i=b-a; riff(M,'bell',seq[i%4],b,.8)
-            if v: riff(M,'bell',[(s,m,.35) for s,m,*_ in seq[i%4] if s%4==0],b,.8,12)
-            bass(M,b,BS[(i//2)%4 if v else i%4],.95)
-            ks=[0,6,11] if i%2==0 else [0,3,6,10]
-            if v and i%4==3: ks=ks+[14,15]
-            drums(M,b,ks,[8],kicks=K); M.put('drum',clap(),b,8,.4)
-            hats(M,b,range(0,16) if v else range(0,16,2))
-            if i%2: roll(M,b,12,4,12 if i%4==3 else 8)
-            elif v: roll(M,b,6,2,6)
-            if i%4==3: M.put('hat',hat(.12),b,14,.2,.3)
-        for j in range(a,a+n,8): drop(M,j)
-    corpo(8,16,0)
-    for b in range(24,32):                       # respiração: sino ao longe e baixo só a marcar
-        riff(M,'intro',seq[b%4],b,.75,-12); M.put('pad',strings([53,56,60],M.bar),b,0,.35)
-        if b>=28: bass(M,b,[(0,8,29 if b%2 else 25)],.55)
-        M.put('drum',clap(),b,8,.25)
-    build(M,30,2); corpo(32,20,1)
-    for b in range(52,60):
-        riff(M,'intro',seq[b%4],b,.8)
-        if b<56: drums(M,b,[0,6],[8],g=.8,kicks=K); bass(M,b,BS[b%4],.6)
-    M.b['intro']=lp(M.b['intro'],1900)
-    M.b['bell']+=.2*delay(M.b['bell'],3*M.st)+.16*reverb(M.b['bell'],1.2); M.b['intro']+=.5*reverb(M.b['intro'],2.4)+.3*delay(M.b['intro'],3*M.st)
-    M.b['drum']+=.12*reverb(M.b['drum'],.9)
-    return soma(M,K,(.75,.17),bell=.5,bass=.62,kick=.92,intro=.4,drum=1.9,hat=2.5,fx=1.2),M
-
-def noite():
-    M=Mix(150,60);K=[]
-    # dó sustenido menor frígio, mais escuro e arrastado, com o baixo a deslizar
-    A=[(0,73),(2,73,.7),(3,74),(6,73),(9,69,.9),(12,68),(14,66,.8)]
-    B=[(0,73),(2,73,.7),(3,74),(6,76),(9,74,.9),(12,73),(14,71,.8),(15,69,.7)]
-    C=[(0,68),(3,69),(6,73),(8,74,.9),(9,73,.8),(12,69),(14,68,.8)]
-    seq=[A,A,B,C]
-    BS=[[(0,6,25),(6,6,25,26),(13,3,25)],[(0,6,25),(8,8,37,25)],[(0,6,21),(6,4,21),(11,5,21,23)],[(0,6,26),(8,4,26),(12,4,32,25)]]
-    hiss(M,0,8)
-    for b in range(8): riff(M,'intro',seq[b%4],b,.8,0,dec=.2); 
-    for b in (0,4): M.put('pad',strings([37,49,56],4*M.bar,1.5,1.5),b,0,.5)
-    M.put('fx',riser(2*M.bar,300,5000),6,0,.35)
-    def corpo(a,n,v):
-        for b in range(a,a+n):
-            i=b-a; riff(M,'bell',seq[i%4],b,.8,0,drive=3.4 if v else 2.6)
-            if v: riff(M,'bell2',seq[i%4],b,.45,-12,drive=4.)
-            bass(M,b,BS[i%4],.95,drive=3.6 if v else 2.8)
-            drums(M,b,([0,3,10] if i%2==0 else [0,6,10,13]) if v else ([0,10] if i%2==0 else [0,7,10]),[8],kicks=K)
-            hats(M,b,range(0,16,2))
-            if i%4==1: roll(M,b,4,2,6)
-            if i%4==3: roll(M,b,10,6,18)
-            if v and i%2: M.put('hat',hat(.12),b,6,.18,-.3)
-        for j in range(a,a+n,8): drop(M,j)
-    corpo(8,16,0)
-    for b in range(24,34):
-        riff(M,'intro',[x for x in C if x[0]%3==0],b,.7,0,dec=.24)
-        if b<32: bass(M,b,[(0,14,25 if b%4<2 else 21)],.7,k='sub')
-        if b%2==0: M.put('pad',strings([[49,56,61],[45,52,61],[50,57,62],[49,56,61],[49,56,61]][(b-24)//2],2*M.bar),b,0,.55)
-    M.b['sub']=sweep(M.b['sub'],160,900)
-    build(M,30,4); corpo(34,18,1)
-    for b in range(52,60):
-        riff(M,'intro',seq[b%4],b,.8,0,dec=.2)
-        if b<56: bass(M,b,BS[b%4],.6); drums(M,b,[0,10],[8],g=.75,kicks=K)
-    M.b['intro']=lp(M.b['intro'],1600)
-    M.b['bell2']=lp(M.b['bell2'],3500)
-    M.b['bell']+=.25*reverb(M.b['bell'],1.8)+.18*delay(M.b['bell'],3*M.st); M.b['intro']+=.7*reverb(M.b['intro'],3)+.3*delay(M.b['intro'],6*M.st)
-    M.b['drum']+=.16*reverb(M.b['drum'],1.2)
-    return soma(M,K,(.8,.2),bell=.48,bell2=.5,bass=.6,sub=.6,kick=.95,intro=.3,pad=.8,drum=2.1,hat=2.6,fx=1.2),M
-
-def sinal():
-    M=Mix(128,56);K=[]
-    # lá menor: Lám – Fá – Dó – Sol
-    CH=[[57,60,64,69],[53,57,60,69],[55,60,64,67],[55,59,62,67]]; R=[33,29,36,31]
-    H=[[(0,76),(3,76),(6,74),(8,72),(11,74),(14,76)],[(0,77),(3,76),(6,72),(8,69),(12,72),(14,74)],[(0,76),(3,79),(6,76),(8,74),(11,72),(14,74)],[(0,74),(3,74),(6,71),(8,74),(12,79),(14,77)]]
-    def lead(k,b,i,g,cut=None,o=0):
-        nt=H[i%4]
-        for j,(s,m) in enumerate(nt):
-            l=((nt[j+1][0] if j+1<len(nt) else 16)-s)*M.st*.92; x=supersaw([m+o],l,.09,5,.004,.03)+.35*supersaw([m+o+12],l,.07,3,.004,.03); M.put(k,x,b,s,g)
-    def baixo(b,i,g=1.):
-        r=R[i%4]
-        for s in range(0,16,2):
-            d=1.8*M.st; m=r+(12 if s%8==6 else 0); x=lp(saw(hz(m),d)+saw(hz(m)*1.006,d,.4),900 if s%4 else 1500)*env(d,.003,.03,.25)+.9*sine(hz(m if m>30 else m),d)*env(d,.003,.03); M.put('bass',np.tanh(x*1.4),b,s,.6*g)
-    def quatro(b,i,hs=True,g=1.):
-        drums(M,b,[0,4,8,12],[4,12],clap,g,K)
-        if hs:
-            for s in (2,6,10,14): M.put('hat',hat(.06),b,s,.22,.15)
-            hats(M,b,[s for s in range(16) if s%4!=2],.1)
+from base2 import *
+SW=.10                                       # atraso dos tempos fracos (balanço)
+def pos(s): return s+(SW if int(s)%2 and s==int(s) else 0)
+class P:
+    """um phonk completo a partir de poucos dados"""
+    def __init__(s,c): s.c=c; s.M=Mix(c.get('bpm',150),84); s.K=[]
+    def melodia(s,b,ns,k='bell',g=1.,oct=0,dec=.13,drive=None):
+        ant=None
+        for q,m,*v in ns:
+            v=(v[0] if v else 1)*rng.uniform(.93,1.04); s.M.put(k,sino(m+oct,min(1,v),dec,drive or s.c['drive'],ant if q%2 else None),b,pos(q),g); ant=m+oct
+    def bat(s,b,i,ks,g=1.,denso=0,tar=(8,)):
+        M=s.M
+        for q in ks: M.put('kick',bumbo(),b,q,g*(1 if q in(0,8) else .88)); s.K.append((b*16+q)*M.st)
+        for q in tar: M.put('drum',tarola(),b,q,.62*g)
+        if denso and i%2: 
+            for q in (7,13): M.put('drum',tarola(),b,pos(q),.1*g,.2)     # notas fantasma
+        for q in range(0,16,1 if denso else 2):
+            if rng.random()<.06: continue
+            M.put('hat',hat(rng.uniform(.016,.028)),b,pos(q),.2*g*(1 if q%4==0 else .72 if q%2==0 else .42)*rng.uniform(.85,1.1),.25*np.sin(q*1.7))
+        if i%2: M.put('hat',aberto(),b,6 if i%4==1 else 14,.17*g,-.25)
+        r=[(12,4,8),(12,4,12),(4,2,6),(10,6,18)][(i//2)%4]
+        if i%2:
+            for j in range(r[2]): M.put('hat',hat(.013),b,r[0]+r[1]*j/r[2],.17*g*(.35+.65*j/r[2]),-.5+j/r[2])
         if i%8==7: 
-            for j,s in enumerate((13,14,15)): M.put('drum',snare(),b,s,.25+.1*j)
-    def arp(b,i,g=1.):
-        c=CH[i%4]+[CH[i%4][1]+12]
-        for s in range(16): M.put('arp',sq(hz(c[(s*3)%5]+12),1.4*M.st,0,.3)*env(1.4*M.st,.002,.02,.07),b,s,.2*g,.5*np.sin(s))
-    # introdução de cinema
-    for b in range(0,8):
-        M.put('pad',strings([m-12 for m in CH[b%4][:3]]+CH[b%4],M.bar,.35,.3),b,0,.5+.05*b)
-        if b%4==0: M.put('fx',impact(),b,0,.6)
-        if b>=2: arp(b,b,.5+.07*b)
-    M.put('fx',riser(2*M.bar),6,0,.35)
-    for b in range(8,16): arp(b,b); quatro(b,b-8,b>=10,.9); baixo(b,b,.85); M.put('pad',strings(CH[b%4],M.bar,.05,.1),b,0,.35)
-    build(M,14,2,.4)
-    def refrao(a,n,v):
-        for b in range(a,a+n):
-            i=b-a; quatro(b,i); baixo(b,i); lead('lead',b,i,.5); 
-            M.put('pad',supersaw(CH[i%4],M.bar*.99,.13),b,0,.42)
-            if v: arp(b,i,.8); M.put('pad',strings([m+12 for m in CH[i%4][1:]],M.bar,.05,.1),b,0,.3); lead('lead',b,i,.16,None,12)
-        for j in range(a,a+n,8): drop(M,j)
-    refrao(16,12,0)
-    for b in range(28,36):                       # ponte: cordas e o tema devagar
-        M.put('pad',strings([m-12 for m in CH[b%4][:2]]+CH[b%4],M.bar,.25,.3),b,0,.75)
-        for s,m in H[b%4][::2]: M.put('pluck',sq(hz(m),.5)*env(.5,.003,.05,.16),b,s,.28)
-        if b>=32: arp(b,b,.4+.15*(b-32))
-    build(M,32,4,.45); refrao(36,16,1)
-    for b in range(52,56): M.put('pad',strings(CH[b%4],M.bar,.05,.4),b,0,.6); arp(b,b,.8-.18*(b-52)); 
-    M.put('fx',impact(),52,0,.6)
-    M.b['pad']=hp(M.b['pad'],170); M.b['lead']=hp(lp(M.b['lead'],8500),300)
-    M.b['lead2']=.28*delay(M.b['lead'],3*M.st)+.3*reverb(M.b['lead'],2.)
-    M.b['pluck']+=.6*reverb(M.b['pluck'],2.6)+.4*delay(M.b['pluck'],3*M.st); M.b['arp']+=.3*delay(M.b['arp'],3*M.st)+.2*reverb(M.b['arp'],1.8); M.b['pad']+=.25*reverb(M.b['pad'],2.5); M.b['drum']+=.14*reverb(M.b['drum'],1.)
-    return soma(M,K,(.82,.3),lead=.72,lead2=.9,pad=.5,bass=.68,kick=.9,arp=1.3,pluck=1.4,drum=1.9,hat=2.7,fx=1.1),M
-
+            for j,q in enumerate((12,13,14,14.5,15,15.5)): M.put('drum',tarola(),b,q,.22+.07*j)
+    def baixo(s,b,ns,g=1.,k='bass'):
+        for q,l,m,*to in ns: s.M.put(k,b808(m,l*s.M.st*.98,to[0] if to else None,drive=s.c['bd']),b,q,g)
+    def contra(s,b,i,g=1.):
+        ac=s.c['ac'][(i//2)%4]
+        for q,j in ((2,0),(5,1),(7,2),(10,1),(13,2),(15,0)): s.M.put('contra',dedilhado(ac[j%len(ac)]+12),b,pos(q),.34*g,.55*(-1)**q)
+    def escuro(s,b,i,g=1.):
+        if i%2==0: s.M.put('coro',coro(s.c['ac'][(i//2)%4],2*s.M.bar,'o' if i%4 else 'a'),b,0,g)
+    def tensao(s,a,n):
+        M=s.M; M.put('fx',riser(n*M.bar-4*M.st),a,0,.45); T=n*16-4; q=0.
+        while q<T:
+            M.put('drum',tarola(),a,q,.08+.27*(q/T)**1.4); q+=4 if q<T*.4 else 2 if q<T*.7 else 1 if q<T*.9 else .5
+    def entrada(s,b): s.M.put('fx',impact(),b,0,.6); s.M.put('fx',crash(),b,0,.24,.2); s.M.put('fx',queda(),b,0,.2); s.M.put('fx',invertido(),b-1,16-1.2/s.M.st,.3,-.2)
+    def extra(s,b,i,g=1.): pass
+    def faz(s):
+        M,c=s.M,s.c; A,B,R=c['A'],c['B'],c['bs']
+        d=8*M.bar; x=noise(d)*.012; k=rng.integers(0,len(x)-50,70); x[k]+=rng.uniform(-.25,.25,70); M.put('fx',bp(x,500,7000),0,0,.8)
+        for b in range(8):
+            s.melodia(b,A[b%4],'intro',.8); s.escuro(b,b,.55+.05*b); s.extra(b,b,.5)
+            if b>=4: 
+                for q in (0,4,8,12): M.put('hat',hat(),b,q,.14)
+        s.tensao(6,2)
+        for a,n,modo in ((8,16,0),(36,16,1),(60,16,2)):
+            for j in range(a,a+n,8): s.entrada(j)
+            for b in range(a,a+n):
+                i=b-a; seq=(A if modo!=1 else B)[i%4]
+                s.melodia(b,seq); s.baixo(b,R[modo%2][i%4],.95)
+                if modo==1 or (modo==2 and i>=8): s.melodia(b,[(q,m+c['h'],(v[0] if v else 1)*.55) for q,m,*v in seq if q%2==0],'bell',.55)
+                if modo==2: s.melodia(b,[(q,m,.5) for q,m,*v in seq if q%4 in(0,2)],'bell',.4,12,.07)
+                if i>=8 or modo==2: s.contra(b,i,.9 if modo else .7)
+                if modo: s.escuro(b,i,.45)
+                s.bat(b,i,c['ks'][modo][i%4],1.,modo>0 or i>=8,c.get('tar',(8,))); s.extra(b,i)
+        for b in range(24,36):                               # respiração com a segunda melodia
+            i=b-24; s.escuro(b,i,1.); s.melodia(b,[x for x in B[i%4] if x[0]%2==0],'intro',.75,0,.2); s.contra(b,i,1.1)
+            if 4<=i<11: s.baixo(b,[(0,13,R[0][i%4][0][2])],.55,'sub')
+            if i>=4: M.put('drum',clap(),b,8,.22)
+        s.tensao(32,4)
+        for b in range(52,60):                               # só sino, bumbo e palmas: volta a apertar
+            i=b-52; s.melodia(b,A[i%4],'intro' if i<4 else 'bell',.8); s.bat(b,i*2,[0,10] if i<6 else [0],.8,0); s.extra(b,i,.7); s.escuro(b,i,.6)
+        s.tensao(56,4)
+        for b in range(76,84):
+            i=b-76; s.melodia(b,A[i%4],'intro',.8); s.escuro(b,i,.8)
+            if i<4: s.bat(b,i*2,[0,10],.75); s.baixo(b,R[0][i%4],.5)
+        s.entrada(76)
+        B_=M.b; st=M.st
+        B_['intro']=lp(B_['intro'],c.get('ic',1900)); B_['sub']=sweep(B_['sub'],150,900); B_['contra']=hp(B_['contra'],350); B_['coro']=hp(B_['coro'],140)
+        cauda=.15*reverb(B_['bell'],1.6)+.12*delay(B_['bell'],3*st)+.26*reverb(B_['intro'],2.6)+.14*delay(B_['intro'],3*st)+.45*reverb(B_['contra'],2.)+.5*delay(B_['contra'],3*st)+.2*reverb(B_['coro'],3.)+.1*reverb(B_['drum'],.9)
+        D=duck(M.n,s.K,.8,.18); D2=duck(M.n,s.K,.55,.24); G=dict(bell=.34,intro=.33,bass=.66,sub=.42,contra=.75,coro=.26,kick=.92,drum=1.75,hat=2.3,fx=1.1,tom=.62,voz=.9); G.update(c.get('g',{}))
+        seco=sum(x*G[k]*(D if k in('bass','sub') else D2 if k in('coro','contra') else 1) for k,x in B_.items() if k!='fx')
+        bt=B_['drum']*G['drum']+B_['kick']*G['kick']; seco=seco+.16*np.tanh(hp(bt,120)*4)       # bateria em paralelo, mais cheia
+        seco=corte(M,seco,(8,36,60)); return seco+cauda*D2*.55+B_['fx']*G['fx'],M
+def nitro():
+    return P(dict(drive=2.8,bd=2.8,h=-5,ac=[[53,56,60],[53,56,60],[49,53,56],[48,52,55]],
+     A=[[(0,72),(3,72,.7),(4,75),(6,72,.7),(8,71),(10,72,.7),(12,68),(14,67,.85)],[(0,72),(3,72,.7),(4,75),(6,77,.95),(8,75),(10,72,.7),(11,75,.6),(12,71),(14,68,.85)],[(0,72),(3,72,.7),(4,75),(6,72,.7),(8,71),(10,72,.7),(12,68),(14,67,.85)],[(0,77),(2,75,.8),(4,72),(6,75,.7),(8,72),(11,71,.7),(12,72),(14,67,.85)]],
+     B=[[(0,77),(2,77,.6),(3,79,.8),(6,80),(8,79),(10,77,.7),(12,75),(14,72,.8)],[(0,77),(2,77,.6),(3,79,.8),(6,75),(8,72),(11,75,.7),(12,77),(15,75,.6)],[(0,73),(2,73,.6),(3,75,.8),(6,77),(8,75),(10,73,.7),(12,72),(14,68,.8)],[(0,72),(3,71,.7),(4,72),(6,76),(8,79),(10,76,.7),(12,72),(14,71,.8)]],
+     bs=[[[(0,5,29),(6,2,29),(8,3,29),(12,4,32,29)],[(0,5,29),(6,4,29),(11,2,27),(13,3,28,29)],[(0,5,25),(6,2,25),(8,4,25),(13,3,27)],[(0,5,24),(6,4,24),(11,5,36,24)]],[[(0,3,29),(3,3,29),(6,4,29),(11,5,41,29)],[(0,3,29),(3,3,29),(6,4,32),(12,4,31,29)],[(0,3,25),(3,3,25),(6,4,25),(11,5,37,25)],[(0,3,24),(3,3,24),(6,4,28),(12,4,31,24)]]],
+     ks=[[[0,6,11],[0,3,6,10],[0,6,11],[0,3,10,14]],[[0,3,6,11],[0,3,6,12],[0,3,6,11],[0,3,6,12,14]],[[0,3,6,10],[0,3,6,11,14],[0,3,6,10],[0,3,6,11,13]]])).faz()
+def noite():
+    return P(dict(drive=3.2,bd=3.2,h=-12,ic=1700,ac=[[49,52,56],[50,54,57],[45,49,52],[44,48,54]],g=dict(coro=.32,bell=.36),
+     A=[[(0,73),(2,73,.6),(3,74),(6,73),(9,69,.8),(12,68),(14,66,.75)],[(0,73),(2,73,.6),(3,74),(6,73),(9,69,.8),(12,68),(14,66,.75)],[(0,73),(2,73,.6),(3,74),(6,76),(9,74,.8),(12,73),(14,71,.75),(15,69,.6)],[(0,68),(3,69,.9),(6,73),(8,74,.85),(9,73,.7),(12,69),(14,68,.75)]],
+     B=[[(0,76),(4,74,.8),(6,73),(10,69,.7),(12,73,.9),(14,74,.7)],[(0,78),(4,76,.8),(6,74),(10,73,.7),(12,74,.9),(14,69,.7)],[(0,76),(3,76,.6),(4,81),(8,80,.9),(10,76,.7),(12,73),(14,76,.7)],[(0,72),(4,73,.8),(6,74),(8,72),(12,68,.9),(14,66,.7)]],
+     bs=[[[(0,6,25),(6,6,25,26),(13,3,25)],[(0,6,26),(8,8,38,26)],[(0,6,33),(6,4,33),(11,5,33,35)],[(0,6,32),(8,4,32),(12,4,26,25)]],[[(0,4,25),(4,4,25),(9,7,37,25)],[(0,4,26),(4,4,26),(10,6,33,26)],[(0,4,33),(4,4,33),(9,7,28,33)],[(0,4,32),(4,4,32),(10,6,36,32)]]],
+     ks=[[[0,10],[0,7,10],[0,10],[0,3,10,13]],[[0,3,10],[0,6,10,13],[0,3,10],[0,6,10,13,15]],[[0,3,10,14],[0,6,10,13],[0,3,10,14],[0,3,6,10,13]]])).faz()
+class Treme(P):
+    vai=[]
+    def bat(s,b,i,ks,g=1.,denso=0,tar=()):
+        M=s.M
+        for q in ks: M.put('kick',bumbo(),b,q,g); s.K.append((b*16+q)*M.st)
+        for q in (3,6,12): M.put('drum',clap(),b,q,.55*g*rng.uniform(.9,1.05),.05); M.put('drum',tarola(),b,q,.17*g)
+        for q,m,p in ((4,55,-.45),(7,50,.4),(10,55,-.45),(14,50,.35),(15,47,.4)): M.put('tom',tom(m),b,pos(q),.5*g*rng.uniform(.85,1.05),p)
+        for q in range(0,16,1 if denso else 2): M.put('hat',hat(.018),b,pos(q),.17*g*(1 if q%4==2 else .55),.2*np.sin(q))
+        if i%4==3:
+            for j,q in enumerate((12,13,14,15)): M.put('tom',tom(60-3*j),b,q,.55*g,-.5+.33*j)
+    def extra(s,b,i,g=1.):
+        if not s.vai:
+            def grito(m,v,d): 
+                a=voz(m,v,d); k=int(.011*SR); z=voz(m+.12,v,d); return np.stack([a+.5*z,np.concatenate([np.zeros(k),a])[:len(a)]*.8+.7*z],1)*.7
+            s.vai=[grito(43,'ai',.26),grito(46,'ai',.26),grito(41,'ai',.32),grito(55,'e',.11),grito(43,'ou',.34),grito(50,'eu',.2)]
+        V=s.vai; e=lambda n,q,h=1.: s.M.put('voz',V[n],b,pos(q),g*h)
+        if i%4==0: e(0,0); e(0,3,.8); e(5,11,.6)
+        if i%4==1: [e(3,q,.55) for q in (8,10,11,14)]
+        if i%4==2: e(0,0); e(1,3,.8); e(3,14,.5); e(3,15,.5)
+        if i%4==3: e(4,0); e(1,6,.8); e(2,8)
 def treme():
-    M=Mix(150,60);K=[]
-    # sol frígio: figura de três notas, tamborzão e gritos cortados
-    A=[(0,67),(3,68),(6,67),(8,67,.7),(11,65),(14,67,.8)]
-    B=[(0,67),(3,68),(6,70),(8,68,.8),(11,67),(14,65,.8)]
-    seq=[A,A,A,B]
-    def tambor(b,i,g=1.,cheio=True):             # bum – tchá-tchá – bum – tchá
-        drums(M,b,[0,8,11] if i%2==0 else [0,7,8,11],[],g=g,kicks=K)
-        for s in (3,6,12): M.put('drum',clap(),b,s,.5*g)
-        for s,m,p in ((4,55,-.4),(7,50,.4),(10,55,-.4),(14,50,.35),(15,47,.4)): M.put('tom',tom(m),b,s,.5*g,p)
-        if cheio: 
-            hats(M,b,range(0,16,2),.15)
-            if i%4==3: 
-                for j,s in enumerate((12,13,14,15)): M.put('tom',tom(59-3*j),b,s,.55*g,-.5+.33*j)
-    def baixo(b,i,g=1.): bass(M,b,[[(0,3,31),(3,3,31),(8,3,31),(11,4,32,31)],[(0,3,31),(3,3,31),(8,2,34),(11,5,29,31)]][i%2],g,drive=4.5)
-    vai=[voz(m,'ai',.26) for m in (43,43,46,41)]; e_=voz(55,'e',.12); o_=voz(43,'ou',.3)
-    def gritos(b,i,g=1.):
-        if i%4 in(0,2): M.put('voz',vai[0],b,0,g); M.put('voz',vai[1],b,3,g*.8)
-        if i%4==1: 
-            for s in (8,10,11,14): M.put('voz',e_,b,s,g*.6,.3*(-1)**s)
-        if i%4==3: M.put('voz',o_,b,8,g); M.put('voz',vai[2],b,12,g)
-    hiss(M,0,6)
+    r=31
+    return Treme(dict(drive=3.8,bd=4.2,h=12,ic=1800,ac=[[43,50,55],[44,51,56],[43,50,58],[41,48,56]],g=dict(tom=.62,voz=1.5,coro=.24,contra=.7,bell=.34),
+     A=[[(0,67),(3,68,.9),(6,67),(8,67,.55),(11,65,.9),(14,67,.75)]]*3+[[(0,67),(3,68,.9),(6,70),(8,68,.7),(11,67,.9),(14,65,.75)]],
+     B=[[(0,74),(3,72,.9),(6,70),(8,72,.6),(11,68,.9),(14,67,.75)],[(0,74),(3,72,.9),(6,75),(8,74,.6),(11,72,.9),(14,70,.75)],[(0,74),(3,72,.9),(6,70),(8,72,.6),(11,68,.9),(14,67,.75)],[(0,65),(3,67,.9),(6,68),(8,70,.8),(11,72,.9),(14,74,.85)]],
+     bs=[[[(0,3,r),(3,4,r),(8,3,r),(11,5,r+1,r)],[(0,3,r),(3,4,r),(8,2,r+3),(11,5,r-2,r)],[(0,3,r),(3,4,r),(8,3,r),(11,5,r+1,r)],[(0,3,r-2),(3,4,r-2),(8,3,r+1),(11,5,r+12,r)]]]*2,
+     ks=[[[0,8,11],[0,7,8,11],[0,8,11],[0,7,8]],[[0,3,8,11],[0,7,8,11],[0,3,8,11],[0,3,7,8]],[[0,3,8,11],[0,7,8,11,14],[0,3,8,11],[0,3,7,8]]])).faz()
+def sinal():
+    M=Mix(128,72);K=[];st=M.st
+    CH=[[57,64,69,72],[53,60,69,72],[55,60,64,76],[55,59,67,74]]; R=[33,29,36,31]      # Lám – Fá – Dó – Sol
+    CB=[[53,60,69,72],[55,62,67,71],[57,64,69,72],[52,59,68,71]]; RB=[29,31,33,28]        # ponte: Fá – Sol – Lám – Mi
+    H=[[(0,76),(3,76,.8),(6,74),(8,72),(11,74,.9),(14,76)],[(0,77),(3,76,.8),(6,72),(8,69),(12,72,.9),(14,74)],[(0,76),(3,79),(6,76),(8,74),(11,72,.9),(14,74)],[(0,74),(3,74,.8),(6,71),(8,74),(12,79),(14,77)]]
+    H2=[[(0,81),(3,79,.9),(6,76),(8,79),(11,76,.9),(14,74)],[(0,77),(3,76,.9),(6,77),(8,81),(12,79),(14,77)],[(0,79),(3,76,.9),(6,79),(8,84),(11,83,.9),(14,79)],[(0,83),(4,81),(6,79),(8,78,.01),(8,79),(12,74),(14,76)]]
+    def lead(b,ns,g=.5,o=0,k='lead'):
+        ant=None
+        for j,(q,m,*v) in enumerate(ns):
+            l=((ns[j+1][0] if j+1<len(ns) else 16)-q)*st*.94
+            if l<=0: continue
+            n=int(l*SR); t=np.arange(n)/SR; mm=m+o+((ant-m)*np.exp(-t/.014) if ant is not None else 0)+.05*np.sin(2*np.pi*5.4*t)*np.clip((t-.18)/.2,0,1); L=np.zeros(n);Rr=np.zeros(n)
+            for i in range(7):
+                u=i/3-1; x=saw(hz(mm+.11*u),l,rng.random())+.3*saw(hz(mm+12+.08*u),l,rng.random()); L+=x*(1-.5*u); Rr+=x*(1+.5*u)
+            M.put(k,np.stack([L,Rr],1)/4.4*env(l,.004,.03)[:,None],b,q,g*(v[0] if v else 1)); ant=m
+    def baixo(b,r,g=1.):
+        for q in range(16):
+            if q%4==0: continue
+            d=.95*st; m=r+(12 if q%4==2 else 0); c=700+1500*(q%4==2); x=lp(saw(hz(m),d)+saw(hz(m)*1.006,d,.4)+.5*sq(hz(m)*.997,d),c)*env(d,.003,.02,.2); M.put('bass',np.tanh(x*1.7),b,q,.5*g)
+        M.put('bass',sine(hz(r if r>30 else r+12),M.bar*.98)*env(M.bar*.98,.004,.03),b,0,.42*g)
+    def bat(b,i,g=1.,pr=1):
+        for q in (0,4,8,12): M.put('kick',bumbo(),b,q,g); K.append((b*16+q)*st)
+        for q in (4,12): M.put('drum',tarola(),b,q,.5*g); M.put('drum',clap(),b,q,.4*g)
+        if pr:
+            for q in (2,6,10,14): M.put('hat',aberto(),b,q,.16*g,.15)
+            for q in range(16): M.put('hat',hat(.017),b,q+.06*(q%2),.13*g*(.9 if q%4==0 else .55)*rng.uniform(.85,1.1),.4*np.sin(q*2.1))
+            for q in (3,11): M.put('hat',tom(76),b,q,.03,-.5)
+        if i%8==7:
+            for j,q in enumerate((13,14,14.5,15,15.5)): M.put('drum',tarola(),b,q,.22+.08*j)
+    def arp(b,c,g=1.):
+        c=c+[c[1]+12]
+        for q in range(16): m=c[(q*3)%5]+12; M.put('arp',(sq(hz(m),1.6*st,0,.3)+.4*saw(hz(m)*1.004,1.6*st))*env(1.6*st,.002,.02,.08),b,q+.06*(q%2),.17*g*(1 if q%4==0 else .7),.6*np.sin(q*1.3))
+    def cama(b,c,g,oct=0): M.put('pad',supersaw([m+oct for m in c],M.bar*.99,.13,7,.01,.05),b,0,g)
+    def tensao(a,n):
+        M.put('fx',riser(n*M.bar-4*st),a,0,.42); T=n*16-4;q=0.
+        while q<T: M.put('drum',tarola(),a,q,.07+.27*(q/T)**1.5); q+=4 if q<T*.35 else 2 if q<T*.65 else 1 if q<T*.88 else .5
+    def entrada(b): M.put('fx',impact(),b,0,.55); M.put('fx',crash(),b,0,.24,.2); M.put('fx',queda(),b,0,.18); M.put('fx',invertido(),b-1,16-1.2/st,.3,-.2)
     for b in range(8):
-        riff(M,'intro',seq[b%4],b,.8); gritos(b,b,.5)
-        if b>=4: tambor(b,b,.55,False)
-    M.put('fx',riser(2*M.bar),6,0,.4)
-    def corpo(a,n,v):
+        c=CH[b%4]; M.put('cordas',strings([m-12 for m in c[:2]]+c,M.bar*1.05,.3,.3),b,0,.7+.06*b)
+        if b%4==0: M.put('fx',impact(),b,0,.55)
+        if b>=2: arp(b,c,.5+.08*b)
+        if b>=4: [M.put('pluck',dedilhado(m,.6,.2),b,q,.3) for q,m,*_ in H[b%4][::2]]
+    for b in range(8,16):
+        i=b-8; arp(b,CH[b%4]); bat(b,i,.9,i>=4) if i<7 else None; baixo(b,R[b%4],.85); [M.put('pluck',dedilhado(m,.5,.16),b,q,.34) for q,m,*_ in H[b%4]]
+    tensao(12,4)
+    def refrao(a,n,mel,modo):
+        for j in range(a,a+n,8): entrada(j)
         for b in range(a,a+n):
-            i=b-a; corte=i%8==7
-            riff(M,'bell',seq[i%4],b,.85,0,drive=4.,dec=.1)
-            if v: riff(M,'bell',[(s+1,m,.4) for s,m,*_ in seq[i%4]],b,.8,12,drive=4.,dec=.06)
-            gritos(b,i,.8)
-            if corte: drums(M,b,[0],[],kicks=K); M.put('voz',vai[3],b,8,1.); roll(M,b,12,4,12); continue   # paragem seca
-            tambor(b,i); baixo(b,i)
-        for j in range(a,a+n,8): drop(M,j)
-    corpo(8,16,0)
-    for b in range(24,32):
-        gritos(b,b,.7); M.put('pad',strings([43,50,56 if b%4>1 else 55],M.bar),b,0,.45)
-        for s,m,p in ((0,43,0),(3,55,-.4),(6,50,.4),(8,43,0),(11,55,-.4),(14,50,.4)): M.put('tom',tom(m),b,s,.5,p)
-    build(M,28,4); corpo(32,24,1)
-    for b in range(56,60): tambor(b,b,.8-.1*(b-56),False); riff(M,'intro',seq[b%4],b,.8)
-    M.b['intro']=lp(M.b['intro'],1700)
-    M.b['voz']+=.35*delay(M.b['voz'],3*M.st,.4,3)+.18*reverb(M.b['voz'],1.); M.b['bell']+=.12*reverb(M.b['bell'],.9); M.b['intro']+=.5*reverb(M.b['intro'],2.2); M.b['drum']+=.1*reverb(M.b['drum'],.7)
-    return soma(M,K,(.7,.14),bell=.46,bass=.56,kick=.95,tom=.6,voz=1.,intro=.4,drum=2.1,hat=3.4,fx=1.2),M
-
-for nome,f,dr in (('nitro-drift',nitro,1.),('corre-o-sinal',sinal,1.),('drift-da-noite',noite,1.),('treme-a-cidade',treme,1.05)):
+            i=b-a; c=CH[i%4]; bat(b,i); baixo(b,R[i%4]); cama(b,c,.44); lead(b,(mel if modo<2 or i<8 else H2)[i%4]); arp(b,c,.55 if modo==0 else .85)
+            if modo: M.put('cordas',strings([m+12 for m in c[1:]],M.bar*1.02,.06,.1),b,0,.55)
+            if modo==2: lead(b,H[i%4],.17,-12 if i>=8 else 12)
+    refrao(16,16,H,0)
+    for b in range(32,44):
+        i=b-32; c=CB[i%4]; M.put('cordas',strings([m-12 for m in c[:2]]+c,M.bar*1.05,.25,.3),b,0,1.); M.put('coro',coro(c[:3],M.bar*1.02,'a',.2,.3),b,0,.5)
+        [M.put('pluck',dedilhado(c[k%4]+12,.8,.28),b,q,.34,.3*(-1)**q) for k,q in enumerate((0,3,6,8,11,14))]
+        if i>=4: M.put('bass',sine(hz(RB[i%4]+12),M.bar*.98)*env(M.bar*.98,.05,.1),b,0,.35); arp(b,c,.3+.07*i)
+        if i>=8: [ (M.put('kick',bumbo(),b,q,.7),K.append((b*16+q)*st)) for q in ((0,4,8,12) if i<11 else (0,4,8)) ]
+    tensao(40,4); refrao(44,20,H2,2)
+    entrada(64)
+    for b in range(64,72):
+        i=b-64; c=CH[i%4]; M.put('cordas',strings(c,M.bar*1.05,.05,.4),b,0,.9); arp(b,c,1-.1*i); [M.put('pluck',dedilhado(m,.6,.2),b,q,.32) for q,m,*_ in H[i%4][::2]]
+        if i<4: bat(b,i,.75,0); baixo(b,R[i%4],.6)
+    B=M.b; B['pad']=hp(B['pad'],190); B['lead']=hp(lp(B['lead'],9500),320); B['cordas']=hp(B['cordas'],130); B['arp']=hp(B['arp'],300)
+    cauda=.3*delay(B['lead'],3*st)*.7+.26*reverb(B['lead'],2.2)*.7+(.45*reverb(B['pluck'],2.6)+.4*delay(B['pluck'],3*st))*1.2+(.3*delay(B['arp'],3*st)+.2*reverb(B['arp'],1.8))*1.1+.22*reverb(B['pad'],2.2)*.5+.35*reverb(B['cordas'],3.)*.4+.4*reverb(B['coro'],3.)*.3+.16*reverb(B['drum'],1.)
+    D=duck(M.n,K,.88,.32); D2=duck(M.n,K,.6,.3); D3=duck(M.n,K,.3,.2); G=dict(lead=.8,pad=.46,cordas=.4,coro=.32,pluck=1.1,arp=1.5,bass=.72,kick=.92,drum=1.7,hat=2.4)
+    seco=sum(x*G[k]*(D if k=='bass' else D2 if k in('pad','cordas','arp','coro') else D3 if k=='lead' else 1) for k,x in B.items() if k!='fx'); bt=B['drum']*1.7+B['kick']*.9; seco=seco+.15*np.tanh(hp(bt,120)*4)
+    return corte(M,seco,(16,44))+cauda*D2+B['fx'],M
+for nome,f in (('nitro-drift',nitro),('corre-o-sinal',sinal),('drift-da-noite',noite),('treme-a-cidade',treme)):
     if len(sys.argv)>1 and nome not in sys.argv[1:]: continue
-    x,M=f(); y=master(x,M.bars*M.bar,dr)
+    x,M=f(); y=final(x,M.bars*M.bar)
     with wave.open(nome+'.wav','wb') as w: w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((np.clip(y,-1,1)*32767).astype('<i2').tobytes())
     np.savez(nome+'.npz',**{k:np.sqrt(np.add.reduceat((v**2).mean(1),np.arange(0,int(M.bars*M.bar*SR),int(M.bar*SR)))/(M.bar*SR)) for k,v in M.b.items()})
     print(nome,round(len(y)/SR,1),'s')
