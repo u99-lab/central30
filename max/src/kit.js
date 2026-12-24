@@ -1,9 +1,9 @@
 // Reinício dos dados partilhados das Centrais.
 (function(){
-  const version='2026-12-24T15:37:05Z';
+  const version='2026-12-25T07:57:10Z';
   // Preservar os acessos, incluindo os de cada jogo, e os dados de outros sites.
   const access=/^c30(?:max)?\.(?:pass|trial|gpass\.)/i;
-  const owned=/^(?:c30[._-]|c30max\.|c30dev\.|c30sec|c30aprender_|central30[._]|aprende\.|craques3d[._]|vfig[._]|patrao[._]|jdc[._]|aeronaut[._]|baia-escarlate-|rotadosol[._]|cq[._]|lr[-._]|fow-|pn\.|ea\.|max\.|poeira\.|football3d_|relvado\.|megaRacer3D_|onze-elite-|arenabrawl3d|cubolandia-|shapelivre|stormroyale_|csl_|c3-best-)/i;
+  const owned=/^(?:c30[._-]|c30max\.|c30dev\.|c30sec|c30aprender_|central30[._]|aprende\.|craques3d[._]|vfig[._]|patrao[._]|jdc[._]|aeronaut[._]|baia-escarlate-|rotadosol[._]|cq[._]|lr[-._]|fow-|pn\.|ea\.|max\.|poeira\.|football3d_|relvado\.|megaRacer3D_|onze-elite-|arenabrawl3d|cubolandia-|shapelivre|stormroyale_|csl_|c3-best-|etl-)/i;
   for(const name of ['localStorage','sessionStorage']){
     try{
       const st=window[name];
