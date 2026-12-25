@@ -1,24 +1,24 @@
 // ═══════════ terreno, rio, edifícios especiais e fecho do mundo ═══════════
 (function(X){
 "use strict";
-var FL=[[-480,505,-660,760],[505,1010,-430,430],[-240,240,745,1540],[430,960,470,960],[1280,1990,-430,270],[-1990,-1280,-430,270],[-280,280,-5030,-4520],[-460,-364,-1290,-250],[-112,0,-5790,-4850],[1730,1830,-1060,0],[-1830,-1730,-1060,0],[960,1300,-34,34],[-1300,-470,-34,34],[-34,34,-4560,-640],[-1640,-1560,-400,-300],[60,140,1460,1540]];
+var FL=[[-480,505,-660,760],[505,1010,-430,430],[-275,275,745,1540],[430,960,470,960],[1280,2070,-430,270],[-2070,-1280,-430,270],[-280,280,-5110,-4520],[-460,-364,-1290,-250],[-112,0,-5790,-4850],[1860,1965,-1060,0],[-1965,-1860,-1060,0],[960,1300,-34,34],[-1300,-470,-34,34],[-34,34,-4560,-640],[-1640,-1560,-400,-300],[60,140,1460,1540]];
 var NOI=[];(function(){var R=X.rnd(777);for(var i=0;i<4096;i++)NOI.push(R());})();
 function vn(x,z){var i=Math.floor(x),j=Math.floor(z),f=x-i,g=z-j;f=f*f*(3-2*f);g=g*g*(3-2*g);function n(a,b){return NOI[((a&63)*64+(b&63))];}return (n(i,j)*(1-f)+n(i+1,j)*f)*(1-g)+(n(i,j+1)*(1-f)+n(i+1,j+1)*f)*g;}
 function raw(x,z){var d=1e9;for(var i=0;i<FL.length;i++){var r=FL[i],dx=Math.max(r[0]-x,0,x-r[1]),dz=Math.max(r[2]-z,0,z-r[3]),q=Math.sqrt(dx*dx+dz*dz);if(q<d)d=q;}if(d<12)return 0;
   var m=Math.min(1,(d-12)/420);m=m*m*(3-2*m);var far=Math.max(0,Math.max(Math.abs(x)-2100,z-1650,-5950-z))/1500;var h=vn(x/260,z/260)*.62+vn(x/110+9,z/110+4)*.24+vn(x/47+3,z/47)*.09;h=h*h*1.25;return m*h*(64+Math.min(1,far)*330);}
 // linhas da grelha (com os cortes do rio e do mar lá dentro)
 function lines(a,b,st,cuts){var L=[];for(var v=a;v<=b;v+=st)L.push(v);cuts.forEach(function(c){var k=0;L.forEach(function(q,i){if(Math.abs(q-c)<Math.abs(L[k]-c))k=i;});L[k]=c;});return L;}
-var GX=lines(-4200,4200,50,[-175,505,970]),GZ=lines(-7800,3400,50,[95,222,-400,400]),HH=null;
-function hole(cx,cz){return (cx>-175&&cx<505&&cz>95&&cz<222)||(cx>505&&cx<970&&cz>-400&&cz<400);}
+var GX=lines(-4200,4200,50,[-250,-175,250,505,970]),GZ=lines(-7800,3400,50,[95,222,-400,400,800,950]),HH=null;
+function hole(cx,cz){return (cx>-175&&cx<505&&cz>95&&cz<222)||(cx>505&&cx<970&&cz>-400&&cz<400)||(cx>-250&&cx<250&&cz>800&&cz<950);}
 X.buildTerrain=function(scene){var nx=GX.length,nz=GZ.length;HH=new Float32Array(nx*nz);for(var i=0;i<nx;i++)for(var j=0;j<nz;j++)HH[i*nz+j]=raw(GX[i],GZ[j]);
   var S=14;for(var a=0;a<nx-1;a+=S)for(var b=0;b<nz-1;b+=S){var P=[],N=[],I=[],id={};
     var v=function(i,j){var k=i*1000+j;if(id[k]!==undefined)return id[k];var h=HH[i*nz+j];P.push(GX[i],h-.03,GZ[j]);var hx=(HH[Math.min(nx-1,i+1)*nz+j]-HH[Math.max(0,i-1)*nz+j])/100,hz=(HH[i*nz+Math.min(nz-1,j+1)]-HH[i*nz+Math.max(0,j-1)])/100,l=Math.sqrt(hx*hx+hz*hz+1);N.push(-hx/l,1/l,-hz/l);return id[k]=P.length/3-1;};
     for(i=a;i<Math.min(nx-1,a+S);i++)for(j=b;j<Math.min(nz-1,b+S);j++){if(hole((GX[i]+GX[i+1])/2,(GZ[j]+GZ[j+1])/2))continue;var p=v(i,j),q=v(i+1,j),r=v(i+1,j+1),s=v(i,j+1);I.push(p,s,q,q,s,r);}
     if(!I.length)continue;var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);g.computeBoundingSphere();var m=new THREE.Mesh(g,X.ground('grass',-1));m.receiveShadow=true;m.renderOrder=-5;m.matrixAutoUpdate=false;m.name='crx:terreno';scene.add(m);}
   // água
-  [[165,158.5,680,127],[737.5,0,465,800]].forEach(function(q){var w=new THREE.Mesh(new THREE.PlaneGeometry(q[2]+2,q[3]+2),X.water());w.rotation.x=-Math.PI/2;w.position.set(q[0],-.55,q[1]);w.receiveShadow=true;w.renderOrder=-4;scene.add(w);});
+  [[165,158.5,680,127],[737.5,0,465,800],[0,875,500,150]].forEach(function(q){var w=new THREE.Mesh(new THREE.PlaneGeometry(q[2]+2,q[3]+2),X.water());w.rotation.x=-Math.PI/2;w.position.set(q[0],-.55,q[1]);w.receiveShadow=true;w.renderOrder=-4;scene.add(w);});
   // muros do cais do rio
-  var st=0xb9b2a4;[[165,94.6,682,1],[165,222.4,682,1],[-175.4,158.5,1,128]].forEach(function(q){var L=Math.max(q[2],q[3]),n=Math.ceil(L/80);for(var i=0;i<n;i++){var o=(i+.5)/n*L-L/2;X.B(q[0]+(q[2]>q[3]?o:0),-.75,q[1]+(q[2]>q[3]?0:o),q[2]>q[3]?L/n:1,2.2,q[2]>q[3]?1:L/n,st,{r:.9});}});
+  var st=0xb9b2a4;[[165,94.6,682,1],[165,222.4,682,1],[-175.4,158.5,1,128],[0,799.6,502,1],[0,950.4,502,1],[-250.4,875,1,150],[250.4,875,1,150]].forEach(function(q){var L=Math.max(q[2],q[3]),n=Math.ceil(L/80);for(var i=0;i<n;i++){var o=(i+.5)/n*L-L/2;X.B(q[0]+(q[2]>q[3]?o:0),-.75,q[1]+(q[2]>q[3]?0:o),q[2]>q[3]?L/n:1,2.2,q[2]>q[3]?1:L/n,st,{r:.9});}});
   };
 X.hy=function(x,z){if(!HH)return 0;for(var i=0;i<FL.length;i++){var r=FL[i];if(x>r[0]-10&&x<r[1]+10&&z>r[2]-10&&z<r[3]+10)return 0;}
   var a=0,b=GX.length-1,m;while(b-a>1){m=a+b>>1;if(GX[m]<=x)a=m;else b=m;}var i0=a;a=0;b=GZ.length-1;while(b-a>1){m=a+b>>1;if(GZ[m]<=z)a=m;else b=m;}var j0=a,nz=GZ.length,u=(x-GX[i0])/(GX[i0+1]-GX[i0]),w=(z-GZ[j0])/(GZ[j0+1]-GZ[j0]);u=Math.max(0,Math.min(1,u));w=Math.max(0,Math.min(1,w));

@@ -1,6 +1,6 @@
 import sys
 from PIL import Image
-fs=sys.argv[2:]; n=len(fs); c=min(4,n); r=(n+c-1)//c; S=480
-im=Image.new('RGB',(c*S,r*S))
-for i,f in enumerate(fs): im.paste(Image.open(f).convert('RGB').resize((S,S),Image.LANCZOS),((i%c)*S,(i//c)*S))
-im.save(sys.argv[1])
+n=sys.argv[2:];c=2;im=[Image.open('shots/%s.png'%x).convert('RGB').crop((0,0,1120,630)) for x in n];w,h=im[0].size;W,H=(980,551)
+o=Image.new('RGB',(W*c,H*((len(n)+c-1)//c)))
+for i,x in enumerate(im):o.paste(x.resize((W,H)),((i%c)*W,(i//c)*H))
+o.save('shots/%s.png'%sys.argv[1])

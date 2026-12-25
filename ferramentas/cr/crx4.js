@@ -111,6 +111,8 @@ X.resCar=function(x,z,ang,bus,sp,who){
         l=X.TH[H];if(l)for(i=0;i<l.length;i++){o=l[i];dx=px-o[0];dz=pz-o[1];d2=dx*dx+dz*dz;R=r+.2;if(d2<R*R){d=Math.sqrt(d2)||.01;x+=dx/d*(R-d);z+=dz/d*(R-d);}}}}
   // outros carros
   for(i=0;i<A.length;i++){b=A[i];if(!b.s||!b.g.visible)continue;var bxx=b.g.position.x,bzz=b.g.position.z;dx=x-bxx;dz=z-bzz;var RR=L+r+b.R.len/2;if(dx*dx+dz*dz>RR*RR)continue;var ba=b.g.rotation.y,bs=Math.sin(ba),bc=Math.cos(ba),bl=b.R.len/2-.95;for(k=0;k<off.length;k++)for(var kk=-1;kk<=1;kk++){px=x+s*off[k];pz=z+c*off[k];var cx=bxx+bs*bl*kk,cz=bzz+bc*bl*kk;dx=px-cx;dz=pz-cz;d2=dx*dx+dz*dz;R=r+.95;if(d2<R*R&&d2>1e-6){d=Math.sqrt(d2);p=(R-d)/d;x+=dx*p*.75;z+=dz*p*.75;var im=Math.max(0,-(dx/d*s+dz/d*c)*(sp||0));if(im>1){b.vx=-dx/d*im*.55;b.vz=-dz/d*im*.55;b.sp=((cx-bxx)*b.vz-(cz-bzz)*b.vx)*-.10;if(b.hit<=0&&im>4&&X.onCrash)X.onCrash(b,im,who);b.hit=2.2;}else{b.ox-=dx*p*.25;b.oz-=dz*p*.25;if(b.hit<.3)b.hit=.3;}}}}
+  // polícia
+  if(who!==9&&who!==3)for(i=0;i<policeCars.length;i++){b=policeCars[i];if(!b.active)continue;dx=x-b.x;dz=z-b.z;if(dx*dx+dz*dz>49)continue;bs=Math.sin(b.ang);bc=Math.cos(b.ang);for(k=0;k<off.length;k++)for(kk=-1;kk<=1;kk++){dx=x+s*off[k]-b.x-bs*1.4*kk;dz=z+c*off[k]-b.z-bc*1.4*kk;d2=dx*dx+dz*dz;R=r+.95;if(d2<R*R&&d2>1e-6){d=Math.sqrt(d2);p=(R-d)/d;x+=dx*p*.4;z+=dz*p*.4;b.x-=dx*p*.6;b.z-=dz*p*.6;if(v>5)b.v=(b.v||0)*.9;}}}
   return {x:x,z:z};};
 // ── objetos derrubados ──
 var FLY=[];X.knock=function(o,dx,dz,v){if(o.s)return;o.s=1;FLY.push({o:o,x:o.x,y:o.y,z:o.z,vx:dx*v*(.7+Math.random()*.4)+(Math.random()-.5)*2,vz:dz*v*(.7+Math.random()*.4)+(Math.random()-.5)*2,vy:Math.min(7,1.5+v*.25),rx:0,rz:0,wx:dz*(2+v*.25),wz:-dx*(2+v*.25),t:0});if(X.onKnock)X.onKnock(o,v);};

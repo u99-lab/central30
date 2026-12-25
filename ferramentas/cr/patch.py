@@ -92,6 +92,54 @@ R("C:{x:-60,z:-4920,len:780},D:{x:1780,z:-80,len:900},E:{x:-1780,z:-80,len:900}"
 R("[-24,24].forEach(function(ex){ var l=new THREE.Mesh(lg,mLg); l.position.set(r.x+ex,0.18,e); scene.add(l); });","[-24,24].forEach(function(ex){ mkB(r.x+ex,0.18,e,.5,.35,.5,mLg); });")
 R("var a=new THREE.Mesh(lg,mLgr); a.position.set(r.x+t,0.18,r.z+31); scene.add(a);","mkB(r.x+t,0.18,r.z+31,.5,.35,.5,mLgr);")
 R("var z2=new THREE.Mesh(lg,mLr); z2.position.set(r.x+t,0.18,r.z-r.len-29); scene.add(z2);","mkB(r.x+t,0.18,r.z-r.len-29,.5,.35,.5,mLr);")
+# aviões, comboio, estação, barco, futebol
+F("function mkPlane(","function mkPlane(x,y,z,ry){var g=CRX.airliner([0x0c3a63,0xb3121c,0x1f7a4a,0xd6801c][CRX.nPl=((CRX.nPl||0)+1)%4],true);g.position.set(x,y,z);g.rotation.y=ry||0;scene.add(g);return g;}")
+F("function buildAmbientPlane(","function buildAmbientPlane(col){var g=CRX.airliner([0x0c3a63,0xb3121c,0x1f7a4a,0xd6801c][CRX.nPl=((CRX.nPl||0)+1)%4],false);return g;}")
+R("var ambientPlanes=[];","var ambientPlanes=[];var apAX=-340,apAZ=-280;")
+_i=s.index("// ── EDIFÍCIO DA ESTAÇÃO ──");F("(function(){","(function(){CRX.station(TRX,TRZ);addCol(TRX,TRZ,23,11);addCol(TRX,TRZ+22,30,7);})();",")();",_i)
+_i=s.index("// ── COMBOIO 3D ──");F("(function(){","(function(){var g=CRX.train();g.position.set(trainX,0,trainZ);scene.add(g);trainGroup=g;})();",")();",_i)
+_i=s.index("var boatGroup=new THREE.Group();");F("(function(){","boatGroup.add(CRX.boat());",")();",_i)
+F("function makeFutbolPlayer(","function makeFutbolPlayer(x,z,a,b,h,r){return CRX.footballer(x,z,a,b,h,r);}")
+F("stadiumPlayers[pi].g.traverse(function(child){","stadiumPlayers[pi].m.col({cSh:col,cPa:sCol});",");")
+# painel, mapa, câmaras, rádio
+F("function drawGauge(","function drawGauge(id,val,max){CRX.gauge&&CRX.gauge(id,val,max);}")
+F("function drawMinimap(","function drawMinimap(){CRX.map&&CRX.map();}")
+R("if(_frameCount%6===0) drawMinimap();","if(_frameCount%4===0) drawMinimap(); if(_frameCount%2===0) CRX.dash(); CRX.eventStep(PASSO); if(_frameCount%4===0) CRX.soundStep();")
+R("      camera.position.set(cX-Math.sin(camAng)*camDist,carGroup.position.y+camH,cZ-Math.cos(camAng)*camDist);\n      camera.lookAt(cX+Math.sin(camAng)*4,carGroup.position.y+1.5,cZ+Math.cos(camAng)*4);","      CRX.cam(camera,cX,carGroup.position.y,cZ,ang,camAng,spd,cd&&cd.isBus);")
+R("      camera.position.set(wkX-Math.sin(wkAng)*8,5,wkZ-Math.cos(wkAng)*8);\n      camera.lookAt(wkX+Math.sin(wkAng)*3,1.5,wkZ+Math.cos(wkAng)*3);","      CRX.camFix();var _wy=wkG.position.y;if(camAng===null)camAng=wkAng;camAng+=Math.atan2(Math.sin(wkAng-camAng),Math.cos(wkAng-camAng))*0.09;\n      var _wd=4.6;while(_wd>1.6&&!CRX.free(wkX-Math.sin(camAng)*_wd,wkZ-Math.cos(camAng)*_wd))_wd-=.4;camera.position.set(wkX-Math.sin(camAng)*_wd,_wy+2.05,wkZ-Math.cos(camAng)*_wd);\n      camera.lookAt(wkX+Math.sin(camAng)*2.5,_wy+1.35,wkZ+Math.cos(camAng)*2.5);")
+R("    init: init,\n    resume: resume,","    init: init,\n    nodes:function(){return ctx&&!muted?{c:ctx,g:masterGain}:null;},\n    resume: resume,")
+F("function radioChange(","function radioChange(dir){var n=CRX.radioST.length;radioIdx=(radioIdx+dir+n)%n;CRX.radio(radioIdx);}")
+F("function radioToggle(","function radioToggle(){CRX.radio(radioPlaying?-1:radioIdx%CRX.radioST.length);}")
+# cristais, relvado, cais, linha férrea
+_i=s.index("// Travessas de madeira a cada 3 unidades");s=s[:_i]+s[_i:].replace("tz+=3){\n    mkB(TRX,0.09,tz,3.2,0.18,0.9,sleepMat);","tz+=1.1){\n    mkB(TRX,0.09,tz,2.6,0.16,0.3,sleepMat);",1)
+s=s.replace("boatGroup.position.set(530,0.3,-60);\nboatGroup.rotation.y=Math.PI/2;","boatGroup.position.set(543.2,-0.2,-60);\nboatGroup.rotation.y=0;")
+# letras legíveis: nada de cores quase pretas nem de letra de máquina
+def _cor(m):
+    h=m.group(2)
+    if len(h)==3:h=''.join(c*2 for c in h)
+    if len(h)!=6:return m.group(0)
+    import colorsys
+    r,g,b=[int(h[i:i+2],16)/255 for i in (0,2,4)]
+    if .2126*r**2.2+.7152*g**2.2+.0722*b**2.2>.17:return m.group(0)
+    if h in('000000','111111'):return m.group(0)
+    H,L,S_=colorsys.rgb_to_hls(r,g,b);r,g,b=colorsys.hls_to_rgb(H,.76,min(S_,.55));return m.group(1)+'#%02x%02x%02x'%tuple(int(v*255) for v in (r,g,b))
+_a=s.index('</style>');_b=s.index('THREE.Object3D.prototype.add') if 'THREE.Object3D.prototype.add' in s else s.index('<body>')
+s=s[:_a]+re.sub(r'((?<![-\w])color:)#([0-9a-fA-F]{3,6})\b',_cor,s[_a:])
+s=s.replace("'Courier New',monospace","'Segoe UI','Helvetica Neue',Arial,sans-serif").replace("Courier New,monospace","Segoe UI,Helvetica Neue,Arial,sans-serif").replace("Courier New","Segoe UI,Helvetica Neue,Arial")
+def _px(m):
+    v=float(m.group(1));return 'font-size:%gpx'%(11 if v<9 else v+2 if v<11 else v)
+s=s[:_a]+re.sub(r'font-size:([0-9.]+)px',_px,s[_a:])
+s=re.sub(r'letter-spacing:[2-9]px','letter-spacing:.5px',s)
+# polícia pelas ruas
+_i=s.index("function updatePolice(){");_j=s.index("    if(d<3){",_i);s=s[:_j]+"    if(CRX.caught(p,d)){"+s[_j+len("    if(d<3){"):]
+_i=s.index("    var ta=Math.atan2(dx,dz);\n    var da=ta-p.ang; while(da>Math.PI)da-=Math.PI*2; while(da<-Math.PI)da+=Math.PI*2;\n    p.ang+=da*0.06;");_j=s.index("    p.g.position.set(p.x,0,p.z); p.g.rotation.y=p.ang;\n",_i)
+s=s[:_i]+"    var stunned=(taserTimer>0)||(sprayTimer>0&&d<15)||(p._flatTire);\n    CRX.police(p,tx,tz,d,stunned);\n"+s[_j+len("    p.g.position.set(p.x,0,p.z); p.g.rotation.y=p.ang;\n"):]
+R("    var sa=ang+Math.PI+(i-1)*0.5;\n    p.x=cX+Math.sin(sa)*22; p.z=cZ+Math.cos(sa)*22; p.ang=ang;","    CRX.policeSpawn(p,i);")
+s=s.replace("u.g.position.set(u.x,0,u.z)","u.g.position.set(u.x,CRX.gh(u.x,u.z),u.z)")
+R("if(!onFoot) checkWanted(kmh);","if(!onFoot&&!CRX.racing()) checkWanted(kmh);")
+# ecrã inteiro
+R("function C30DH(){return window.innerHeight<=500?0:150;}","function C30DH(){return 0;}")
+R("camera2=new THREE.PerspectiveCamera(65,1,0.1,2200);","camera2=new THREE.PerspectiveCamera(65,1,0.3,3200);CRX.aniso=4;")
 # mercado de carros
 CUT("mkB(mX,7,mZ,46,14,36","addCol(mX,mZ,23,18);","CRX.market(mX,mZ);\n")
 R("roadEW(mZ+10,mX,80);","mkP(mX+8,0.012,mZ+34,64,32,mTarmac);")
@@ -197,6 +245,8 @@ R("(function(){\n  var tov=document.getElementById('trailer-overlay');","""CRX.c
 CRX.finish({scene:scene,col:colBoxes,addCol:addCol,grids:[{ns:nsAX,ew:ewAZ},{ns:nsBX,ew:ewBZ},{ns:nsCX,ew:ewCZ},{ns:nsDX,ew:ewDZ},{ns:nsEX,ew:ewEZ},{ns:nsFX,ew:ewFZ},{ns:nsGX,ew:ewGZ}],
  resv:[[70,-20,11,9],[130,-250,14,36],[185,420,32,24],[185,170,6,360],[-300,100,104,84],[300,-200,128,136],[-220,-345,34,46],[-340,-280,122,82],[0,-5000,122,82],[1840,-60,122,82],[-1840,-60,122,82],[RWY.A.x,-750,32,490],[RWY.C.x,-5400,32,400],[RWY.D.x,-530,32,490],[RWY.E.x,-530,32,490],[490,-70,60,70],[515,0,30,400]].concat(gasolineiraList.map(function(g){return [g.x,g.z,14,14];}))});
 CRX.go();
+/*CRX7*/
+CRX.initEvents();
 (function(){
   var tov=document.getElementById('trailer-overlay');""")
 exec(open('patch2.py').read()) if __import__('os').path.exists('patch2.py') else None

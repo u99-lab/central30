@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');(async()=>{const J=JSON.parse(process.argv[2]);const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p=await b.newPage({viewport:{width:J.w||1120,height:J.h||630}});let n=0;p.on('console',m=>{if(['error','warning'].includes(m.type())&&n++<14&&!/cdnjs|ERR_|GPU stall/.test(m.text()))console.log(m.type(),m.text().slice(0,700));});p.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n').slice(1,4).join(' | ')));
 const t0=Date.now();await p.goto('http://localhost:8123/jogos/cr.html',{waitUntil:'load',timeout:90000});console.log('load',Date.now()-t0);
-await p.waitForFunction(()=>window.CRX&&CRX.ready&&CRX.waiting()===0,{timeout:60000}).catch(e=>console.log('sem ready',e.message.slice(0,80)));console.log('ready',Date.now()-t0);
+if(!await p.evaluate(()=>!!(window.CRX&&CRX.ready))){console.log('NAO ARRANCOU');await b.close();return;}await p.waitForFunction(()=>CRX.waiting()===0,{timeout:20000});console.log('ready',Date.now()-t0);
 await p.evaluate(()=>{window._RAF=window.requestAnimationFrame;window.requestAnimationFrame=f=>0;skipTrailer();window._gameStarted=true;document.getElementById('trailer-overlay').style.display='none';setGraphicsQuality(2);});
 await p.waitForTimeout(900);
 for(const s of J.s){const r=await p.evaluate(s=>{try{return eval(s.js||'0');}catch(e){return 'EVAL '+e.message+(e.stack||'').slice(0,300);}},s);if(r)console.log(s.n,JSON.stringify(r));

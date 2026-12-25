@@ -131,12 +131,14 @@ X.water=function(){if(gc.w)return gc.w;var m=new THREE.MeshStandardMaterial({col
     rep(s,'fragmentShader','#include <normal_fragment_maps>','{vec2 p=vWP.xz;float d=length(vWP-cameraPosition);vec2 n=(texture2D(tG,p/17.+uT*vec2(.021,.013)).rg+texture2D(tG,p/7.3-uT*vec2(.017,.029)).gr+texture2D(tG,p/61.+uT*.004).rg*1.4-1.7);n*=.55*mix(1.,.25,smoothstep(40.,600.,d))*(1.+uRain);normal=normalize((viewMatrix*vec4(normalize(vec3(n.x,1.,n.y)),0.)).xyz);float cr=smoothstep(.75,1.,texture2D(tG,p/17.+uT*vec2(.021,.013)).b*texture2D(tG,p/9.-uT*.02).b*1.9);diffuseColor.rgb+=cr*.05;}');
   });gc.w=m;return m;};
 // ── cor por vértice (peças soltas juntas num só desenho) ──
-X.vcol=function(r,mt,em,off,tr,ds){var id=['v',r,mt,em,off,tr,ds].join('_');if(gc[id])return gc[id];
-  var m=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:r,metalness:mt,side:ds?THREE.DoubleSide:THREE.FrontSide});if(off){m.polygonOffset=true;m.polygonOffsetFactor=-off;m.polygonOffsetUnits=-off*4;}if(tr<1){m.transparent=true;m.opacity=tr;m.depthWrite=false;}
-  patch(m,'vc'+(em?1:0),function(s){
-    if(em)rep(s,'fragmentShader','#include <emissivemap_fragment>','totalEmissiveRadiance=vColor*'+em.toFixed(2)+'*(.35+uNight);');
-    rep(s,'fragmentShader','#include <roughnessmap_fragment>','float roughnessFactor=roughness;float _n=texture2D(tNz,vWP.xz*.21+vWP.y*.17).g;diffuseColor.rgb*=.86+.28*_n;roughnessFactor=mix(clamp(roughnessFactor+(_n-.5)*.2,.03,1.),roughnessFactor*.5,uWet*clamp(vWN.y,0.,1.));');});
-  m.customProgramCacheKey=function(){return 'crxvc'+em;};gc[id]=m;return m;};
+X.vcol=function(tr,ds){var id='v_'+tr+'_'+(ds?1:0);if(gc[id])return gc[id];
+  var m=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,metalness:1,side:ds?THREE.DoubleSide:THREE.FrontSide});if(tr<1){m.transparent=true;m.opacity=tr;m.depthWrite=false;}
+  patch(m,'vc',function(s){ // aP: rugosidade, metal, brilho próprio, avanço (peças coladas ao chão)
+    s.vertexShader='attribute vec4 aP;varying vec3 vP;'+s.vertexShader;rep(s,'vertexShader','#include <project_vertex>','#include <project_vertex>\nvP=aP.xyz;gl_Position.z-=aP.w*2.5e-6*gl_Position.w;');s.fragmentShader='varying vec3 vP;'+s.fragmentShader;
+    rep(s,'fragmentShader','#include <emissivemap_fragment>','totalEmissiveRadiance=vColor*vP.z*(.35+uNight);');
+    rep(s,'fragmentShader','#include <metalnessmap_fragment>','');
+    rep(s,'fragmentShader','#include <roughnessmap_fragment>','float metalnessFactor=vP.y;float roughnessFactor=vP.x;float _n=texture2D(tNz,vWP.xz*.21+vWP.y*.17).g;diffuseColor.rgb*=.86+.28*_n;roughnessFactor=mix(clamp(roughnessFactor+(_n-.5)*.2,.03,1.),roughnessFactor*.5,uWet*clamp(vWN.y,0.,1.));if(vP.x<.06){roughnessFactor=.05+.03*_n;diffuseColor.rgb=mix(vec3(.10,.13,.155),vColor,.15);metalnessFactor=.85;}');});
+  gc[id]=m;return m;};
 // ═══ CARROS ═══
 var CG={},WG={};
 function mirror(r){ // junta as duas metades
