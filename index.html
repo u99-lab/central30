@@ -106,6 +106,8 @@ body{background:radial-gradient(1100px 480px at 85% -8%,#c5f47c14,transparent),#
 /* Ecrãs pequenos: nada mais largo do que o ecrã (senão o telemóvel estica a página e corta os jogos) */
 html,body{max-width:100%;overflow-x:hidden}
 .top-right{min-width:0;flex-wrap:wrap;justify-content:flex-end}
+/* quando os botões do topo passam para duas linhas, a barra cresce em vez de os cortar na borda do ecrã */
+@media (max-width:900px){.topbar{height:auto;min-height:75px;padding:10px 0}.top-right{gap:8px 12px}}
 #c30mode .card{max-width:calc(100vw - 28px);box-sizing:border-box}
 .tools input{min-width:0}.tools select{flex:none;max-width:48%}
 @media (max-width:560px){.top-right .status,#playTime{display:none}.topbar{gap:8px}#sort{max-width:100%}}
@@ -436,6 +438,10 @@ const css=`
 #c30net .row{display:flex;gap:8px;flex-wrap:wrap}
 #c30net button{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;border-radius:9px;padding:11px 16px;border:1px solid #ffffff2a;background:#ffffff10;color:#eef5f1;cursor:pointer}
 #c30net button.main{background:#c5f47c;color:#142018;border-color:#c5f47c}
+/* a página tem uma regra geral .main (margem da barra lateral) que não pode empurrar os botões deste painel */
+#c30net button.main{margin:0;max-width:none}
+#c30net .row+.row{margin-top:10px}
+#c30net #c30host,#c30net #c30play{flex:1}
 #c30net button:focus-visible,#c30net input:focus-visible,#c30net select:focus-visible{outline:2px solid #c5f47c;outline-offset:2px}
 #c30net input{flex:1;min-width:0;font:700 20px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;text-align:center;padding:10px;border-radius:9px;border:1px solid #ffffff2a;background:#060b0d;color:#fff}
 #c30net select{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid #ffffff2a;background:#060b0d;color:#fff;font:600 14px system-ui,sans-serif}
