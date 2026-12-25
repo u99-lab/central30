@@ -102,11 +102,12 @@ _i=s.index("var boatGroup=new THREE.Group();");F("(function(){","boatGroup.add(C
 F("function makeFutbolPlayer(","function makeFutbolPlayer(x,z,a,b,h,r){return CRX.footballer(x,z,a,b,h,r);}")
 F("stadiumPlayers[pi].g.traverse(function(child){","stadiumPlayers[pi].m.col({cSh:col,cPa:sCol});",");")
 # painel, mapa, câmaras, rádio
+F("function drawSmGauge(","")
 F("function drawGauge(","function drawGauge(id,val,max){CRX.gauge&&CRX.gauge(id,val,max);}")
 F("function drawMinimap(","function drawMinimap(){CRX.map&&CRX.map();}")
 R("if(_frameCount%6===0) drawMinimap();","if(_frameCount%4===0) drawMinimap(); if(_frameCount%2===0) CRX.dash(); CRX.eventStep(PASSO); if(_frameCount%4===0) CRX.soundStep();")
 R("      camera.position.set(cX-Math.sin(camAng)*camDist,carGroup.position.y+camH,cZ-Math.cos(camAng)*camDist);\n      camera.lookAt(cX+Math.sin(camAng)*4,carGroup.position.y+1.5,cZ+Math.cos(camAng)*4);","      CRX.cam(camera,cX,carGroup.position.y,cZ,ang,camAng,spd,cd&&cd.isBus);")
-R("      camera.position.set(wkX-Math.sin(wkAng)*8,5,wkZ-Math.cos(wkAng)*8);\n      camera.lookAt(wkX+Math.sin(wkAng)*3,1.5,wkZ+Math.cos(wkAng)*3);","      CRX.camFix();var _wy=wkG.position.y;if(camAng===null)camAng=wkAng;camAng+=Math.atan2(Math.sin(wkAng-camAng),Math.cos(wkAng-camAng))*0.09;\n      var _wd=4.6;while(_wd>1.6&&!CRX.free(wkX-Math.sin(camAng)*_wd,wkZ-Math.cos(camAng)*_wd))_wd-=.4;camera.position.set(wkX-Math.sin(camAng)*_wd,_wy+2.05,wkZ-Math.cos(camAng)*_wd);\n      camera.lookAt(wkX+Math.sin(camAng)*2.5,_wy+1.35,wkZ+Math.cos(camAng)*2.5);")
+R("      camera.position.set(wkX-Math.sin(wkAng)*8,5,wkZ-Math.cos(wkAng)*8);\n      camera.lookAt(wkX+Math.sin(wkAng)*3,1.5,wkZ+Math.cos(wkAng)*3);","      CRX.camFix();var _wy=wkG.position.y;if(camAng===null)camAng=wkAng;camAng+=Math.atan2(Math.sin(wkAng-camAng),Math.cos(wkAng-camAng))*0.09;\n      var _st=Math.abs(wkX-stadiumSX)<72&&Math.abs(wkZ-stadiumSZ)<56,_wd=_st?8:4.6;while(_wd>1.6&&!CRX.free(wkX-Math.sin(camAng)*_wd,wkZ-Math.cos(camAng)*_wd))_wd-=.4;camera.position.set(wkX-Math.sin(camAng)*_wd,_wy+2.05,wkZ-Math.cos(camAng)*_wd);\n      camera.lookAt(wkX+Math.sin(camAng)*2.5,_wy+1.35,wkZ+Math.cos(camAng)*2.5);")
 R("    init: init,\n    resume: resume,","    init: init,\n    nodes:function(){return ctx&&!muted?{c:ctx,g:masterGain}:null;},\n    resume: resume,")
 F("function radioChange(","function radioChange(dir){var n=CRX.radioST.length;radioIdx=(radioIdx+dir+n)%n;CRX.radio(radioIdx);}")
 F("function radioToggle(","function radioToggle(){CRX.radio(radioPlaying?-1:radioIdx%CRX.radioST.length);}")
@@ -140,6 +141,15 @@ R("if(!onFoot) checkWanted(kmh);","if(!onFoot&&!CRX.racing()) checkWanted(kmh);"
 # ecrã inteiro
 R("function C30DH(){return window.innerHeight<=500?0:150;}","function C30DH(){return 0;}")
 R("camera2=new THREE.PerspectiveCamera(65,1,0.1,2200);","camera2=new THREE.PerspectiveCamera(65,1,0.3,3200);CRX.aniso=4;")
+# dois jogadores
+R("function setSplitMode(mode){\n  splitMode=mode;","function setSplitMode(mode){\n  splitMode=mode;CRX.split&&CRX.split(mode);")
+R("      camera2.position.set(p2X-Math.sin(p2Ang)*12,p2CarGroup.position.y+6,p2Z-Math.cos(p2Ang)*12);\n      camera2.lookAt(p2X+Math.sin(p2Ang)*4,p2CarGroup.position.y+1.5,p2Z+Math.cos(p2Ang)*4);","      window._c2a=window._c2a===undefined?p2Ang:_c2a+Math.atan2(Math.sin(p2Ang-_c2a),Math.cos(p2Ang-_c2a))*0.11;CRX.cam(camera2,p2X,p2CarGroup.position.y,p2Z,p2Ang,_c2a,fisP2.spd,false,CRX.prog.cam===3?0:CRX.prog.cam,window._c2s=window._c2s||{f:65});")
+R("      camera2.position.set(p2WkX-Math.sin(p2WkAng)*8,5,p2WkZ-Math.cos(p2WkAng)*8);\n      camera2.lookAt(p2WkX+Math.sin(p2WkAng)*3,1.5,p2WkZ+Math.cos(p2WkAng)*3);","      camera2.position.set(p2WkX-Math.sin(p2WkAng)*4.8,p2WkG.position.y+2.05,p2WkZ-Math.cos(p2WkAng)*4.8);\n      camera2.lookAt(p2WkX+Math.sin(p2WkAng)*2.5,p2WkG.position.y+1.35,p2WkZ+Math.cos(p2WkAng)*2.5);")
+# corrida na pista: volta contada de verdade, ultrapassagens e choques
+F("function updateRace(","function updateRace(){CRX.raceStep(PASSO);}")
+F("function getRacePosition(","function getRacePosition(){return CRX.racePos();}")
+R("  showMsg('🏁 CORRIDA INICIADA!\\n6 ADVERSÁRIOS • 3 VOLTAS\\nPrémios: 1º=EUR 3000  2º=EUR 1500  3º=EUR 800',4000);","  CRX.raceInit();")
+R("      ra.g.position.x=tCX+Math.cos(ra.angle)*tRX;\n      ra.g.position.z=tCZ+Math.sin(ra.angle)*tRZ;","      ra.g.position.x=tCX+Math.cos(ra.angle)*tRX;\n      ra.g.position.z=tCZ+Math.sin(ra.angle)*tRZ;if(_frameCount%2===0)ra.C.wheels.forEach(function(w){w.rotation.x=(w.rotation.x+.9)%6.2832;});")
 # mercado de carros
 CUT("mkB(mX,7,mZ,46,14,36","addCol(mX,mZ,23,18);","CRX.market(mX,mZ);\n")
 R("roadEW(mZ+10,mX,80);","mkP(mX+8,0.012,mZ+34,64,32,mTarmac);")
@@ -163,6 +173,7 @@ CUT("// Passeio / relva à volta da esquadra","// Add collision for station","CR
 # estádio
 CUT("  // ── BASE ESCURA sob todo o estádio","  // ── RELVADO com riscas","  CRX.stadium(sx,sz);\n")
 CUT("  // ── BANCADAS — escalonadas","  // Estrada de acesso ao estadio")
+CUT("  // ── RELVADO com riscas","  // Balizas — postes","  CRX.pitch(sx,sz);\n")
 R("roadNS(sx,-68,100);","roadNS(sx,-59,118);")
 # lojas históricas, porto
 F("function historicShop(","function historicShop(x,z,col){CRX.hist(x,z,col);addCol(x,z,5,4);}")

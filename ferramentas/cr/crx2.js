@@ -57,7 +57,7 @@ X.flush=function(scene){
 X.nBatches=function(){return nB;};
 // ═══ ESTRADAS ═══
 var RD=[];X.RD=RD; // {ax:'z'|'x', c, a, b, w, t, sw}
-X.road=function(ax,c,mid,len,w,t,sw){var a=mid-len/2,b=mid+len/2;for(var i=0;i<RD.length;i++){var r=RD[i];if(r.ax===ax&&r.c===c&&r.w===w&&r.t===t&&a<=r.b+.5&&b>=r.a-.5){r.a=Math.min(a,r.a);r.b=Math.max(b,r.b);return;}}RD.push({ax:ax,c:c,a:a,b:b,w:w,t:t||1,sw:sw===undefined?3:sw});};
+X.road=function(ax,c,mid,len,w,t,sw){t=t||1;var a=mid-len/2,b=mid+len/2;for(var i=RD.length-1;i>=0;i--){var r=RD[i];if(r.ax===ax&&r.c===c&&r.w===w&&r.t===t&&a<=r.b+.5&&b>=r.a-.5){a=Math.min(a,r.a);b=Math.max(b,r.b);RD.splice(i,1);}}RD.push({ax:ax,c:c,a:a,b:b,w:w,t:t,sw:sw===undefined?3:sw});};
 function sub(iv,a,b){var o=[];iv.forEach(function(q){if(b<=q[0]||a>=q[1]){o.push(q);return;}if(a>q[0])o.push([q[0],a]);if(b<q[1])o.push([b,q[1]]);});return o;}
 X.STR=[];X.NODES=[];X.SEG=[];X.VS=[];X.GAPS=[['z',0,60,260],['z',0,632,1108],['z',60,52,264]];
 X.buildRoads=function(){
@@ -65,7 +65,7 @@ X.buildRoads=function(){
   RD.forEach(function(r,ri){
     var P=RD.filter(function(q){return q.ax!==r.ax&&q.a<=r.c+r.w/2-.1&&q.b>=r.c-r.w/2+.1&&q.c>=r.a-q.w/2&&q.c<=r.b+q.w/2;}),iv=[[r.a,r.b]];
     r.X=P;P.forEach(function(q){iv=sub(iv,q.c-q.w/2,q.c+q.w/2);});
-    iv.forEach(function(s){if(s[1]-s[0]<14)return;X.SEG.push({r:r,a:s[0],b:s[1]});});
+    iv.forEach(function(s){if(s[1]-s[0]<5)return;X.SEG.push({r:r,a:s[0],b:s[1]});});
     X.GAPS.forEach(function(g){if(g[0]===r.ax&&g[1]===r.c)iv=sub(iv,g[2],g[3]);});
     iv.forEach(function(s){if(s[1]-s[0]<.3)return;var A0=P.some(function(q){return Math.abs(q.c+q.w/2-s[0])<.1;}),B0=P.some(function(q){return Math.abs(q.c-q.w/2-s[1])<.1;});if(s[1]-s[0]>14)X.VS.push({r:r,a:s[0],b:s[1],A:A0,B:B0});
       var n=Math.max(1,Math.ceil((s[1]-s[0])/60));

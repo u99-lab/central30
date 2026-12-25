@@ -227,7 +227,7 @@ X.car=function(col,type,o){
     R.lR=box(.52,.10,.26,lr,.31,ty+.05,bz);R.lB=box(.52,.10,.26,lb,-.31,ty+.05,bz);g.add(R.lR,R.lB);}
   if(D.taxi){var tm=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a0,emissiveIntensity:.8,roughness:.4});g.add(box(.42,.13,.16,tm,0,1.56,-.1));}
   if(D.neon){var nm=new THREE.MeshBasicMaterial({map:glowTex(),color:0xd020ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.95});var n=new THREE.Mesh(qG,nm);n.scale.set(3.6,1,6.2);n.position.y=.06;n.renderOrder=3;g.add(n);R.neon=n;}
-  g.userData.car=R;return R;};
+  Object.defineProperty(g.userData,'car',{value:R,enumerable:false,writable:true,configurable:true});Object.defineProperty(g,'clone',{value:function(){return X.ghost(R);},enumerable:false});return R;};
 X.setLights=function(R,head,tail,brake,rev,il,ir){var u=R.u;u.uL.value.set(head,tail,brake,rev);u.uI.value.set(il||0,ir||0);};
 // ═══ PESSOAS ═══ (animadas na placa gráfica)
 var PV=['mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}',
