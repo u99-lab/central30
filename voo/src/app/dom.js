@@ -1,0 +1,11 @@
+// Construção segura de DOM: todo o texto entra como texto, nunca como marcação.
+export function h(t, a, ...c) { const [n, ...k] = t.split('.'), e = document.createElement(n || 'div'); if (k.length) e.className = k.join(' '); if (a != null && a !== false && (typeof a !== 'object' || a.nodeType || Array.isArray(a))) { c.unshift(a); a = null; } for (const i in a || {}) { const v = a[i]; if (v == null || v === false) continue; if (i.startsWith('on')) e.addEventListener(i.slice(2), v); else if (i === 'style') Object.assign(e.style, v); else if (i in e && !['list', 'type', 'min', 'max', 'step'].includes(i) && typeof v !== 'string') e[i] = v; else e.setAttribute(i, v === true ? '' : v); } put(e, c); return e; }
+export function put(e, ...c) { for (const x of c.flat(9)) if (x != null && x !== false) e.append(x.nodeType ? x : String(x)); return e; }
+export const bt = (t, on, cls = '', a = {}) => h('button.b' + (cls ? '.' + cls : ''), { type: 'button', onclick: on, ...a }, t);
+export const press = (b, v) => { const s = v ? 'true' : 'false'; if (b.getAttribute('aria-pressed') !== s) b.setAttribute('aria-pressed', s); }; export const text = (e, t) => { t = String(t); if (e.textContent !== t) e.textContent = t; };
+export function seg(L, v, on) { const e = h('div.seg'), B = L.map(([k, t]) => bt(t, () => { set(k); on(k); })), set = k => B.forEach((b, i) => press(b, L[i][0] === k)); e.append(...B); set(v); e.set = set; return e; }
+export const sel = (L, v, on, a = {}) => { const s = h('select', { onchange: e => on(e.target.value), ...a }, L.map(([k, t, d]) => h('option', { value: String(k), disabled: !!d }, t))); s.value = String(v); return s; };
+export const sw = (t, v, on) => h('label.sw', h('span', t), h('input', { type: 'checkbox', checked: !!v, onchange: e => on(e.target.checked) }));
+let rid = 0; export const range = (t, v, a, b, st, on, fmt = x => x) => { const o = h('span.num', fmt(v)), i = h('input', { type: 'range', min: a, max: b, step: st, id: 'r' + ++rid, oninput: e => { const x = +e.target.value; o.textContent = fmt(x); on(x); } }); i.value = v; return h('label', { for: i.id }, h('span.row.n', h('span.sp', t), o), i); };
+
+export const pt = t => String(t).replace('.', ',');

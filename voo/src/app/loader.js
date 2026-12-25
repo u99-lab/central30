@@ -1,0 +1,17 @@
+// Carregamento com limite de tempo, novas tentativas, progresso real e registo de recursos em falta.
+export class Loader {
+  constructor() { this.n = 0; this.ok = 0; this.bytes = 0; this.miss = new Map(); this.active = 0; this.wait = []; this.max = 10; this.onfail = null; this.ix = null; this.pk = new Map(); }
+  slot() { if (this.active < this.max) { this.active++; return Promise.resolve(); } return new Promise(r => this.wait.push(r)); } free() { const w = this.wait.shift(); if (w) w(); else this.active--; }
+  /** Edição empacotada: índice dos mosaicos agrupados em data/q/N.bin (ver tools/pack.mjs). */
+  async packs(url) { this.ix = new Map(Object.entries(await this.json(url, { timeout: 45000 }))); }
+  pack(n) { let p = this.pk.get(n); if (p) this.pk.delete(n); else { p = this.raw(`data/q/${n}.bin`, { timeout: 60000 }); p.catch(() => this.pk.delete(n)); } this.pk.set(n, p); if (this.pk.size > 14) this.pk.delete(this.pk.keys().next().value); return p; }
+  async get(url, o) { const e = this.ix && url.startsWith('data/') && this.ix.get(url.slice(5)); if (!e) return this.raw(url, o); const b = await this.pack(e[0]); return b.slice(e[1], e[1] + e[2]); }
+  /** Devolve ArrayBuffer. Erros 404 não são repetidos. */
+  async raw(url, o = {}) {
+    this.n++; await this.slot(); try {
+      let last; for (let i = 0; i < (o.tries || 3); i++) { const c = new AbortController(), t = setTimeout(() => c.abort(), o.timeout || 20000); try { const r = await fetch(url, { signal: c.signal }); if (r.status === 404) { const e = new Error(`Recurso inexistente: ${url}`); e.final = true; throw e; } if (!r.ok) throw new Error(`Erro ${r.status} em ${url}`); const b = await r.arrayBuffer(); this.ok++; this.bytes += b.byteLength; this.miss.delete(url); return b; } catch (e) { last = e.name === 'AbortError' ? new Error(`Tempo esgotado: ${url}`) : e; if (e.final) break; await new Promise(r => setTimeout(r, 350 * 2 ** i)); } finally { clearTimeout(t); } }
+      this.miss.set(url, last.message); this.onfail?.(url, last); throw last;
+    } finally { this.free(); }
+  }
+  async json(url, o) { return JSON.parse(new TextDecoder().decode(await this.get(url, o))); }
+}

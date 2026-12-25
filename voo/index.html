@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>World Flight Simulator</title>
+<meta name="wfs-pacotes" content="data/p-index.json">
+<meta name="claude:search" content="A 3D browser flight simulator in European Portuguese. Fly a Cessna 172 or an Airbus A320neo between real airports with satellite imagery, real terrain, live physics, interactive cockpits, weather, air traffic control, missions, a career and replays. Works with touch, keyboard, mouse or gamepad.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#101416">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="-1" aria-label="Vista do simulador"></canvas>
+<div id="boot" style="position:fixed;inset:0;display:grid;align-content:end;padding:0 6vw 9vh;background:#101416"><h2>World Flight Simulator</h2><p>A carregar o simulador…</p></div>
+<div id="rot">Rode o aparelho para a horizontal para voar com mais espaço.</div>
+<noscript><p style="position:fixed;inset:auto 0 0;padding:20px">O simulador precisa de JavaScript.</p></noscript>
+<script type="module" src="src/app/main.js"></script>
+</body>
+</html>
