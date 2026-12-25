@@ -31,7 +31,7 @@ export class Flight {
     this.go0();
   }
   /** O jogador pediu potência: solta o travão esquecido, ou explica por que o avião não anda. */
-  go0() { const s = this.s, p = s.a.p, f = s.a.f, on = p.thr > .25; if (on && !this.pw && f.onGround && f.gs < .5) { if (s.held && s.realism < 2) { p.park = false; this.app.ui.toast('Travão de estacionamento solto', 'bom'); } else if (s.held) this.app.ui.toast('O travão de estacionamento está posto', 'mau'); else if (!s.landed && !f.eng.some(e => e.run)) this.app.ui.toast(s.stand ? 'Os motores estão desligados: toque em «Voar já» ou «Sair da porta»' : 'Os motores estão desligados: abra «Listas» e toque em «Arranque assistido»', 'mau'); } this.pw = on; }
+  go0() { const s = this.s, p = s.a.p, f = s.a.f, on = p.thr > .15; if (on && !this.pw && f.onGround && f.gs < .5) { if (s.held && s.realism < 2) { p.park = false; this.app.ui.toast('Travão de estacionamento solto', 'bom'); } else if (s.held) this.app.ui.toast('O travão de estacionamento está posto', 'mau'); else if (!s.landed && !f.eng.some(e => e.run)) this.app.ui.toast(s.stand ? 'Os motores estão desligados: toque em «Voar já» ou «Sair da porta»' : 'Os motores estão desligados: abra «Listas» e toque em «Arranque assistido»', 'mau'); } this.pw = on; }
   /** Depois de o avião mudar de sítio de repente: câmara no cockpit e terreno à volta. */
   placed() { this.pw = false; this.auto0 = null; this.last = {}; this.w.around(this.s.a.f.lla[0], this.s.a.f.lla[1]); this.app.cam('cockpit'); }
   throttle(v) { const a = this.s?.a; if (!a || this.s.cop || this.s.autoG) return; if (a.ap.athr) { a.ap.athr = false; this.app.ui.toast('Potência automática desligada'); } a.p.toga = false; a.p.thr = clamp(v, 0, 1); }

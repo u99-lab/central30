@@ -11,7 +11,7 @@ class App {
   detect() { const c = document.createElement('canvas'), gl = c.getContext('webgl2'); if (!gl) return null; const x = gl.getExtension('WEBGL_debug_renderer_info'), n = x ? String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ''; this.gpu = n || 'desconhecida'; const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE); gl.getExtension('WEBGL_lose_context')?.loseContext(); if (/swiftshader|llvmpipe|software|basic render/i.test(n) || mx < 4096) return 'minimo'; const tc = matchMedia('(pointer:coarse)').matches; if (tc) return Math.min(screen.width, screen.height) < 700 ? 'baixo' : 'medio'; return /nvidia|geforce|rtx|radeon (rx|pro)|apple m\d/i.test(n) ? 'alto' : 'medio'; }
   /** Níveis que o modo automático pode usar neste aparelho. Em tablets e telemóveis não passa de «Alto»: a memória do navegador é curta. */
   autoMax() { return matchMedia('(pointer:coarse)').matches ? 'alto' : 'ultra'; }
-  autoKey() { return [this.gpu, Math.min(devicePixelRatio || 1, 2), Math.round(screen.width * screen.height / 1e5), this.set.fps || 60, 'g2'].join('|'); }
+  autoKey() { return [this.gpu, Math.min(devicePixelRatio || 1, 2), Math.round(screen.width * screen.height / 1e5), this.set.fps || 60, 'g3'].join('|'); }
   /** Mede imagens reais do jogo e escolhe o nível mais bonito que cabe no tempo de cada imagem, com folga para o voo. */
   async medir() {
     const S = this.world.stage, Q = Object.keys(QUALITY), top = Q.indexOf(this.autoMax()), lim = 1000 / (this.set.fps || 60) * .58, R = this.mede = {}; let i = Math.min(top, Q.indexOf(this.detect0)), best = -1; const T0 = performance.now(); this.busy = true; S.boost = 30;
