@@ -112,11 +112,12 @@ html,body{max-width:100%;overflow-x:hidden}
 /* Mais espaço para o jogo: em telemóveis e ecrãs baixos a barra de cima esconde-se sozinha (☰ volta a mostrá-la) */
 #c30barTog{display:none}
 @media (max-width:700px),(max-height:520px),(pointer:coarse){
- .play-view .play-bar{position:absolute;left:0;right:0;top:0;z-index:13;transform:translateY(-100%);transition:transform .25s}
+ .play-view{--bar-safe:env(safe-area-inset-top,0px);--bar-height:calc(48px + var(--bar-safe))}
+ .play-view .play-bar{height:var(--bar-height);padding-top:var(--bar-safe);position:absolute;left:0;right:0;top:0;z-index:13;transform:translateY(-100%);transition:transform .25s}
  .play-view.c30bar .play-bar{transform:none}
  .play-view .game-frame{height:100%}
- #c30barTog{display:block;position:absolute;z-index:14;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);background:#0d1418cc;color:#dfe8e0;border:1px solid #ffffff30;border-radius:0 0 10px 10px;padding:2px 14px 4px;font:700 14px system-ui;line-height:1;cursor:pointer}
- .play-view.c30bar #c30barTog{top:calc(env(safe-area-inset-top,0px) + 50px)}
+ #c30barTog{display:block;position:absolute;z-index:14;top:0;left:50%;transform:translateX(-50%);transition:transform .25s,padding-top .25s;background:#0d1418cc;color:#dfe8e0;border:1px solid #ffffff30;border-radius:0 0 10px 10px;padding:calc(2px + var(--bar-safe)) 14px 4px;font:700 14px system-ui;line-height:1;cursor:pointer}
+ .play-view.c30bar #c30barTog{transform:translate(-50%,var(--bar-height));padding-top:2px}
 }
 </style>
 <style id="c30xfix">/* botões de fechar (X) sempre redondos e centrados, mesmo com títulos compridos ou em iPad/telemóvel */
