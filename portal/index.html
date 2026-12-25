@@ -74,6 +74,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
  function openPortal(html){
    const page=document.createElement('template');
    page.innerHTML=html;
+   // O jogo dos camiões usa aqui a mesma capa que na Central 30 e na MAX
+   const truck=page.content.querySelector('.proj[href="../camiao/"] .pi');
+   if(truck){const img=document.createElement('img');img.src='../img/t/et.jpg';img.alt='';img.style.objectFit='cover';truck.replaceWith(img);}
    document.body.replaceChildren(page.content);
    for(const old of document.body.querySelectorAll('script')){
     const script=document.createElement('script');script.textContent=old.textContent;old.replaceWith(script);
