@@ -49,8 +49,8 @@ var VH='varying vec3 vWP;varying vec3 vWN;\n';
 var VB='\nvec4 _wp=vec4(transformed,1.);vec3 _wn=objectNormal;\n#ifdef USE_INSTANCING\n_wp=instanceMatrix*_wp;_wn=mat3(instanceMatrix)*_wn;\n#endif\nvWP=(modelMatrix*_wp).xyz;vWN=normalize(mat3(modelMatrix)*_wn);\n';
 function patch(m,key,fn){
   m.onBeforeCompile=function(s){s.uniforms.uT=X.t;s.uniforms.uWet=X.wet;s.uniforms.uNight=X.night;s.uniforms.uRain=X.rain;s.uniforms.tNz={value:NZ};
-    s.vertexShader=VH+s.vertexShader.replace('#include <project_vertex>',VB+'#include <project_vertex>');
-    s.fragmentShader='uniform float uT,uWet,uNight,uRain;uniform sampler2D tNz;\n'+VH+s.fragmentShader; fn(s);};
+    s.vertexShader='\n'+s.vertexShader.replace('#include <project_vertex>',VB+'#include <project_vertex>');s.fragmentShader='\n'+s.fragmentShader; fn(s);
+    s.vertexShader=VH+s.vertexShader;s.fragmentShader='uniform float uT,uWet,uNight,uRain;uniform sampler2D tNz;\n'+VH+s.fragmentShader;};
   m.customProgramCacheKey=function(){return 'crx'+key;};return m;}
 function rep(s,k,a,b){if(s[k].indexOf(a)<0){console.warn('CRX: sem '+a);return;}s[k]=s[k].replace(a,b);}
 X.patch=patch;X.rep=rep;
@@ -253,7 +253,7 @@ var PG={};X.personGeo=function(k,lo){var n='p'+k+(lo?'_':'');if(!PG[n])PG[n]=sim
 X.personMatI=function(){return pmat(1);};
 // profundidade (sombra) com a mesma pose
 X.person=function(k,c){var m=pmat(0),u=m.userData.u;var me=new THREE.Mesh(X.personGeo(k||0),m);me.castShadow=true;me.receiveShadow=true;me.frustumCulled=false;
-  var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});dm.onBeforeCompile=function(s){s.uniforms.uA=u.uA;s.uniforms.uG=u.uG;s.uniforms.uE=u.uE;s.vertexShader='attribute vec2 aW;uniform vec4 uA,uG;uniform vec3 uE;'+PV+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position,_n=normal;pose(transformed,_n,aW.x,aW.y,uA,uG,uE);');};dm.customProgramCacheKey=function(){return 'crxpd';};me.customDepthMaterial=dm;
+  var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});dm.onBeforeCompile=function(s){s.uniforms.uA=u.uA;s.uniforms.uG=u.uG;s.uniforms.uE=u.uE;s.vertexShader='attribute vec2 aW;uniform vec4 uA,uG;uniform vec3 uE;'+PV+'\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position,_n=normal;pose(transformed,_n,aW.x,aW.y,uA,uG,uE);');};dm.customProgramCacheKey=function(){return 'crxpd';};me.customDepthMaterial=dm;
   me.userData.u=u;me.col=function(o){for(var q in o)u[q].value.set(o[q]).convertSRGBToLinear();};if(c)me.col(c);
   me.walk=function(ph,am,run){var s=Math.sin(ph),co=Math.cos(ph);u.uG.value.set(-s*am*.62,s*am*.62,Math.max(0,co)*am*1.05+.04,Math.max(0,-co)*am*1.05+.04);u.uA.value.set(s*am*.55,-s*am*.55,-.15-am*.3-(run||0)*.9,-.15-am*.3-(run||0)*.9);u.uE.value.set((run||0)*.2+.02,0,0);};me.walk(0,0,0);
   return me;};

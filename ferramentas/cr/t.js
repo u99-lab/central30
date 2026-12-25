@@ -1,0 +1,10 @@
+// uso: node t.js nome "js a correr" [w h] ; tira fotografia depois de preparar a cena
+const {chromium}=require('playwright');(async()=>{const J=JSON.parse(process.argv[2]);const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:J.w||1120,height:J.h||630}});let n=0;p.on('console',m=>{if(['error','warning'].includes(m.type())&&n++<14&&!/cdnjs|ERR_|GPU stall/.test(m.text()))console.log(m.type(),m.text().slice(0,700));});p.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n').slice(1,4).join(' | ')));
+const t0=Date.now();await p.goto('http://localhost:8123/jogos/cr.html',{waitUntil:'load',timeout:90000});console.log('load',Date.now()-t0);
+await p.waitForFunction(()=>window.CRX&&CRX.ready&&CRX.waiting()===0,{timeout:60000}).catch(e=>console.log('sem ready',e.message.slice(0,80)));console.log('ready',Date.now()-t0);
+await p.evaluate(()=>{window._RAF=window.requestAnimationFrame;window.requestAnimationFrame=f=>0;skipTrailer();window._gameStarted=true;document.getElementById('trailer-overlay').style.display='none';setGraphicsQuality(2);});
+await p.waitForTimeout(900);
+for(const s of J.s){const r=await p.evaluate(s=>{try{return eval(s.js||'0');}catch(e){return 'EVAL '+e.message+(e.stack||'').slice(0,300);}},s);if(r)console.log(s.n,JSON.stringify(r));
+ if(s.n){const i=await p.evaluate(s=>{renderer.info.autoReset=false;renderer.info.reset();const t=performance.now();for(let k=0;k<(s.steps||2);k++)passoJogo(true);if(s.cam){camera.position.set(...s.cam);camera.lookAt(...s.look);window._trailerFocus={x:s.look[0],z:s.look[2]};window._crxLit=0;updateDayNight();CRX.frame(0,camera);window._trailerFocus=null;}else{window._crxLit=0;updateDayNight();CRX.frame(.016);}const g=renderer.info.render;return [g.calls,g.triangles,Math.round(performance.now()-t)];},s);await p.screenshot({path:'shots/'+s.n+'.png'});console.log(s.n,i.join(' '));}}
+await b.close()})()
