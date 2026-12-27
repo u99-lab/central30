@@ -315,7 +315,48 @@ html.reduce-motion .spot-art{transform:none}
 
 /* a estrela de favorito fica por cima do texto do cartão: tocar em qualquer parte dela marca o favorito (antes a parte de baixo abria o jogo) */.cc .fav{position:relative;z-index:4}
 /* o símbolo do cabeçalho é o mesmo desenho do ícone guardado no ecrã principal (com o selo MAX), por isso o selo à parte deixa de ser preciso */.brand b{background:url(max/favicon-original-fixed.svg?v=max6) center/100% 100% no-repeat!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;font-size:0!important;border-radius:13px;overflow:hidden}.brand i{display:none!important}
-/* atalhos com os ícones verdadeiros de cada site */.c30sug-c[href="./"] .c30sug-i{background-image:url(favicon.svg?v=c30b)!important;background-color:transparent!important;background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important;color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;overflow:hidden}.c30sug-c[href="aprender/"] .c30sug-i{background-image:url(aprender/favicon.svg?v=a1)!important;background-color:transparent!important;background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important;color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;overflow:hidden}</style><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://u99-lab.github.io/central30/#site", "name": "Central 30", "alternateName": ["Central30", "Central 30 Jogos"], "url": "https://u99-lab.github.io/central30/", "inLanguage": "pt-PT"}, {"@type": "CollectionPage", "name": "Central 30 MAX", "url": "https://u99-lab.github.io/central30/max/", "description": "47 jogos 3D da Central 30 para jogar no browser.", "isPartOf": {"@id": "https://u99-lab.github.io/central30/#site"}, "inLanguage": "pt-PT"}]}</script></head>
+/* atalhos com os ícones verdadeiros de cada site */.c30sug-c[href="./"] .c30sug-i{background-image:url(favicon.svg?v=c30b)!important;background-color:transparent!important;background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important;color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;overflow:hidden}.c30sug-c[href="aprender/"] .c30sug-i{background-image:url(aprender/favicon.svg?v=a1)!important;background-color:transparent!important;background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important;color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;overflow:hidden}</style><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://u99-lab.github.io/central30/#site", "name": "Central 30", "alternateName": ["Central30", "Central 30 Jogos"], "url": "https://u99-lab.github.io/central30/", "inLanguage": "pt-PT"}, {"@type": "CollectionPage", "name": "Central 30 MAX", "url": "https://u99-lab.github.io/central30/max/", "description": "47 jogos 3D da Central 30 para jogar no browser.", "isPartOf": {"@id": "https://u99-lab.github.io/central30/#site"}, "inLanguage": "pt-PT"}]}</script><style id="c30-responsive-buttons">
+.play-bar .bar-left{flex:1 1 0;min-width:0}
+.play-bar .playing-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.play-bar .back,.play-bar .bar-actions,.play-bar button,.play-bar svg{flex:none}
+.play-bar .back,.play-bar .bar-actions button{justify-content:center;min-width:36px;min-height:36px;white-space:nowrap}
+.play-bar .back{min-width:36px}
+.play-bar .bar-actions{gap:6px}
+.play-view #c30barTog{min-width:48px;min-height:30px}
+.dialog .setting{flex-wrap:wrap;row-gap:8px}
+.dialog .setting input[type=range]{min-height:28px;max-width:100%}
+.dialog .setting input[type=checkbox]{width:22px;height:22px;flex:none}
+@media(max-width:1050px){
+ .play-bar .session-time,.play-bar .live-label,.play-bar .button-label,.play-bar .bar-divider{display:none}
+ .play-bar,.play-bar .bar-left{gap:6px}
+ .play-bar .bar-actions button:not(.keep-chip){width:38px;padding:0}
+}
+@media(max-width:760px){
+ .play-view .play-bar{padding-inline:6px;gap:2px}
+ .play-bar .back span{display:none}
+ .play-bar .back{padding:0;width:38px}
+ .play-bar .bar-actions{gap:2px}
+ .play-bar .bar-actions .keep-chip{padding-inline:7px;font-size:12px}
+}
+@media(max-width:540px){
+ .play-bar .playing-title{display:none}
+ .play-bar .bar-actions #c30openBar,.play-bar .bar-actions #c30chatChipBar{display:flex;align-items:center;font-size:0;padding:0;width:40px;height:38px;gap:0}
+ #c30openBar::before{content:"🌐";font-size:17px}
+ #c30chatChipBar::before{content:"💬";font-size:17px}
+}
+
+.spot .dots{gap:0;margin-top:12px;flex-wrap:wrap}
+.spot .dots button{display:grid;place-items:center;flex:1 1 24px;min-width:24px;max-width:44px;height:30px;padding:0;background:transparent}
+.spot .dots button::before{content:'';width:78%;height:6px;background:#ffffff55;border-radius:6px}
+.spot .dots button.on::before{background:white}
+@media(max-width:380px){
+ .rail .nav{gap:0;left:5px;right:5px;padding:4px}
+ .rail .nav button{padding-inline:3px}
+ .rail .top-right{gap:4px}
+ .rail .keep-chip{padding-inline:6px;font-size:12px}
+}
+</style>
+</head>
 <body><noscript><section style="max-width:760px;margin:40px auto;padding:0 16px;color:#fff;font-family:system-ui,sans-serif;line-height:1.5"><h1>Central 30 MAX</h1><p>Central 30 MAX: 47 jogos 3D para jogar no browser, sem instalar nada, sozinho ou online numa sala com amigos. Os 28 da Central 30 e 19 de Arcade, rápidos de jogar: Táxi, Polícias e Ladrões, Kart, Comboio, Pesca, Vólei de Praia com corte-bala, Bowling, Motocross e mais.</p><p>Ativa o JavaScript para jogar.</p></section></noscript><div id="bd"><i></i><i></i></div>
 <div id="c30gate">
 <form id="c30gateForm" autocomplete="off">
@@ -372,7 +413,7 @@ html.reduce-motion .spot-art{transform:none}
 <section id="gameGrid" aria-label="Jogos"></section>
 <footer class="foot"><span></span><div class="foot-right"><button id="controlsLink"><kbd>F1</kbd>Guia de jogo</button><span>CENTRAL 30 MAX · 1.0</span></div></footer>
 </main>
-<section class="play-view" id="playView" hidden><header class="play-bar"><div class="bar-left"><button class="back" id="backButton"><svg viewBox="0 0 24 24"><path d="m13 5-7 7 7 7M6 12h15"/></svg><span>Início</span></button><span class="bar-divider"></span><span class="playing-title" id="playingTitle"></span><span class="live-label">EM JOGO</span></div><div class="bar-actions"><span class="session-time" id="sessionTime">00:00</span><button id="pauseButton" title="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span class="button-label" id="pauseLabel">Pausa</span></button><button id="helpButton" title="Controlos (F1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5m0 3v.1"/></svg></button><button id="gameSettings" title="Definições"><svg viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><button id="fullscreenButton" title="Ecrã inteiro"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div></header><button id="pausedBadge" hidden>Ⅱ Em pausa · Continuar ↗</button><button id="c30barTog" type="button" aria-label="Mostrar a barra (voltar, pausa, definições)">☰</button><iframe id="gameFrame" class="game-frame" title="Jogo Central 30" allow="fullscreen; autoplay; gamepad" referrerpolicy="no-referrer"></iframe><div id="loader" class="loader" hidden><div class="loader-mark">30</div><div class="loading-line"></div><p id="loadingTitle">A PREPARAR O JOGO</p></div></section>
+<section class="play-view" id="playView" hidden><header class="play-bar"><div class="bar-left"><button class="back" id="backButton" aria-label="Voltar à coleção"><svg viewBox="0 0 24 24"><path d="m13 5-7 7 7 7M6 12h15"/></svg><span>Início</span></button><span class="bar-divider"></span><span class="playing-title" id="playingTitle"></span><span class="live-label">EM JOGO</span></div><div class="bar-actions"><span class="session-time" id="sessionTime">00:00</span><button id="pauseButton" title="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span class="button-label" id="pauseLabel">Pausa</span></button><button id="helpButton" title="Controlos (F1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5m0 3v.1"/></svg></button><button id="gameSettings" title="Definições"><svg viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><button id="fullscreenButton" title="Ecrã inteiro"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div></header><button id="pausedBadge" hidden>Ⅱ Em pausa · Continuar ↗</button><button id="c30barTog" type="button" aria-label="Mostrar a barra (voltar, pausa, definições)">☰</button><iframe id="gameFrame" class="game-frame" title="Jogo Central 30" allow="fullscreen; autoplay; gamepad" referrerpolicy="no-referrer"></iframe><div id="loader" class="loader" hidden><div class="loader-mark">30</div><div class="loading-line"></div><p id="loadingTitle">A PREPARAR O JOGO</p></div></section>
 <dialog class="dialog" id="dialog"><div class="dialog-header"><h2 id="dialogTitle"></h2><button class="close" id="closeDialog" aria-label="Fechar">×</button></div><div class="dialog-body" id="dialogBody"></div></dialog><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script id="gameData" type="application/json">{}</script>
 <script id="engineData" type="application/json">{}</script>
