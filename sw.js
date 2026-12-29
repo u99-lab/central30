@@ -1,6 +1,6 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v381';
+const CACHE = 'central30-v382';
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
 let slowUntil = 0;
 function slowNet() { try { const c = self.navigator && self.navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || '') || (c.rtt && c.rtt > 400))) return true; } catch (_) {} return Date.now() < slowUntil; }
@@ -44,11 +44,11 @@ const CORE = [...START,
   'jogos/onze-de-elite.html', 'jogos/onze-de-elite.html?v=10', 'escola/index.html', 'escola/index.html?v=135',
   'corrida/index.html', 'corrida/index.html?v=131', 'joaquim-3d/index.html', 'joaquim-3d/index.html?v=134',
   'craques/index.html', 'craques/index.html?v=133', 'liga/index.html', 'liga/index.html?v=131',
-  'portugal/index.html', 'portugal/index.html?v=174', 'figueira/index.html', 'camiao/index.html', 'camiao/game.js?v=291226a', 'portugal/world/_paises.json', 'jogos/aa.html',
+  'portugal/index.html', 'portugal/index.html?v=174', 'figueira/index.html', 'camiao/index.html', 'camiao/game.js?v=291226b', 'portugal/world/_paises.json', 'jogos/aa.html',
   'jogos/rs.html', 'jogos/pr.html', 'jogos/pr.html?v=130', 'jogos/ab.html',
   'jogos/ab.html?v=135', 'voo/index.html', 'jogos/bf.html', 'jogos/bf.html?v=15',
-  'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/fb.html',
-  'jogos/fb.html?v=176', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
+  'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/cr.html?v=382', 'jogos/fb.html',
+  'jogos/fb.html?v=177', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
   'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=169', 'jogos/ns.html',
   'jogos/ns.html?v=181', 'jogos/be.html', 'jogos/bb.html','jogos/bb.html?v=3', 'jogos/be.html?v=182',
   'engines/r160.js', 'engines/r128.js', 'engines/r134.js', 'max/jogos/pe.html',
@@ -80,9 +80,81 @@ const CORE = [...START,
   'musica/drift-da-noite.mp3'
 ];
 
+// Interface, simulador e índices. As regiões 3D são guardadas quando visitadas.
+const FLIGHT = [
+  'voo/css/app.css',
+  'voo/data/a-index.json',
+  'voo/data/airports.json',
+  'voo/data/b-index.json',
+  'voo/data/borders.json',
+  'voo/data/cities.json',
+  'voo/data/freq.json',
+  'voo/data/navaids.json',
+  'voo/data/p-index.json',
+  'voo/data/t-corr.json',
+  'voo/data/t-index.json',
+  'voo/src/aircraft/a320.js',
+  'voo/src/aircraft/atr72.js',
+  'voo/src/aircraft/build.js',
+  'voo/src/aircraft/c172.js',
+  'voo/src/aircraft/kinds.js',
+  'voo/src/app/cameras.js',
+  'voo/src/app/dom.js',
+  'voo/src/app/flight.js',
+  'voo/src/app/globe.js',
+  'voo/src/app/hud.js',
+  'voo/src/app/input.js',
+  'voo/src/app/loader.js',
+  'voo/src/app/main.js',
+  'voo/src/app/pages.js',
+  'voo/src/app/store.js',
+  'voo/src/app/world.js',
+  'voo/src/audio/sound.js',
+  'voo/src/cockpit/atr.js',
+  'voo/src/cockpit/cabin.js',
+  'voo/src/cockpit/cockpit.js',
+  'voo/src/cockpit/controls.js',
+  'voo/src/cockpit/displays.js',
+  'voo/src/core/astro.js',
+  'voo/src/core/atmos.js',
+  'voo/src/core/geo.js',
+  'voo/src/game/atc.js',
+  'voo/src/game/failures.js',
+  'voo/src/game/ground.js',
+  'voo/src/game/modes.js',
+  'voo/src/game/replay.js',
+  'voo/src/game/session.js',
+  'voo/src/game/traffic.js',
+  'voo/src/game/warnings.js',
+  'voo/src/gfx/airport.js',
+  'voo/src/gfx/apron.js',
+  'voo/src/gfx/building.js',
+  'voo/src/gfx/city.js',
+  'voo/src/gfx/clouds.js',
+  'voo/src/gfx/core.js',
+  'voo/src/gfx/fleet.js',
+  'voo/src/gfx/fx.js',
+  'voo/src/gfx/planet.js',
+  'voo/src/gfx/sky.js',
+  'voo/src/gfx/stage.js',
+  'voo/src/sim/aircraft-data.js',
+  'voo/src/sim/aircraft.js',
+  'voo/src/sim/autopilot.js',
+  'voo/src/sim/copilot.js',
+  'voo/src/sim/engines.js',
+  'voo/src/sim/fdm.js',
+  'voo/src/sim/flightplan.js',
+  'voo/src/sim/systems.js',
+  'voo/src/sim/weather.js',
+  'voo/src/world/airfield.js',
+  'voo/src/world/heights.js',
+  'voo/src/world/names.js',
+  'voo/vendor/three.core.min.js',
+  'voo/vendor/three.module.min.js'
+];
 async function prepareOffline(cache) {
   // Primeiro as páginas, as miniaturas e as capas. Só depois os jogos mais pesados.
-  const queue = [...new Set([...START, ...PICTURES, ...CORE.slice(START.length)])];
+  const queue = [...new Set([...START, ...PICTURES, ...CORE.slice(START.length), ...FLIGHT])];
   const retry = [];
   let next = 0;
   async function save(path) {
@@ -115,7 +187,7 @@ self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     await prepareOffline(c);
-    for (const path of ['index.html','max/index.html','aprender/index.html']) {
+    for (const path of ['index.html','max/index.html','aprender/index.html','portal/index.html']) {
       if (!await c.match(new URL(path, self.registration.scope).href)) throw new Error('Offline shell unavailable: ' + path);
     }
     await self.skipWaiting();

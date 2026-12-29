@@ -37,7 +37,8 @@ export class Weather {
   at(lat, lon, alt, agl, ms, o = {}) {
     const w = this.surface(lat, lon, this.tmp || (this.tmp = {})), hg = Math.max(agl, 1.5), low = clamp(Math.log(Math.min(hg, 600) / 0.05) / Math.log(10 / 0.05), 0.4, 1.75);
     const jet = 55 * KT * smooth(3000, 11000, alt) * (0.35 + 1.1 * sphNoise(lat, lon, 8, this.seed + 31, this.t / 20000)) * smooth(0.05, 0.6, Math.abs(Math.sin(2 * lat))) * (this.mode === 'limpo' ? 0.6 : 1), sp = w.kt * KT * low * (1 - 0.5 * smooth(3000, 9000, alt)), a = (w.dir + 25 * smooth(100, 1500, agl)) * D2R;
-    o.n = -Math.cos(a) * sp; o.e = -Math.sin(a) * sp + jet; o.d = 0; const cb = w.base + (alt - agl) * 0, inCloud = agl > w.base && agl < w.top ? w.cov : 0;
+    o.n = -Math.cos(a) * sp; o.e = -Math.sin(a) * sp + jet; o.d = 0; const edge = clamp((w.top-w.base)*.16, 15, 110);
+    const inCloud = w.cov * smooth(w.base-edge, w.base+edge, agl) * (1-smooth(w.top-edge, w.top+edge, agl));
     o.sig = (w.turb * 1.4 * (0.35 + 0.65 * (1 - smooth(1500, 5000, agl))) + w.kt * KT * 0.09 * (1 - smooth(50, 900, agl)) + inCloud * (0.6 + w.storm * 5.5)); o.gust = w.gust * KT * (1 - smooth(300, 1500, agl)); o.dT = this.isaDev(lat, w, ms); o.qnh = w.qnh * 100; o.inCloud = inCloud; const T = 15 - 0.0065 * alt + o.dT; o.tC = T;
     o.icing = T < 1 && T > -22 && (inCloud > 0.35 || (w.prec > 0.3 && agl < w.top && T < 0)) ? 0.4 + 0.6 * w.prec : 0; const Ts = 15 - 0.0065 * (alt - agl) + o.dT; o.snow = Ts < 1.5; o.wet = w.prec > 0.05 && !o.snow ? clamp(0.25 + w.prec * 0.75, 0, 1) : 0; o.ice = o.snow && w.prec > 0.05 ? 0.35 + 0.4 * w.prec : 0; o.w = w; return o;
   }

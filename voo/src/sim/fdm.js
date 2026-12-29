@@ -115,12 +115,13 @@ export class FDM {
     const vel = (x, y, z) => { const X = vb[0] + q * z - r * y, Y = vb[1] + r * x - p * z, Z = vb[2] + p * y - q * x; return [N[0] * X + N[1] * Y + N[2] * Z, N[3] * X + N[4] * Y + N[5] * Z, N[6] * X + N[7] * Y + N[8] * Z]; };
     const body = (fn, fe, fd, x, y, z) => add(N[0] * fn + N[3] * fe + N[6] * fd, N[1] * fn + N[4] * fe + N[7] * fd, N[2] * fn + N[5] * fe + N[8] * fd, x, y, z);
     for (let i = 0; i < 3; i++) {
-      const w = this.wheels[i], G = w.g; w.steer = 0; if (w.broken || this.gearPos < 0.98 || this.fail.gear[i]) { w.on = false; w.c = w.N = 0; continue; }
-      const X = G.x - cg, dep = hit(X, G.y, G.z); if (dep <= 0) { if (w.on && w.c > 0) w.c = 0; w.on = false; w.N = 0; w.bx = w.by = 0; w.slip = 0; w.w *= 1 - 0.15 * dt; w.rot += w.w * dt; continue; }
+      const w = this.wheels[i], G = w.g; w.steer = 0; if (w.broken || this.gearPos < 0.98 || this.fail.gear[i]) { w.on = false; w.c = w.N = w.bx = w.by = w.slip = 0; w.w *= Math.exp(-.45 * dt); w.rot += w.w * dt; continue; }
+      const X = G.x - cg, dep = hit(X, G.y, G.z); if (dep <= 0) { if (w.on && w.c > 0) w.c = 0; w.on = false; w.N = 0; w.bx = w.by = 0; w.slip = 0; w.w *= Math.exp(-0.15 * dt); w.rot += w.w * dt; continue; }
       const vel3 = vel(X, G.y, G.z - dep), vz = vel3[2];
       if (g.surf === 0) { const sp = Math.hypot(vel3[0], vel3[1], vz), A = G.R * .22 * Math.min(1, dep / .4), K = Math.min(500 * A * sp, this.m * 9 / Math.max(sp, 1)); w.on = false; w.c = w.N = 0; w.bx = w.by = 0; body(-vel3[0] * K, -vel3[1] * K, -vz * K, X, G.y, G.z); continue; } // na água as rodas afundam e só oferecem resistência
       if (!w.on) { w.on = true; w.hitV = vz; this.events.push({ t: 'toque', i, vs: vz, v: Math.hypot(vel3[0], vel3[1]) }); }
-      any = true; w.c = Math.min(dep, G.max * 1.25); let Nf = G.k * Math.min(dep, G.max) + G.c * vz * (vz < 0 ? 1.6 : 1) * Math.min(1, dep / 0.05); if (dep > G.max) Nf += G.k * 7 * (dep - G.max) * (vz < 0 ? .12 : 1); // batente: a energia fica na estrutura Nf = Math.max(0, Nf); w.N = Nf;
+      any = true; w.c = Math.min(dep, G.max * 1.25); let Nf = G.k * Math.min(dep, G.max) + G.c * vz * (vz < 0 ? 1.6 : 1) * Math.min(1, dep / 0.05); if (dep > G.max) Nf += G.k * 7 * (dep - G.max) * (vz < 0 ? .12 : 1); // batente: a energia fica na estrutura
+      Nf = Math.max(0, Nf); w.N = Nf;
       // direção da roda no plano do solo
       const st = G.steer ? clamp(this.inp.steer, -1, 1) * a.steerMax * clamp(1 - (this.gs - 4) / a.steerV, 0.045, 1) : 0; w.steer = st; const cs = Math.cos(st), ss = Math.sin(st); let fn = N[0] * cs + N[1] * ss, fe = N[3] * cs + N[4] * ss; const L = Math.hypot(fn, fe) || 1; fn /= L; fe /= L;
       const vx = vel3[0] * fn + vel3[1] * fe, vy = -vel3[0] * fe + vel3[1] * fn, sp = Math.hypot(vx, vy), wet = g.wet || 0, vap = 9 * Math.sqrt(a.tyrePsi) * KT, aq = wet > 0.6 ? clamp((sp / vap - 0.85) * 4, 0, 1) * clamp((wet - 0.6) * 4, 0, 1) : 0; this.aqua = Math.max(this.aqua * 0.99 || 0, aq);
