@@ -60,7 +60,7 @@ void main(){ vec2 sz=vec2(textureSize(t,0)), p=1./sz; vec3 m=texture2D(t,vUv).rg
   /** Tempo real de uma imagem, em ms: obriga a placa gráfica a acabar antes de parar o relógio. */
   sync() { const gl = this.r.getContext(); this.px ||= new Uint8Array(4); this.r.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.px); }
   /** Limite da descida: nunca menos de cerca de 36 % da resolução do ecrã (antes 30 %), para a imagem não ficar aos quadrados. */
-  get dmin() { return Math.min(1, Math.max(.55, .4 / Math.min(1, this.q.res))); }
-  adapt(fps, target, allow) { if (!allow) { if (this.dyn !== 1) { this.dyn = 1; this.resize(true); } return; } this.adT = (this.adT || 0) + 1; if (this.adT < 3) return; this.adT = 0; const d = fps < target * .82 ? Math.max(this.dmin, this.dyn - .1) : fps > target * .97 ? Math.min(1, this.dyn + .05) : this.dyn; if (Math.abs(d - this.dyn) > .01) { this.dyn = d; this.resize(true); } }
+  get dmin() { return Math.min(1, Math.max(.68, .58 / Math.min(1, this.q.res))); }
+  adapt(fps, target, allow) { if (!allow) { if (this.dyn !== 1) { this.dyn = 1; this.resize(true); } return; } this.adT = (this.adT || 0) + 1; if (this.adT < (fps < target * .68 ? 2 : fps < target * .86 ? 3 : 6)) return; this.adT = 0; const d = fps < target * .86 ? Math.max(this.dmin, this.dyn - (fps < target * .68 ? .12 : .06)) : fps > target * .97 ? Math.min(1, this.dyn + .05) : this.dyn; if (Math.abs(d - this.dyn) > .01) { this.dyn = d; this.resize(true); } }
   dispose() { this.planet.dispose(); this.clouds.dispose(); disposeTree(this.scene); disposeTree(this.inner); for (const t of [this.A, this.B, this.G1, this.G2, this.L, this.envRT]) t?.dispose(); this.r.dispose(); }
 }

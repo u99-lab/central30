@@ -1,6 +1,6 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v380';
+const CACHE = 'central30-v381';
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
 let slowUntil = 0;
 function slowNet() { try { const c = self.navigator && self.navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || '') || (c.rtt && c.rtt > 400))) return true; } catch (_) {} return Date.now() < slowUntil; }
@@ -44,23 +44,23 @@ const CORE = [...START,
   'jogos/onze-de-elite.html', 'jogos/onze-de-elite.html?v=10', 'escola/index.html', 'escola/index.html?v=135',
   'corrida/index.html', 'corrida/index.html?v=131', 'joaquim-3d/index.html', 'joaquim-3d/index.html?v=134',
   'craques/index.html', 'craques/index.html?v=133', 'liga/index.html', 'liga/index.html?v=131',
-  'portugal/index.html', 'portugal/index.html?v=174', 'figueira/index.html', 'camiao/index.html', 'camiao/game.js', 'portugal/world/_paises.json', 'jogos/aa.html',
+  'portugal/index.html', 'portugal/index.html?v=174', 'figueira/index.html', 'camiao/index.html', 'camiao/game.js?v=291226a', 'portugal/world/_paises.json', 'jogos/aa.html',
   'jogos/rs.html', 'jogos/pr.html', 'jogos/pr.html?v=130', 'jogos/ab.html',
-  'jogos/ab.html?v=135', 'voo/index.html', 'jogos/bf.html', 'jogos/bf.html?v=14',
+  'jogos/ab.html?v=135', 'voo/index.html', 'jogos/bf.html', 'jogos/bf.html?v=15',
   'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/fb.html',
-  'jogos/fb.html?v=175', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
-  'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=168', 'jogos/ns.html',
-  'jogos/ns.html?v=181', 'jogos/be.html', 'jogos/bb.html', 'jogos/be.html?v=182',
+  'jogos/fb.html?v=176', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
+  'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=169', 'jogos/ns.html',
+  'jogos/ns.html?v=181', 'jogos/be.html', 'jogos/bb.html','jogos/bb.html?v=3', 'jogos/be.html?v=182',
   'engines/r160.js', 'engines/r128.js', 'engines/r134.js', 'max/jogos/pe.html',
   'max/jogos/pe.html?v=143', 'max/jogos/kt.html', 'max/jogos/kt.html?v=144', 'max/jogos/rn.html',
   'max/jogos/rn.html?v=143', 'max/jogos/bq.html', 'max/jogos/bq.html?v=143', 'max/jogos/mg.html',
   'max/jogos/mg.html?v=143', 'max/jogos/mt.html', 'max/jogos/mt.html?v=144', 'max/jogos/pl.html',
-  'max/jogos/pl.html?v=143', 'max/jogos/ej.html', 'max/jogos/ej.html?v=144', 'max/jogos/la.html',
+  'max/jogos/pl.html?v=145', 'max/jogos/ej.html', 'max/jogos/ej.html?v=144', 'max/jogos/la.html',
   'max/jogos/la.html?v=143', 'max/jogos/bw.html', 'max/jogos/bw.html?v=144', 'max/jogos/mo.html',
   'max/jogos/mo.html?v=144', 'max/jogos/ah.html', 'max/jogos/ah.html?v=143', 'max/jogos/to.html',
   'max/jogos/to.html?v=143', 'max/jogos/co.html', 'max/jogos/co.html?v=144', 'max/jogos/ps.html',
   'max/jogos/ps.html?v=143', 'max/jogos/vp.html', 'max/jogos/vp.html?v=144', 'max/jogos/tx.html',
-  'max/jogos/tx.html?v=143', 'max/jogos/f5.html', 'max/jogos/f5.html?v=143', 'max/jogos/dr.html',
+  'max/jogos/tx.html?v=146', 'max/jogos/f5.html', 'max/jogos/f5.html?v=143', 'max/jogos/dr.html',
   'max/jogos/dr.html?v=143', 'distritos/index.html', 'aprender/onde-fica-distrito/index.html', 'aprender/onde-fica-concelho/index.html',
   'aprender/rosa-dos-ventos/index.html', 'aprender/escalas/index.html', 'aprender/coordenadas/index.html', 'aprender/linha-do-tempo/index.html',
   'aprender/numeracao-romana/index.html', 'aprender/deuses/index.html', 'aprender/camadas-da-terra/index.html', 'aprender/rochas/index.html',
@@ -82,7 +82,7 @@ const CORE = [...START,
 
 async function prepareOffline(cache) {
   // Primeiro as páginas, as miniaturas e as capas. Só depois os jogos mais pesados.
-  const queue = [...START, ...PICTURES, ...CORE.slice(START.length)];
+  const queue = [...new Set([...START, ...PICTURES, ...CORE.slice(START.length)])];
   const retry = [];
   let next = 0;
   async function save(path) {
@@ -133,16 +133,16 @@ function refreshCore() {
     const put = (u, keepSearch) => fetch(new Request(u, { cache: 'no-cache' })).then(r => { if (!r || !r.ok) return; const k = new URL(u, self.location); return c.put(new Request(k.origin + k.pathname + (keepSearch ? k.search : ''), { credentials: 'same-origin' }), r); }).catch(() => {});
     // os jogos usam "?v=…" na Central: guarda exatamente a versão que as páginas das Centrais pedem
     const scope = self.registration.scope, pages = [scope + 'index.html', scope + 'max/index.html'];
-    const games = () => Promise.all(pages.map(pg => fetch(new Request(pg, { cache: 'no-cache' })).then(r => r.ok ? r.text() : '').then(t => { const base = pg.endsWith('max/index.html') ? scope : scope; const srcs = [...new Set([...t.matchAll(/src:'([^']+\?v=[^']+)'/g)].map(m => m[1]))]; return srcs.reduce((q, src) => q.then(() => slowNet() ? null : put(new URL(src, base).href, true)), Promise.resolve()); }).catch(() => {})));
+    const scheduled = new Set(CORE); const games = () => Promise.all(pages.map(pg => fetch(new Request(pg, { cache: 'no-cache' })).then(r => r.ok ? r.text() : '').then(t => { const base = pg.endsWith('max/index.html') ? scope : scope; const srcs = [...new Set([...t.matchAll(/src:'([^']+\?v=[^']+)'/g)].map(m => m[1]))]; return srcs.filter(src=>!scheduled.has(src)&&scheduled.add(src)).reduce((q, src) => q.then(() => slowNet() ? null : put(new URL(src, base).href, true)), Promise.resolve()); }).catch(() => {})));
     // 3 de cada vez e só depois de a página/jogo abrir: antes eram ~250 pedidos ao mesmo tempo, que travavam a internet
     // As imagens vistas já são atualizadas ao abrir. Aqui repõem-se só as que faltam.
-    const queue = [...PICTURES, ...CORE];
+    const queue = [...new Set([...PICTURES, ...CORE])];
     const worker = async () => {
       while (queue.length) {
         if (slowNet()) return;
         const path = queue.shift();
         if (PICTURES.includes(path) && await c.match(new URL(path, scope).href)) continue;
-        await put(path, false);
+        await put(path, path.includes('?v='));
       }
     };
     return new Promise(r => setTimeout(r, 12000)).then(() => Promise.all([...Array.from({ length: 3 }, worker), games()]));
@@ -157,7 +157,7 @@ self.addEventListener('fetch', e => {
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if ((!same && !font) || (same && !url.pathname.startsWith(new URL(self.registration.scope).pathname))) return;
   // o "?v=…" dos links não conta: é sempre a mesma página
-  const versionedGame = same && /\/(?:jogos\/[^/]+\.html|(?:portugal|escola|corrida|joaquim-3d|craques|liga)\/index\.html)$/.test(url.pathname) && url.searchParams.has('v');
+  const versionedGame = same && /\/(?:camiao\/game\.js|jogos\/[^/]+\.html|(?:portugal|escola|corrida|joaquim-3d|craques|liga)\/index\.html)$/.test(url.pathname) && url.searchParams.has('v');
   const key = same ? new Request(url.origin + url.pathname + ((versionedGame) ? url.search : ''), { credentials: 'same-origin' }) : req;
   const root = new URL(self.registration.scope).pathname;
   const home = ['max/','aprender/','portal/',''].find(dir =>
@@ -173,9 +173,9 @@ self.addEventListener('fetch', e => {
   }
   const img = (same && /\.(jpg|png|svg|webp)$/.test(url.pathname)) || (same && /\/engines\/[^/]+\.js$/.test(url.pathname)) || font;
   let cacheWrite = Promise.resolve();
-  const controller=new AbortController();const deadline=setTimeout(()=>controller.abort(),35000);
+  const controller=new AbortController();const deadline=setTimeout(()=>controller.abort(),120000);
   const t0 = Date.now();
-  const net = fetch(req,{signal:controller.signal,...(same&&req.mode==='navigate'?{cache:'no-cache'}:{})}).then(res => {
+  const net = fetch(req,{signal:controller.signal,...(same&&(req.mode==='navigate'||/\.(?:html|js|json)$/i.test(url.pathname))?{cache:'no-cache'}:{})}).then(res => {
     if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); cacheWrite = caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {}); }
     return res;
   }).catch(err => { if (Date.now() - t0 > 4000) markSlow(); throw err; }).finally(()=>{clearTimeout(deadline); if (same && Date.now() - t0 > 4000) markSlow();});
@@ -186,6 +186,10 @@ self.addEventListener('fetch', e => {
     const exact = await c.match(target);
     if (exact) return exact;
     if (isHome && req.mode === 'navigate') return c.match(homeURL);
+    if (same && req.mode === 'navigate' && url.pathname.endsWith('/')) {
+      const entry = await c.match(url.origin+url.pathname+'index.html');
+      if(entry)return entry;
+    }
     if (!same || req.mode === 'navigate' || /\.html$/i.test(url.pathname) && !versionedGame) return;
     const previous = (await caches.keys()).filter(k => /^central30-v\d+$/.test(k) && k !== CACHE)
       .sort((a,b) => Number(b.split('v').pop()) - Number(a.split('v').pop()))[0];
@@ -219,7 +223,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(new Promise(resolve => {
     let done = false; let t, hard; const give = r => { if (!done && r) { done = true; clearTimeout(t); clearTimeout(hard); resolve(r); } };
     t = setTimeout(() => { markSlow(); cached().then(r => { if (!done && r) { servedOld = true; give(r); } }).catch(()=>{}); }, slowNet() ? 3500 : 15000);
-    hard = setTimeout(() => give(fail()), 30000);
+    hard = setTimeout(() => give(fail()), 121000);
     net.then(async r => { if(r.status>=500) give(await cached().catch(()=>null)||r); else give(r); }).catch(() => { cached().then(r => give(r || fail())).catch(()=>give(fail())); });
   }));
   e.waitUntil(net.then(r => { if (servedOld && r && r.ok) return self.clients.matchAll().then(cs => cs.forEach(c => c.postMessage({ c30: 'updated', path: url.pathname }))); }).catch(() => {}));
