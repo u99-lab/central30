@@ -2059,6 +2059,7 @@ function buildAmbientPlane(col){
 }
 // Criar 4 aviões de passageiros que voam automaticamente
 var apColors=[0xddddee,0xeeddcc,0xccddee,0xddeedd];
+var apAX=-340, apAZ=-280;
 var apRoutes=[
   // Cidade A → B → A (sobre a cidade)
   {wx:200, wz:-400, tx:-200, tz:600, alt:90, spd:1.4},
@@ -2074,12 +2075,12 @@ apColors.forEach(function(col2,idx){
   var frac=idx/apColors.length;
   g2.position.set(
     r2.wx+(r2.tx-r2.wx)*frac,
-    r2.alt+Math.random()*20,
+    165+idx*20,
     r2.wz+(r2.tz-r2.wz)*frac
   );
   scene.add(g2);
   ambientPlanes.push({
-    g:g2, wx:r2.wx, wz:r2.wz, tx:r2.tx, tz:r2.tz,
+    layer:idx*20,g:g2, wx:r2.wx, wz:r2.wz, tx:r2.tx, tz:r2.tz,
     alt:r2.alt+Math.random()*20, spd:r2.spd*(0.9+Math.random()*0.2),
     frac:frac, dir:1,
     landing:false, landT:0, landDur:25+Math.random()*15,
@@ -2140,7 +2141,7 @@ function crashPlayerPlane(){
   _playerPlaneCrashing=true;
   inPlane=false;
   var _d=document.getElementById('dash'); if(_d) _d.style.display='';
-  var lx=plX, lz=plZ;
+  var lx=plX, lz=plZ, crashedPlane=activePlane;
   if(activePlane) activePlane.visible=false;
   onFoot=true; wkX=Math.max(-1800,Math.min(1000,plX)); wkZ=Math.max(-5800,Math.min(1480,plZ)); wkAng=plAng; wkSpd=0;
   cX=wkX; cZ=wkZ;
@@ -2154,10 +2155,10 @@ function crashPlayerPlane(){
   spawnPlaneExplosion(lx,lz);
   callCrashPolice(lx,lz);
   setTimeout(function(){
-    if(activePlane&&activePlane.userData&&activePlane.userData.origPos){
-      activePlane.position.set(activePlane.userData.origPos.x,activePlane.userData.origPos.y,activePlane.userData.origPos.z);
-      activePlane.rotation.set(0,activePlane.userData.origRotY,0);
-      activePlane.visible=true;
+    if(crashedPlane&&crashedPlane.userData&&crashedPlane.userData.origPos){
+      crashedPlane.position.set(crashedPlane.userData.origPos.x,crashedPlane.userData.origPos.y,crashedPlane.userData.origPos.z);
+      crashedPlane.rotation.set(0,crashedPlane.userData.origRotY,0);
+      crashedPlane.visible=true;
     }
     _playerPlaneCrashing=false;
   },12000);
@@ -2226,11 +2227,12 @@ function updateAmbientPlanes(){
         y2=ap2.alt;
       }
     }
-    var clearance=165;
+    var clearance=165+ap2.layer;
     if(typeof RWY!=='undefined'&&RWY)Object.keys(RWY).forEach(function(k){
       var r=RWY[k],d=Math.hypot(Math.max(0,Math.abs(x2-r.x)-9),Math.max(0,z2-r.z,r.z-r.len-z2));
-      clearance=Math.min(clearance,Math.min(165,Math.max(1,d*1.6)));
+      clearance=Math.min(clearance,Math.min(165+ap2.layer,Math.max(1,d*1.6)));
     });
+    if(Math.max(y2,clearance)<165&&aircraftBlocked(x2,Math.max(y2,clearance),z2,Math.atan2(ap2.tx-ap2.wx,ap2.tz-ap2.wz)))clearance=165;
     ap2.g.position.set(x2,Math.max(y2,clearance),z2);
     // Orient in direction of travel
     var dx2=ap2.tx-ap2.wx, dz2=ap2.tz-ap2.wz;
@@ -2671,7 +2673,19 @@ function mapBridges(ctx,X,Z,zoom){
 // Nearest road at x=0,±40,±100,±160; nearest centre at ±20 => gap=20-8=12 from x=0 road ✓
 // ═══════════════════════════════════════════════════════
 var bPalette=[0x7a8b9a,0x9a8b7a,0x6b8e6b,0xaa9988,0x8899aa,0x998877,0x7788aa,0x9977aa,0xaa8866,0x6688aa];
-var colBoxes=[];
+var colBoxes=[],airObstacles=[];
+function aircraftBlocked(x,y,z,ang){
+  var dx=Math.sin(ang),dz=Math.cos(ang);
+  for(var i=0;i<airObstacles.length;i++){
+    var b=airObstacles[i],rx=b.x-x,rz=b.z-z;
+    if(y>b.h+1||Math.abs(rx)>b.hw+19||Math.abs(rz)>b.hd+19)continue;
+    var along=rx*dx+rz*dz,across=rx*dz-rz*dx;
+    var f=b.hw*Math.abs(dx)+b.hd*Math.abs(dz),w=b.hw*Math.abs(dz)+b.hd*Math.abs(dx);
+    if((Math.abs(along-2.25)<15.25+f&&Math.abs(across)<1.25+w&&Math.abs(rx-2.25*dx)<b.hw+15.25*Math.abs(dx)+1.25*Math.abs(dz)&&Math.abs(rz-2.25*dz)<b.hd+15.25*Math.abs(dz)+1.25*Math.abs(dx))||
+       (Math.abs(along-1)<2.5+f&&Math.abs(across)<16+w&&Math.abs(rx-dx)<b.hw+2.5*Math.abs(dx)+16*Math.abs(dz)&&Math.abs(rz-dz)<b.hd+2.5*Math.abs(dz)+16*Math.abs(dx)))return true;
+  }
+  return false;
+}
 function addCol(x,z,hw,hd){ colBoxes.push({x:x,z:z,hw:hw+0.5,hd:hd+0.5}); }
 // Guardas e margens com colisão em toda a extensão
 bridges.forEach(function(b){
@@ -2785,7 +2799,7 @@ function _uvBox(geo,w,h,d,tw,th,v0){
 }
 var _bCount=0;
 function building(x,z,w,d,h,ci){
-  _bCount++;
+  airObstacles.push({x:x,z:z,hw:w/2,hd:d/2,h:h+2});_bCount++;
   var R=_srand(Math.abs((x*73856093)^(z*19349663))%2147483646+1);
   var style = h>=50 ? (R()<0.65?0:4) : h>=36 ? [0,1,4,2][(R()*4)|0] : [3,3,2,1,4][(R()*5)|0];
   var tint = style===3 ? _PASTEL[(ci+(R()*3|0))%_PASTEL.length] : (style===1?[0xffffff,0xe8e2d6,0xd6dbe0][(R()*3)|0]:0xffffff);
@@ -3167,10 +3181,11 @@ speedSignPost(tCX-130,tCZ-145,0); speedSignPost(tCX-130,tCZ+145,0);
 // ═══════════════════════════════════════════════════════
 // AIRPORTS
 // ═══════════════════════════════════════════════════════
-var apAX=-340, apAZ=-280;
+
 var apCX=0,    apCZ=-4900;
 
 function buildAirport(cx,cz){
+  airObstacles.push({x:cx,z:cz+55,hw:55.5,hd:15,h:18},{x:cx+45,z:cz+50,hw:7,hd:7,h:40});
   mkP(cx,0.01,cz,240,160,mTarmac);
   mkB(cx,8,cz+55,110,16,28,mApt);
   var gf=new THREE.Mesh(new THREE.PlaneGeometry(110,16),mGlass);
@@ -3272,7 +3287,7 @@ var RWY={A:{x:-412,z:-300,len:900},C:{x:-60,z:-4920,len:780},D:{x:1780,z:-80,len
     mast.position.set(r.x+36,3,r.z-40); scene.add(mast);
   });
   [[pilotPlaneA,'A'],[pilotPlaneC,'C'],[pilotPlaneD,'D'],[pilotPlaneE,'E']].forEach(function(q){
-    var r=RWY[q[1]]; q[0].position.set(r.x,0,r.z); q[0].rotation.y=Math.PI;
+    var r=RWY[q[1]]; q[0].position.set(r.x,0,r.z); q[0].rotation.y=Math.PI;q[0].userData.origPos={x:r.x,y:0,z:r.z};q[0].userData.origRotY=Math.PI;
   });
 })();
 
@@ -6569,6 +6584,7 @@ function exitPlane(){
   showMsg('SAIU DO AVIAO',2000);
 }
 function updatePilot(){
+  var oldX=plX,oldY=plY,oldZ=plZ,oldAng=plAng;
   if(!inPlane) return;
   var ac=keys['KeyW']||(splitMode===0&&keys['ArrowUp']);
   var br=keys['KeyS']||(splitMode===0&&keys['ArrowDown']);
@@ -6584,6 +6600,14 @@ function updatePilot(){
   plY+=plPitch*plSpd*1.5; if(plY<0){plY=0; if(plPitch<0)plPitch=0;} plY=Math.min(plY,600);
   plX+=Math.sin(plAng)*plSpd; plZ+=Math.cos(plAng)*plSpd;
   plX=Math.max(-1900,Math.min(1900,plX)); plZ=Math.max(-5800,Math.min(700,plZ));
+  if(aircraftBlocked(plX,plY,plZ,plAng)){
+    plX=oldX;plY=oldY;plZ=oldZ;plAng=oldAng;
+    if(plY>3){crashPlayerPlane();return}
+    plSpd=plThr=plPitch=0;
+    plX-=Math.sin(plAng)*.35;plZ-=Math.cos(plAng)*.35;
+    if(aircraftBlocked(plX,plY,plZ,plAng)){plX=oldX;plZ=oldZ}
+    showMsg('Obstáculo na pista. Vira para continuar.',1400);
+  }
   plRoll=lt?(-0.28*sf):(rt2?(0.28*sf):(plRoll*0.88));
   if(activePlane){
     activePlane.position.set(plX,plY,plZ);
