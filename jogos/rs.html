@@ -334,9 +334,22 @@ const fmt = n => Math.round(n).toLocaleString('pt-PT');
 // ---------- save ----------
 const SAVE_KEY = 'rotadosol.v1';
 let save = { credits: 20000, owned: [0], sel: 0, colors: {}, records: {}, radio: true, quality: 2, xp: 0, done: {} };
-// no saved progress: every visit starts fresh, and any old save is wiped
-try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
-function persist() { }
+function canSaveRota(){return !!window.__C30_STORAGE__&&window.__C30_SETTINGS__?.keepProgress===true}
+if(canSaveRota())try{
+ const v=JSON.parse(localStorage.getItem(SAVE_KEY));
+ if(v&&typeof v==='object'){
+  for(const key of ['credits','xp','sel'])if(Number.isSafeInteger(v[key])&&v[key]>=0)save[key]=v[key];
+  if(Array.isArray(v.owned))save.owned=[...new Set(v.owned.filter(Number.isSafeInteger))];
+  for(const key of ['radio','qualitySet'])if(typeof v[key]==='boolean')save[key]=v[key];
+  if([0,1,2].includes(v.quality))save.quality=v.quality;
+  for(const key of ['records','done','colors'])for(const [id,value] of Object.entries(v[key]||{})){
+   if(!/^[a-zA-Z0-9_-]{1,60}$/.test(id)||['__proto__','prototype','constructor'].includes(id))continue;
+   if(key==='colors'?typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value):Number.isFinite(value)&&value>=0)save[key][id]=value;
+  }
+ }
+}catch{}
+function persist(){if(canSaveRota())try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch{}}
+window.C30save=persist;
 
 // ---------- noise ----------
 function makeNoise(seed) {

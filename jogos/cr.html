@@ -2204,7 +2204,7 @@ function updateAmbientPlanes(){
     var x2=ap2.wx+(ap2.tx-ap2.wx)*ap2.frac;
     var z2=ap2.wz+(ap2.tz-ap2.wz)*ap2.frac;
     var y2=ap2.alt;
-    // Landing sequence
+    // Descer apenas dentro do corredor de uma pista.
     ap2.landTimer-=0.016;
     if(ap2.landTimer<=0&&!ap2.landing){
       ap2.landing=true; ap2.landT=0;
@@ -2226,7 +2226,12 @@ function updateAmbientPlanes(){
         y2=ap2.alt;
       }
     }
-    ap2.g.position.set(x2,y2,z2);
+    var clearance=165;
+    if(typeof RWY!=='undefined'&&RWY)Object.keys(RWY).forEach(function(k){
+      var r=RWY[k],d=Math.hypot(Math.max(0,Math.abs(x2-r.x)-9),Math.max(0,z2-r.z,r.z-r.len-z2));
+      clearance=Math.min(clearance,Math.min(165,Math.max(1,d*1.6)));
+    });
+    ap2.g.position.set(x2,Math.max(y2,clearance),z2);
     // Orient in direction of travel
     var dx2=ap2.tx-ap2.wx, dz2=ap2.tz-ap2.wz;
     if(ap2.dir<0){dx2=-dx2; dz2=-dz2;}
@@ -3408,7 +3413,7 @@ function buildCar(col){
   // piscas
   var signalMeshes=[];
   [[0.98,0.62,1.9],[-0.98,0.62,1.9],[0.92,0.92,-2.15],[-0.92,0.92,-2.15]].forEach(function(p){
-    var ts=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,0.16),signalM.clone()); ts.position.set(p[0],p[1],p[2]>0?casca(0.8,p[1],1).z-0.12:casca(0.8,p[1],-1).z+0.12); g.add(ts); signalMeshes.push({mesh:ts,side:p[0]>0?'L':'R'});
+    var ts=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.11,0.22),signalM.clone()); ts.position.set(p[0],p[1],p[2]>0?casca(0.8,p[1],1).z+0.035:casca(0.8,p[1],-1).z-0.035); g.add(ts); signalMeshes.push({mesh:ts,side:p[0]>0?'L':'R'});
   });
   // espelhos, puxadores, escapes, antena barbatana, spoiler de tejadilho
   [1,-1].forEach(function(sd){
@@ -7918,7 +7923,7 @@ function passoJogo(ultimo){
       carSignals.forEach(function(s){
         var active=(turnSignal===3)||(turnSignal===1&&s.side==='L')||(turnSignal===2&&s.side==='R');
         var on=active&&blinkOn;
-        s.mesh.material.emissiveIntensity=on?1.6:0.15;
+        s.mesh.material.emissiveIntensity=on?2.8:0.15;
         s.mesh.material.color.set(on?0xffaa00:0x553300);
       });
       var camDist=cd&&cd.isBus?20:12;
@@ -8628,14 +8633,15 @@ window.claimDailyBonus=claimDailyBonus;
     {dur:4200,txt:'CITY RACER 3D',sub:'Cinco cidades vivas. Uma vida inteira para explorar.',col:'#ffffff',
      f:function(p){var a=-0.9+p*0.9;return {cam:V(Math.sin(a)*260,lerp(240,120,p),-200+Math.cos(a)*260),look:V(0,10,-200)};}},
     {dur:4200,txt:'CONDUZ PELAS RUAS',sub:'Carro novo, motor a sério e a cidade toda à tua frente.',col:'#00e5ff',car:true,
-     f:function(p){var z=lerp(-300,-222,p);wheels.forEach(function(w){w.rotation.x+=Math.max(0,z-carGroup.position.z)/0.4;});carGroup.position.set(43,0,z);carGroup.rotation.set(0,0,0);
-       var sw=Math.sin(p*3.0)*3.2;return {cam:V(43+sw,lerp(2.6,3.4,p),z-lerp(9,7,p)),look:V(43,1.2,z+8),focus:V(43,0,z)};}},
+     f:function(p){var z=lerp(-300,-222,p);wheels.forEach(function(w){w.rotation.x+=Math.max(0,z-carGroup.position.z)/0.4;});carGroup.position.set(37,0,z);carGroup.rotation.set(0,0,0);
+       carSignals.forEach(function(q){var lit=p<.28&&Math.floor(p*10)%2===0;q.mesh.material.emissiveIntensity=lit?2.8:.15;q.mesh.material.color.set(lit?0xffab12:0x553300)});
+       var sw=Math.sin(p*3.0)*3.2;return {cam:V(37+sw,lerp(2.6,3.4,p),z-lerp(9,7,p)),look:V(37,1.2,z+8),focus:V(37,0,z)};}},
     {dur:3800,txt:'UMA CIDADE A SÉRIO',sub:'Prédios, lojas, passadeiras e trânsito em cada esquina.',col:'#44ff88',
      f:function(p){return {cam:V(-100+Math.sin(p*2.4)*2.5,lerp(4,16,p),lerp(-392,-262,p)),look:V(lerp(-100,-80,p),lerp(9,6,p),lerp(-330,-160,p))};}},
     {dur:4600,txt:'VOA DESDE O AEROPORTO',sub:'Pistas novas de 900 m: descola, voa e aterra noutra cidade.',col:'#4fa8ff',plane:true,
-     f:function(p){var r=RWY.A, z=r.z-p*520, y=p<0.45?0:Math.pow((p-0.45)/0.55,1.4)*70;
-       pilotPlaneA.position.set(r.x,y,z); pilotPlaneA.rotation.y=Math.PI; pilotPlaneA.rotation.x=p<0.45?0:-0.16;
-       return {cam:V(r.x+lerp(46,30,p),lerp(6,22,p),r.z-150-p*120),look:V(r.x,y+2,z),focus:V(r.x,0,z)};}},
+     f:function(p){var r=RWY.A,z=r.z-710*p*p,lift=Math.max(0,(p-.58)/.42),y=74*lift*lift;
+       pilotPlaneA.position.set(r.x,y,z); pilotPlaneA.rotation.set(-.18*ease((p-.56)/.20),Math.PI,0,'YXZ');
+       return {cam:V(r.x-lerp(46,32,p),y+lerp(6,14,p),z+lerp(16,45,p)),look:V(r.x,y+2,z),focus:V(r.x,0,z)};}},
     {dur:3800,txt:'ESTÁDIO DA LUZ',sub:'Entra em campo, marca golos e ouve a bancada.',col:'#ff3b30',
      f:function(p){var a=2.2+p*1.1;return {cam:V(-300+Math.cos(a)*120,lerp(70,40,p),100+Math.sin(a)*120),look:V(-300,0,100)};}},
     {dur:4000,txt:'CORRIDA',sub:'Seis rivais, três voltas. Pódio ou nada.',col:'#ffcc00',race:true,
@@ -8663,7 +8669,7 @@ window.claimDailyBonus=claimDailyBonus;
     var idx=0; for(var i=shots.length-1;i>=0;i--){ if(elapsed>=shots[i].t){idx=i;break;} }
     var shot=shots[idx], sp=Math.min(1,(elapsed-shot.t)/shot.dur);
     if(!shot.plane){ pilotPlaneA.position.set(_plSave.x,_plSave.y,_plSave.z); pilotPlaneA.rotation.set(_plSave.rx,_plSave.ry,0); }
-    animExtras(shot,dt); var r=shot.f(ease(sp));
+    animExtras(shot,dt); var r=shot.f(shot.plane||shot.car?sp:ease(sp));
     tCam.position.copy(r.cam); tCam.lookAt(r.look);
     sun.intensity=1.45; ambLight.intensity=0.62; hemiLight.intensity=0.45; if(scene.fog&&scene.fog.color){ scene.fog.color.setHex(0xa9d0e4); if(scene.fog.density!==undefined) scene.fog.density=0.0007; } renderer.setClearColor(0x86bde0);
     var fc=r.focus||r.look; sun.position.set(fc.x+120,190,fc.z+70); sun.target.position.set(fc.x,0,fc.z); sun.target.updateMatrixWorld();

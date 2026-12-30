@@ -70,8 +70,7 @@ function jerseyArt(p){try{const c=document.createElement('canvas');c.width=288;c
 for(const p of cards)if(!art[p.id])art[p.id]=jerseyArt(p);
 for(const id of STARTERS)editions[id]='Plantel base';
 function squadNumbers(team){let used=new Set();return team.map(id=>{let n=byId[id].no;while(used.has(n))n=n%99+1;used.add(n);return n})}
-// Remove the previous version's save without reading it.
-try { localStorage.removeItem('onze-elite-squad-v1'); } catch {}
+
 const CLUB_KEY='onze-elite-club-v2';
 const club = {
   owned: [...STARTERS],
@@ -350,8 +349,8 @@ function showRivals(){modal('<h2>Escolher adversário</h2>'+rivals.map((r,i)=>'<
 function pauseGame(){if(!game||game.sim.finished||game.paused)return;game.pause(true);modal('<h2>Partida em pausa</h2><p class="muted">Onze de Elite · '+game.sim.rival.name+'</p>'+button('Continuar','resume','primary','play')+button('Controlos','help','secondary')+button('Sair da partida','quit','secondary'))}
 function showHelp(){modal('<h2>Controlos</h2><p class="muted">Atacas para a direita. Usa o joystick para apontar o passe. Mantém o remate premido e larga para chutar.</p>'+[['Mover','WASD / setas'],['Passe / trocar jogador','J'],['Passe em profundidade / pressão','I'],['Remate / desarme','K ou espaço'],['Sprint','Shift'],['Câmara / pausa','C / Esc']].map(([a,b])=>'<div class="helpLine"><span>'+a+'</span><b>'+b+'</b></div>').join('')+button('Continuar a jogar','resume'))}
 function endGame(){const s=game.sim,p=reward();modal('<div class="kicker">APITO FINAL</div><h2 style="margin-top:12px;font-size:40px">'+s.score.join(' – ')+'</h2><p>Onze de Elite · '+s.rival.name+'</p><p class="muted">Remates · '+s.shots.join(' – ')+'</p>'+(p?'<p>Nova carta para o teu plantel</p>'+tile(p.id,true):'')+button('Voltar ao centro de jogo','finish'))}
-function exitGame(){game?.destroy();game=null;$('arena').hidden=true;document.body.classList.remove('playing');closeModal();location.hash='inicio';render()}
-function command(k){if(k==='play'){if(game)return;closeModal();$('arena').hidden=false;document.body.classList.add('playing');game=new GameController(club,rivals[club.rival]);game.start()}else if(k==='opponents')showRivals();else if(k==='plantel'||k==='colecao'){location.hash=k;render()}else if(k==='resume'){closeModal();game?.pause(false)}else if(k==='help')showHelp();else if(k==='quit')modal('<h2>Sair da partida?</h2><p class="muted">Recebes a carta ao apito final.</p>'+button('Continuar a jogar','resume')+button('Sair para o centro de jogo','finish','secondary'));else if(k==='finish')exitGame()}
+function exitGame(target='inicio'){game?.destroy();game=null;$('arena').hidden=true;document.body.classList.remove('playing');closeModal();location.hash=target;render()}
+function command(k){if(k==='play'){if(game)return;closeModal();$('arena').hidden=false;document.body.classList.add('playing');game=new GameController(club,rivals[club.rival]);game.start()}else if(k==='opponents')showRivals();else if(k==='plantel'||k==='colecao'){location.hash=k;render()}else if(k==='resume'){closeModal();game?.pause(false)}else if(k==='help')showHelp();else if(k==='quit')modal('<h2>Sair da partida?</h2><p class="muted">Recebes a carta ao apito final.</p>'+button('Continuar a jogar','resume')+button('Sair para o centro de jogo','finish','secondary')+button('Voltar à coleção','toCollection','secondary'));else if(k==='toCollection')exitGame('colecao');else if(k==='finish')exitGame()}
 document.addEventListener('click',e=>{let a=e.target.closest('button');if(!a)return;let d=a.dataset;if(d.cmd)command(d.cmd);else if(d.card)details(d.card);else if(d.add)pickSlot(d.add);else if(d.slot!==undefined)replacement(+d.slot);else if(d.change){let [i,id]=d.change.split('|');setStarter(+i,id);closeModal();render();toast(byId[id].name+' no onze inicial')}else if(d.rival!==undefined){club.rival=+d.rival;closeModal();render()}else if(d.filter){filter=d.filter;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='shape'){club.shape=e.target.value;render()}});
 function dismiss(){if(game?.sim.finished)exitGame();else{closeModal();game?.pause(false)}}
