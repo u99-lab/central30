@@ -1,0 +1,23 @@
+name: Validar retrovisores WebGL
+on:
+  push:
+    branches:
+      - 'test/retrovisores-v387'
+permissions:
+  contents: read
+jobs:
+  mirrors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            camiao
+            .mirror-validation
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python .mirror-validation/make_harness.py
+          python -m http.server 8765 &
+          python .mirror-validation/test_mirrors.py
