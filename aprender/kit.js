@@ -9,28 +9,6 @@
   }
   if (!document.querySelector('meta[name="apple-mobile-web-app-title"]')) { const m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = 'Aprende+'; document.head.append(m); }
 
-// Reinício único dos dados da Central 30, MAX e Aprende+.
-(function(){
-  const version='2026-12-25T14:41:57Z';
-  // Preservar os acessos, incluindo os de cada jogo, e os dados de outros sites.
-  const access=/^c30(?:max)?\.(?:pass|trial|gpass\.)/i;
-  const owned=/^(?:c30[._-]|c30max\.|c30dev\.|c30sec|c30aprender_|central30[._]|aprende\.|craques3d[._]|vfig[._]|patrao[._]|jdc[._]|aeronaut[._]|baia-escarlate-|rotadosol[._]|cq[._]|lr[-._]|fow-|pn\.|ea\.|max\.|poeira\.|football3d_|relvado\.|megaRacer3D_|onze-elite-|arenabrawl3d|cubolandia-|shapelivre|stormroyale_|csl_|c3-best-|etl-|wfs\.)/i;
-  for(const name of ['localStorage','sessionStorage']){
-    try{
-      const st=window[name];
-      if((st.getItem('c30.reset')||'')>=version) continue;
-      for(let i=st.length-1;i>=0;i--){
-        const k=st.key(i);
-        if(k!=='c30.reset' && owned.test(k) && !access.test(k)) st.removeItem(k);
-      }
-      st.setItem('c30.reset',version);
-      if(name==='localStorage') window.__C30_DID_RESET=true;
-    }catch(e){}
-  }
-})();
-
-
-
   const K = (window.K = {});
   const SUBJ = { geo: 'Geografia', his: 'História', cie: 'Ciências', mat: 'Matemática', lin: 'Línguas' };
 
@@ -62,7 +40,7 @@
   /* Memória segundo as Definições da Central ("Guardar dados do jogo"):
      Sim → os melhores resultados ficam guardados; Não → só duram enquanto a página estiver aberta. */
   const store = (k) => 'c30aprender_' + k;
-  K.keep = () => { try { return !!JSON.parse(localStorage.getItem('c30.settings') || '{}').keepProgress; } catch (e) { return false; } };
+  K.keep = () => { try { return JSON.parse(localStorage.getItem('c30.settings') || '{}')?.keepProgress === true; } catch (e) { return false; } };
   const volatileBest = new Map();
   addEventListener('storage', e => { if (e.key === 'c30.reset' || e.key === 'c30.progressWipe' || (e.key === 'c30.settings' && !K.keep())) { volatileBest.clear(); const badge = document.getElementById('kbest'); if (badge) badge.textContent = ''; } });
   K.best = {
@@ -95,15 +73,16 @@
 
   K.result = (root, { score, total, key, again, note, unit, errs, train, training }) => {
     if (key) K.best.set(key, score); K.showBest && K.showBest();
-    const r = total > 0 ? score / total : unit === 'pontos' ? score / 100 : 0;
+    const r = total > 0 ? score / total : unit === 'pontos' ? score / 100 : null;
     const stars = r >= 0.9 ? 3 : r >= 0.6 ? 2 : r >= 0.3 ? 1 : 0;
     const msg = r >= 0.9 ? 'Excelente! Dominas este tema.' : r >= 0.6 ? 'Muito bem! Mais uma ronda e chegas lá.' : r >= 0.3 ? 'Bom começo. Tenta outra vez.' : 'Continua a praticar, vais melhorar.';
     root.innerHTML = '';
     const best = key ? K.best.get(key) : 0;
     root.append(K.el('div', { class: 'card res' },
-      K.el('div', { class: 'stars', 'aria-label': stars + ' estrelas de 3' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)),
+      r == null ? null : K.el('div', { class: 'stars', 'aria-label': stars + ' estrelas de 3' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)),
       K.el('div', { class: 'big' }, String(score), total ? K.el('small', {}, ' / ' + total) : K.el('small', {}, unit ? ' ' + unit : '')),
       K.el('p', {}, note || msg),
+      total > 0 ? K.el('p', {class:'muted'}, Math.round(r*100)+'% de respostas certas') : null,
       key ? K.el('p', {}, 'O teu melhor: ' + best) : null,
       errs && errs.length ? K.el('div', { class: 'errs' }, K.el('p', {}, 'Para rever:'), K.el('ul', {}, ...errs.map((q) => K.el('li', { html: q.q + ' → <b>' + q.a + '</b>' })))) : null,
       K.el('div', { class: 'row', style: 'justify-content:center;margin-top:8px' },
@@ -119,8 +98,11 @@
   const quizDeck = function quizDeck(shuffle, store) {
   const recent = new Map();
   let tick = 0;
-  try { const m = JSON.parse(localStorage.getItem(store) || 'null'); if (m && Array.isArray(m.r)) { m.r.forEach(([k, v]) => recent.set(k, v)); tick = m.t || 0; } } catch (e) {}
-  const save = () => { try { localStorage.setItem(store, JSON.stringify({ t: tick, r: [...recent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 400) })); } catch (e) {} };
+  if(K.keep()) try { const m = JSON.parse(localStorage.getItem(store) || 'null'); if (m && Array.isArray(m.r)) { for(const pair of m.r.slice(0,400)) {
+      if(Array.isArray(pair) && typeof pair[0]==='string' && Number.isSafeInteger(pair[1]) && pair[1]>=0) recent.set(pair[0],pair[1]);
+    }
+    tick = Math.max(0,...recent.values()); } } catch (e) {}
+  const save = () => { if(!K.keep()) return; try { localStorage.setItem(store, JSON.stringify({ t: tick, r: [...recent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 400) })); } catch (e) {} };
   const id = q => JSON.stringify([String(q.q).replace(/\s+/g,' ').trim(),String(q.a)]);
   return function select(questions, gen, n) {
     const pool = new Map();
