@@ -1,5 +1,5 @@
 // Sessão de voo: um único ciclo de física fixo (120 Hz), meteorologia, colisões, serviços, ATC, tráfego, avisos, estatísticas e relatório. Sem dependências gráficas.
-import { Aircraft, DT } from '../sim/aircraft.js'; import { Copilot } from '../sim/copilot.js'; import { AIRCRAFT, airportProblem } from '../sim/aircraft-data.js'; import { makePlan, runwayEnds, missedRoute } from '../sim/flightplan.js'; import { Traffic } from './traffic.js'; import { GroundOps } from './ground.js'; import { Warnings } from './warnings.js'; import { Failures } from './failures.js'; import { ATC } from './atc.js'; import { Replay } from './replay.js'; import { CHECK } from '../cockpit/controls.js';
+import { Aircraft, DT } from '../sim/aircraft.js'; import { Copilot } from '../sim/copilot.js'; import { AIRCRAFT, airportProblem } from '../sim/aircraft-data.js'; import { makePlan, runwayEnds, missedRoute } from '../sim/flightplan.js'; import { Traffic, collisionPoints } from './traffic.js'; import { GroundOps } from './ground.js'; import { Warnings } from './warnings.js'; import { Failures } from './failures.js'; import { ATC } from './atc.js'; import { Replay } from './replay.js'; import { CHECK } from '../cockpit/controls.js';
 import { clamp, wrapPi, KT, FT, NM, FPM, D2R, R2D, gcDist, bearing, dest, rng, lerp, crossTrack } from '../core/geo.js'; import { atmos } from '../core/atmos.js';
 export const REAL = ['iniciante', 'intermedio', 'simulador'];
 export class Session {
@@ -11,7 +11,7 @@ export class Session {
   /** cfg: {ac,dep,arr,depEnd,arrEnd,stand,start:'porta'|'pista'|'ar'|'final',ms,fuel,pax,cargo,realism:0..2,density,atc,fail:{on,rate,sched},auto,via,ft,livery,mode} */
   async setup(cfg) {
     this.cfg = cfg; this.ext = null; this.fT = null; this.opt = { atc: cfg.atc !== false, assist: cfg.realism === 0, damage: cfg.damage !== false }; const ac = AIRCRAFT[cfg.ac]; if (!this.a || this.a.id !== cfg.ac) this.a = new Aircraft(cfg.ac, this.w.G.fn); else this.a.reset(); const a = this.a, f = a.f; f.resetState(); this.realism = cfg.realism ?? 1; a.realism = REAL[this.realism]; a.engThr = null; a.gsp = false; a.gravityGear = false; a.flapStuck = false; a.law = null; a.auto = null;
-    Object.assign(this, { t: 0, ms: cfg.ms, events: [], landed: false, descentStart: null, flownHigh: false, tracked: cfg.start === 'porta' || cfg.start === 'pista', cop: null, copPhase: '', state: 'voo', odo: 0, odo0: null, fuel0: 0, gate: false, gateOut: null, maxAlt: 0, maxCas: 0, nzR: [1, 1], maxRoll: 0, land: null, fireT: [0, 0], smoke: 0, smokeOn: false, leakCab: false, cabAlt: 0, cabRate: 0, dP: 0, gpT: 0, endT: 0, phase: { porta: 'estacionado', pista: 'pronto', ar: 'cruzeiro', final: 'aproximação' }[cfg.start || 'porta'], k: 0, lastHit: -9, brakeT: [0, 0], comfort: 100, taxiPath: null, autoG: null, tOff: null, tOn: null, blk0: 0, landings: 0, devs: 0, wxT: 0, rate: 1, paused: false, acc: 0, pos0: null, lastPhase: '' });
+    Object.assign(this, { t: 0, ms: cfg.ms, events: [], landed: false, descentStart: null, flownHigh: false, tracked: cfg.start === 'porta' || cfg.start === 'pista', cop: null, copPhase: '', state: 'voo', odo: 0, odo0: null, fuel0: 0, gate: false, gateOut: null, maxAlt: 0, maxCas: 0, nzR: [1, 1], maxRoll: 0, land: null, fireT: [0, 0], smoke: 0, smokeOn: false, leakCab: false, cabAlt: 0, cabRate: 0, dP: 0, gpT: 0, endT: 0, phase: { porta: 'estacionado', pista: 'pronto', ar: 'cruzeiro', final: 'aproximação' }[cfg.start || 'porta'], k: 0, lastHit: -9, collisionSafe: null, brakeT: [0, 0], comfort: 100, taxiPath: null, autoG: null, tOff: null, tOn: null, blk0: 0, landings: 0, devs: 0, wxT: 0, rate: 1, paused: false, acc: 0, pos0: null, lastPhase: '' });
     const D = await this.w.field(cfg.dep), R = cfg.arr === cfg.dep ? D : await this.w.field(cfg.arr); if (!D || !R) throw new Error('Aeroporto sem dados'); this.w.G.add(D); this.w.G.add(R); await this.w.H.ensure(D.lat, D.lon, 26000); if (R !== D) await this.w.H.ensure(R.lat, R.lon, 26000);
     const dw = this.windAt(D), aw = this.windAt(R), hgt = (x, y) => this.w.H.at(x, y), pickEnd = (af, id) => id ? runwayEnds(af.row).find(e => e.id === id) : null; const via = cfg.via?.map(v => ({ ...v })) || []; const P = this.plan = makePlan(ac, D.row, R.row, { depEnd: pickEnd(D, cfg.depEnd), arrEnd: pickEnd(R, cfg.arrEnd), depWind: dw, arrWind: aw, hgt, via, ft: cfg.ft || 0, minFt: this.safeFt(D, R, via), wind: (x, y, z) => this.wx.at(x, y, z, z, cfg.ms, {}) }); if (!P) throw new Error('Nenhuma pista adequada a este avião'); if (!P.relevo && cfg.start !== 'final') { const W = P.wp.slice(1, -2); let m = 0; for (let i = 1; i < W.length; i++) m = Math.max(m, this.safeFt({ lat: W[i - 1].lat, lon: W[i - 1].lon }, { lat: W[i].lat, lon: W[i].lon }, [])); m = Math.ceil(m / 500) * 500; if (m > P.ft && !cfg.ft) { if (m > ac.perf.maxFt) { if (!via.length && D !== R) P.relevo = true; } else { P.ft = m; P.alt = m * FT; } } } if (P.relevo) { this.plan = null; throw new Error('O relevo entre estes aeroportos é mais alto do que este avião consegue voar. Escolha outra rota ou outro avião'); } this.dep = { af: D, row: D.row, k: this.rwIndex(D, P.depEnd), e: P.depEnd.e }; this.arr = { af: R, row: R.row, k: this.rwIndex(R, P.arrEnd), e: P.arrEnd.e };
     this.traffic = new Traffic({ H: this.w.H,  player: () => this.pl(), wind: af => this.windAt(af), density: cfg.density ?? .5, say: (af, w, t) => { const c = this.fieldNear(); if (c === af) this.hooks.radioAI?.(w, t); } }); this.ground = new GroundOps(this); this.warn = new Warnings(this); this.fails = new Failures(this); this.atc = new ATC(this); this.replay.clear(); if (cfg.fail) { this.fails.on = !!cfg.fail.on; this.fails.rate = cfg.fail.rate || 1; this.fails.sched = (cfg.fail.sched || []).map(x => ({ ...x })); }
@@ -63,9 +63,9 @@ export class Session {
   setRate(r) { this.rate = clamp(r, 1, 64); this.acc = 0; this.hooks.rate?.(this.rate); }
   tick() {
     const a = this.a, f = a.f, k = this.k++; this.t += DT; this.ms += DT * 1000;
-    if (k % 6 === 0) { this.wx.t = this.t; this.applyWx(); } const pushing = this.ground.moving;
-    if (this.autoG) this.autoGround(DT); if (this.cfg.input) this.cfg.input(DT, this); const y0 = f.lla[2]; if (pushing) { f.step = d => { f.time += d; f.updateDerived(); }; a.step(DT); delete f.step; this.ground.step(DT); } else { a.step(DT); if (k % 6 === 0) this.ground.step(DT * 6); }
-    if (f.events.length) { for (const e of f.events) this.event(e); f.events.length = 0; } if ((k & 1) === 0 && f.agl < 320 && !pushing) this.collide(); if (k % 6 === 0) this.slow(DT * 6); if (k % 12 === 0) { this.traffic.step(DT * 12); this.replay.rec(this, DT * 12); this.replay.recT(this, DT * 12); } if (k % 1200 === 0) { this.w.H.ensure(f.lla[0], f.lla[1], 14000); this.w.around?.(f.lla[0], f.lla[1]); }
+    if (k % 6 === 0) { this.wx.t = this.t; this.applyWx(); } const pushing = this.ground.moving, checking = (k & 1) === 0 && f.agl < 320; if(checking) this.collisionBefore=f.onGround?{pos:f.pos.slice(),q:f.q.slice(),push:this.ground.push?.s}:null;
+    if (this.autoG) this.autoGround(DT); if (this.cfg.input) this.cfg.input(DT, this); if(f.onGround&&!this.ground.free&&!a.p.park){a.p.park=true;if(!this.serviceHold){this.serviceHold=true;this.msg('Travão aplicado: aguarde que os equipamentos de terra se afastem');}}else if(this.ground.free)this.serviceHold=false; const y0 = f.lla[2]; if (pushing) { f.step = d => { f.time += d; f.updateDerived(); }; a.step(DT); delete f.step; this.ground.step(DT); } else { a.step(DT); if (k % 6 === 0) this.ground.step(DT * 6); }
+    if (f.events.length) { for (const e of f.events) this.event(e); f.events.length = 0; } if (checking) this.collide(pushing); else if(!f.onGround) this.collisionSafe=null; if (k % 6 === 0) this.slow(DT * 6); if (k % 12 === 0) { this.traffic.step(DT * 12); this.replay.rec(this, DT * 12); this.replay.recT(this, DT * 12); } if (k % 1200 === 0) { this.w.H.ensure(f.lla[0], f.lla[1], 14000); this.w.around?.(f.lla[0], f.lla[1]); }
   }
   slow(dt) { this.ownRw();
     const a = this.a, f = a.f, big = a.ac.big, sk = this.sk = (this.sk | 0) + 1; this.odo0 ??= this.odo; this.odo += f.gs * dt; this.nearAf = (sk % 20 === 0 || !this.nearAf) ? this.fieldNear() : this.nearAf; if (!f.onGround) { if (f.agl > (big ? 90 : 45)) { if (!this.flownHigh) { this.flownHigh = true; this.gpT = this.t + 25; } } this.maxAlt = Math.max(this.maxAlt, f.lla[2]); this.maxCas = Math.max(this.maxCas, f.cas); this.nzR[0] = Math.min(this.nzR[0], f.nzP); this.nzR[1] = Math.max(this.nzR[1], f.nzP); this.maxRoll = Math.max(this.maxRoll, Math.abs(f.roll)); const j = Math.max(0, Math.abs(f.nzP - 1) - .25) + Math.max(0, Math.abs(f.roll) - .56); this.comfort = clamp(this.comfort - j * dt * 1.6, 0, 100); }
@@ -91,10 +91,51 @@ export class Session {
     else if (e.t === 'motor') { if (!this.fails.done.length || e.why !== 'avaria') this.log('avaria', `Motor ${e.i + 1} parou: ${e.why || 'avaria'}`); } else if (e.t === 'flapsbloqueados') this.log('avaria', 'Flaps bloqueados por excesso de velocidade'); else if (e.t === 'destruido') { this.log('acidente', e.why); this.snd('crash'); this.hooks.crash?.(e.why); }
   }
   closestEnd(la, lo, hdg) { let b = null; for (const af of this.w.G.af) if (af.near(la, lo)) for (const e of runwayEnds(af.row)) { const [x, al] = crossTrack(...e.thr, ...e.end, la, lo); if (Math.abs(x) < e.wid / 2 + 4 && al > -80 && al < e.len && Math.abs(wrapPi(e.crs - hdg)) < .7) b = { af, e, x, al }; } return b; }
-  /** Colisões contínuas das partes do avião com edifícios, obras e outros aviões. */
-  collide() {
-    const a = this.a, f = a.f; if (f.dmg.destroyed || this.t - this.lastHit < .35 || !this.opt.damage) return; const N = f.Rn, [la, lo, al] = f.lla, kn = 1 / 6362000, ke = 1 / (6378000 * Math.cos(la)); const af = this.nearAf && this.nearAf.near(la, lo) ? this.nearAf : null, C = af && this.traffic.ctl.get(af.id); const V = f.gs; if (V < .4) return; const near = C ? this.traffic.p.filter(p => p.af === af && Math.abs(p.z - al) < 25 && Math.hypot(p.x - this._pl?.x, p.y - this._pl?.y) < 60) : this.traffic.p.filter(p => !p.gnd && Math.abs(p.z - al) < 25 && gcDist(la, lo, p.lat, p.lon) < 60);
-    for (const P of a.ac.points) { const x = P.x - f.cg, n = N[0] * x + N[1] * P.y + N[2] * P.z, e = N[3] * x + N[4] * P.y + N[5] * P.z, d = N[6] * x + N[7] * P.y + N[8] * P.z, pl = la + n * kn, po = lo + e * ke, pz = al - d; let h = null; if (C) { const [X, Y] = af.xy(pl, po); h = C.solid.hit(X, Y, pz); if (!h) for (const p of near) { const s = Math.sin(p.hdg), c = Math.cos(p.hdg), dx = X - p.x, dy = Y - p.y, fx = dx * s + dy * c, fy = dx * c - dy * s, dz = pz - p.z, B = p.big; const k = B ? 1 : .24; if (Math.abs(fx) < 17 * k && Math.abs(fy) < 2.1 * k + .2 && Math.abs(dz) < 2.1 * k + .3 || (fx < -13 * k && fx > -19 * k && Math.abs(fy) < .8 && dz > 0 && dz < 7.6 * k + .5) || Math.abs(fx + 2 * k) < 3 * k && Math.abs(fy) < (B ? 17.8 : 5.5) && Math.abs(dz - (B ? -.4 : 1)) < 1) { h = { n: 'avião ' + p.call, p }; break; } } } if (!h) h = this.w.hit?.(pl, po, pz); if (h) { const v = V, big = a.ac.big; this.lastHit = this.t; f.impact(P.n === 'nariz' ? 'fuselagem' : P.n, v * (P.n === 'asa' ? .6 : 1), P.y || 0); if (!(this.hitK === (h.n || h) && this.t - this.hitT < 8)) this.log('colisão', `${P.n} colidiu com ${h.n || h[6] || 'um obstáculo'} a ${Math.round(v / KT)} nós`); this.hitK = h.n || h; this.hitT = this.t; this.msg(`COLISÃO: ${P.n}`, 'mau'); this.snd(v > 8 ? 'crash' : 'scrape', { v }); if (P.n === 'asa' && v > 12 && !f.dmg.destroyed && !f.onGround) f.destroy('Asa arrancada por colisão'); const k = v < 14 ? -.25 : .35; for (let i = 0; i < 3; i++) f.vel[i] *= k; f.w[2] += (P.y > 0 ? 1 : -1) * Math.min(.25, v * .02); break; } }
+  /** Contactos físicos da aeronave inteira, inclusive durante o reboque e com danos desligados. */
+  collide(pushing = false) {
+    const a=this.a,f=a.f;
+    if(f.dmg.destroyed)return;
+    const N=f.Rn,[la,lo,al]=f.lla,kn=1/6362000,ke=1/(6378000*Math.max(.01,Math.cos(la)));
+    const af=this.nearAf?.near(la,lo)?this.nearAf:this.fieldAt(),C=af&&this.traffic.ctl.get(af.id);
+    const V=Math.max(f.gs||0,pushing?f.pushV||0:0),ground=f.onGround||pushing;
+    const save=()=>{if(ground)this.collisionSafe={pos:f.pos.slice(),q:f.q.slice(),push:this.ground.push?.s};else this.collisionSafe=null;};
+    if(V<.04){if(!this.collisionSafe||this.t-this.lastHit>.4)save();return;}
+    const xy=af?af.xy(la,lo):null;
+    const near=C?this.traffic.p.filter(p=>p.af===af&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.abs(p.z-al)<30&&Math.hypot(p.x-xy[0],p.y-xy[1])<(a.ac.R+(p.R||18)+20)):this.traffic.p.filter(p=>!p.gnd&&Math.abs(p.z-al)<25&&gcDist(la,lo,p.lat,p.lon)<a.ac.R+55);
+    const samples=C?collisionPoints(a.ac):a.ac.points;
+    for(let pi=0;pi<samples.length;pi++){const P=samples[pi];
+      const x=P.x-f.cg,n=N[0]*x+N[1]*P.y+N[2]*P.z,e=N[3]*x+N[4]*P.y+N[5]*P.z,d=N[6]*x+N[7]*P.y+N[8]*P.z,pl=la+n*kn,po=lo+e*ke,pz=al-d;
+      let h=null;
+      if(C){
+        const [X,Y]=af.xy(pl,po);
+        h=C.solid.hit(X,Y,pz);
+        if(!h)for(const p of near){
+          const s=Math.sin(p.hdg),c=Math.cos(p.hdg),dx=X-p.x,dy=Y-p.y,fx=dx*s+dy*c,fy=dx*c-dy*s,dz=pz-p.z;
+          const B=p.big,k=B?Math.max(.75,(p.R||18)/18):.24;
+          if((Math.abs(fx)<17*k&&Math.abs(fy)<2.1*k+.2&&Math.abs(dz)<2.1*k+.3)||(fx<-13*k&&fx>-19*k&&Math.abs(fy)<.8&&dz>0&&dz<7.6*k+.5)||(Math.abs(fx+2*k)<3*k&&Math.abs(fy)<(B?17.8*k:5.5)&&Math.abs(dz-(B?-.4:1))<1)){h={n:'avião '+p.call,p};break;}
+        }
+      }
+      if(!h&&!C)for(const p of near){const dx=(po-p.lon)/ke,dy=(pl-p.lat)/kn,dz=pz-p.z,si=Math.sin(p.hdg),co=Math.cos(p.hdg),fx=dx*si+dy*co,fy=dx*co-dy*si,k=p.big?Math.max(.75,(p.R||18)/18):.24;if(Math.abs(fx)<17*k&&Math.abs(fy)<2.1*k+.2&&Math.abs(dz)<2.1*k+.3||Math.abs(fx+2*k)<3*k&&Math.abs(fy)<(p.big?17.8*k:5.5)&&Math.abs(dz-(p.big?-.4:1))<1){h={n:'avião '+p.call,p};break;}}
+      if(!h&&(!C||pi<a.ac.points.length))h=this.w.hit?.(pl,po,pz);
+      if(!h)continue;
+      if(ground){
+        // Regressa à última pose livre; não permite entrar na parede ao acelerar devagar.
+        let safe=this.collisionSafe;
+        if(!safe||pushing&&safe.push==null||Math.hypot(...f.pos.map((v,i)=>v-safe.pos[i]))>35)safe=this.collisionBefore;
+        if(safe){f.pos=safe.pos.slice();f.q=safe.q.slice();if(pushing&&this.ground.push&&safe.push!=null)this.ground.push.s=safe.push;}
+        f.vel.fill(0);f.w.fill(0);f.updateDerived();
+        if(pushing){if(this.ground.push)this.ground.push.v=0;f.pushV=0;a.p.park=true;}
+      }else if(this.t-this.lastHit>=.35){for(let i=0;i<3;i++)f.vel[i]*=V<14?-.25:.35;}
+      // Limita avisos e danos, nunca limita a barreira física no solo.
+      if(this.t-this.lastHit>=.35){
+        this.lastHit=this.t;
+        if(this.opt.damage)f.impact(P.n==='nariz'?'fuselagem':P.n,V*(P.n==='asa'?.6:1),P.y||0);
+        const name=h.n||h[6]||'obstáculo';
+        if(this.hitK!==name||this.t-this.hitT>=8){this.log('colisão',P.n+' colidiu com '+name);this.msg(pushing?'Reboque parado: obstáculo junto ao avião':'COLISÃO: '+P.n,'mau');this.snd(V>8?'crash':'scrape',{v:V});this.hitK=name;this.hitT=this.t;}
+      }
+      return true;
+    }
+    save();return false;
   }
   /** Avião de fuselagem larga: os lugares ao lado ficam reservados (as asas ocupam-nos). */
   wide(s, af) { const sm = s.k === 3 && this.a.ac.big, m = this.a.ac.R + (sm ? 7 : 19); if (this.a.ac.R < 25 && !sm) return; for (const q of af.stands) if (q !== s && Math.hypot(q.x - s.x, q.y - s.y) < m) { this.traffic.clear(q, af); q.busy = 'reservado'; } }

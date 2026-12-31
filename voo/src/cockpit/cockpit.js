@@ -62,26 +62,43 @@ export class Cockpit {
     if (opt.occupied) this.seatedCopilot(B, (floor - p.y) / scale);
     return G;
   }
-  /** Modelo de copiloto de baixo custo: dois meshes com cores, sentado à direita e virado para a frente. */
+  /** Copiloto sentado: articulações ligadas, mãos sobre as pernas e headset ajustado à cabeça. */
   seatedCopilot(seat, floorY) {
     const navy = 0x202c3d, white = 0xe7e9e9, skin = 0xcea181, dark = 0x21242a, gold = 0xcaa65a;
     const geo = (g, color, x, y, z) => tint(g.translate(x, y, z), color);
-    const sphere = (r, color, x, y, z, sx = 1, sy = 1, sz = 1) => geo(new THREE.SphereGeometry(r, 12, 9).scale(sx, sy, sz), color, x, y, z);
-    const capsule = (r, h, color, x, y, z, rx = 0, sx = 1, sz = 1) => geo(new THREE.CapsuleGeometry(r, h, 3, 10).scale(sx, 1, sz).rotateX(rx), color, x, y, z);
+    const sphere = (r, color, x, y, z, sx = 1, sy = 1, sz = 1) => geo(new THREE.SphereGeometry(r, 16, 12).scale(sx, sy, sz), color, x, y, z);
     const cub = (w, h, d, color, x, y, z, rx = 0) => geo(new THREE.BoxGeometry(w, h, d).rotateX(rx), color, x, y, z);
+    const limb = (a, b, r, color) => {
+      const A = V(...a), B = V(...b), d = B.clone().sub(A), mid = A.clone().lerp(B, .5);
+      const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
+      return tint(new THREE.CapsuleGeometry(r, Math.max(.001, d.length() - 2*r), 4, 12).applyQuaternion(q).translate(mid.x, mid.y, mid.z), color);
+    };
+    const tube = (points, radius, color) => tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([x,y,z]) => V(x,y,z))), 24, radius, 8, false), color);
     const mat = std({ vertexColors: true, roughness: .88 });
-    const body = [capsule(.145, .24, navy, 0, .38, .08, 0, 1.22, .72), cub(.16, .23, .017, white, 0, .42, -.036), cub(.028, .19, .021, dark, 0, .415, -.049), sphere(.052, skin, 0, .61, .065, .9, 1, .9)];
+    const body = [sphere(.17, navy, 0, .35, .065, 1.04, 1.47, .69), cub(.135, .23, .017, white, 0, .42, -.055), cub(.023, .18, .018, dark, 0, .415, -.066), sphere(.052, skin, 0, .61, .065, .9, 1, .9)];
     for (const q of [-1, 1]) {
-      body.push(capsule(.075, .23, navy, q * .105, .13, -.15, Math.PI / 2), capsule(.067, Math.max(.06, .08 - (floorY + .065) - .134), navy, q * .105, (.08 + floorY + .065) / 2, -.29, -.12), cub(.13, .085, .22, dark, q * .105, floorY + .052, -.34), capsule(.055, .18, navy, q * .18, .34, -.005, -.38), capsule(.048, .16, navy, q * .18, .22, -.16, Math.PI / 2), sphere(.046, skin, q * .18, .22, -.27, 1, .7, 1.2));
-      for (let i = 0; i < 3; i++) body.push(cub(.051, .012, .012, gold, q * .18, .27 + i * .018, -.047));
+      const hip = [q*.105,.14,.08], knee = [q*.105,.11,-.26], ankle = [q*.105,floorY+.101,-.29];
+      const shoulder = [q*.142,.49,.052], elbow = [q*.185,.257,.018], wrist = [q*.13,.215,-.285];
+      body.push(limb(hip,knee,.077,navy), sphere(.071,navy,...knee,1,.95,1), limb(knee,ankle,.063,navy),
+        cub(.125,.075,.195,dark,q*.105,floorY+.044,-.345),
+        limb(shoulder,elbow,.058,navy), sphere(.054,navy,...elbow), limb(elbow,wrist,.048,navy),
+        sphere(.043,skin,q*.13,.202,-.306,.89,.55,1.35));
+      for(let i=0;i<3;i++) body.push(cub(.044,.009,.012,gold,q*.16,.447+i*.015,-.005));
     }
     const model = new THREE.Mesh(merge(body), mat); seat.add(model);
-    const H = new THREE.Group(); H.position.set(0, .72, .065); seat.add(H);
-    const head = [sphere(.108, skin, 0, 0, 0, .89, 1.13, .91), sphere(.105, 0x302721, 0, .055, .022, .94, .72, .92), sphere(.025, skin, 0, -.012, -.097, .6, .7, 1), cub(.16, .052, .07, dark, 0, .091, .013)];
-    for (const q of [-1, 1]) head.push(sphere(.014, 0xf1eee8, q * .035, .018, -.086, 1.15, .55, .4), sphere(.008, dark, q * .035, .018, -.092), sphere(.025, dark, q * .101, .025, .006, .6, 1.25, 1.15));
-    H.add(new THREE.Mesh(merge(head), mat)); let time = 0;
-    this.anims.push(dt => { time += Math.min(dt, .1); H.rotation.y = Math.sin(time * .57) * .10; H.rotation.x = Math.sin(time * .81) * .025; });
-    this.copilotModel = seat;
+    const H = new THREE.Group(); H.position.set(0,.72,.065); seat.add(H);
+    const head = [sphere(.108,skin,0,0,0,.89,1.13,.91), sphere(.101,0x302721,0,.061,.025,.96,.62,.86), sphere(.022,skin,0,-.013,-.095,.7,.8,1)];
+    for(const q of [-1,1]) {
+      head.push(sphere(.014,0xf1eee8,q*.035,.018,-.086,1.12,.55,.4),sphere(.007,dark,q*.035,.018,-.093),
+        sphere(.032,dark,q*.102,.019,.008,.55,1.18,.92),sphere(.026,0x343b40,q*.119,.019,.008,.25,1.08,.88));
+    }
+    const band = Array.from({length:15},(_,i)=>{const a=i*Math.PI/14;return [.112*Math.cos(a),.018+.121*Math.sin(a),.015];});
+    head.push(tube(band,.010,dark),tube(band.slice(3,12),.013,0x353a40),
+      tube([[-.12,.01,-.006],[-.111,-.02,-.067],[-.077,-.032,-.098],[-.035,-.034,-.109]],.0045,dark),
+      sphere(.009,dark,-.035,-.034,-.109,1.4,.75,.9));
+    H.add(new THREE.Mesh(merge(head),mat)); let time=0;
+    this.anims.push(dt=>{time+=Math.min(dt,.1);H.rotation.y=Math.sin(time*.57)*.075;H.rotation.x=Math.sin(time*.81)*.018;});
+    this.copilotModel=seat;
   }
   // ---------------------------------------------------------------- C172
   c172() {

@@ -174,10 +174,28 @@ export class Traffic {
   }
 }
 
+// Amostras do corpo inteiro, sem mudar os pontos de contacto com o solo do FDM.
+const collisionCache = new WeakMap();
+export function collisionPoints(ac) {
+  if(collisionCache.has(ac)) return collisionCache.get(ac);
+  const pts=ac.points.slice(), wings=pts.filter(p=>p.n==='asa'), nose=pts.find(p=>p.n==='nariz'), tail=pts.filter(p=>p.n==='cauda').sort((a,b)=>a.x-b.x)[0];
+  const width=ac.big?(ac.R>25?2.45:ac.fam==='atr'?1.25:1.75):.48;
+  for(const w of wings) {
+    const count=Math.ceil(Math.abs(w.y)/1.6);
+    for(let i=1;i<count;i++){const t=i/count;pts.push({n:'asa',x:w.x*t,y:w.y*t,z:w.z*t});}
+  }
+  if(nose&&tail) {
+    const count=Math.ceil((nose.x-tail.x)/2.3);
+    for(let i=1;i<count;i++){const t=i/count,x=lerp(nose.x,tail.x,t),w=width*Math.min(1,t*5,(1-t)*5);pts.push({n:'fuselagem',x,y:0,z:0});for(const side of [-1,1])pts.push({n:'fuselagem',x,y:side*w,z:0});}
+  }
+  collisionCache.set(ac,pts);return pts;
+}
 export function wingClear(af,ac,p,h){
   if(!af.bNear)return true;
-  const c=Math.cos(h),s=Math.sin(h),wing=ac.points[0];
-  const check=(x,y)=>af.bNear(p[0]+s*x+c*y,p[1]+c*x-s*y,4)>2.25;
-  for(let i=-16;i<=16;i++)if(!check(wing.x*Math.abs(i)/16,wing.y*i/16))return false;
-  return ac.points.every(v=>check(v.x,v.y));
+  const c=Math.cos(h),s=Math.sin(h);
+  for(const v of collisionPoints(ac)){
+    const gap=v.n==='asa'?2.25:v.n==='fuselagem'?.8:2.25;
+    if(af.bNear(p[0]+s*v.x+c*v.y,p[1]+c*v.x-s*v.y,4)<=gap)return false;
+  }
+  return true;
 }
