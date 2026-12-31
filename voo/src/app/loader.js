@@ -1,6 +1,6 @@
 // Carregamento com limite de tempo, novas tentativas, progresso real e registo de recursos em falta.
 export class Loader {
-  constructor() { this.n = 0; this.ok = 0; this.bytes = 0; this.miss = new Map(); this.active = 0; this.wait = []; this.max = 10; this.onfail = null; this.ix = null; this.pk = new Map(); this.pending = new Map(); }
+  constructor() { this.n = 0; this.ok = 0; this.bytes = 0; this.miss = new Map(); this.active = 0; this.wait = []; this.mobile = globalThis.matchMedia?.('(pointer:coarse)')?.matches || false; this.max = this.mobile ? 5 : 10; this.packLimit = this.mobile ? 6 : 14; this.onfail = null; this.ix = null; this.pk = new Map(); this.pending = new Map(); }
   slot() { if (this.active < this.max) { this.active++; return Promise.resolve(); } return new Promise(r => this.wait.push(r)); } free() { const w = this.wait.shift(); if (w) w(); else this.active--; }
   /** Edição empacotada: índice dos mosaicos agrupados em data/q/N.bin (ver tools/pack.mjs). */
   async packs(url) { this.ix = new Map(Object.entries(await this.json(url, { timeout: 45000 }))); }
@@ -13,7 +13,7 @@ export class Loader {
     if (this.pending.has(n)) return this.pending.get(n);
     const task = this.raw(`data/q/${n}.bin`, { timeout: 60000 }).then(buf => {
       this.pk.set(n, buf);
-      while (this.pk.size > 14) this.pk.delete(this.pk.keys().next().value);
+      while (this.pk.size > this.packLimit) this.pk.delete(this.pk.keys().next().value);
       return buf;
     }).finally(() => this.pending.delete(n));
     this.pending.set(n, task);

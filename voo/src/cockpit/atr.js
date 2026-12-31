@@ -23,6 +23,6 @@ export function atrCockpit(C) {
   // colunas de comando, bancos e pedais
   for (const s of [-1, 1]) {
     const G = new THREE.Group(); G.position.set(.46 * s, -.46, -10.38); G.add(rod(V(0, 0, 0), V(0, .55, .03), .022, dk, 12)); const Y = new THREE.Group(); Y.position.set(0, .56, .05); Y.add(box(.06, .06, .05, dk)); for (const q of [-1, 1]) Y.add(rod(V(0, 0, 0), V(q * .105, .0, .01), .013, blk, 10), rod(V(q * .105, -.01, .01), V(q * .125, .095, .03), .015, blk, 10)); G.add(Y); o.add(G); C.anims.push(() => { const i = a.f.inp; G.rotation.x = i.elev * .16; Y.rotation.z = -i.ail * 1.0; });
-    C.seat(V(.46 * s, 0, -9.72), seat, blk); for (const q of [-1, 1]) { const pe = box(.085, .12, .02, met, (.46 + q * .09) * s, -.3, -10.72); pe.rotation.x = -.4; o.add(pe); const z0 = pe.position.z; C.anims.push(() => { pe.position.z = z0 - q * s * a.f.inp.rud * .05; }); } }
+    C.seat(V(.46 * s, 0, -9.72), seat, blk, { floor: -.48, occupied: s === 1 }); for (const q of [-1, 1]) { const pe = box(.085, .12, .02, met, (.46 + q * .09) * s, -.3, -10.72); pe.rotation.x = -.4; o.add(pe); const z0 = pe.position.z; C.anims.push(() => { pe.position.z = z0 - q * s * a.f.inp.rud * .05; }); } }
   C.eye = V(-.46, .72, -9.9); C.yaw = 0; C.pitch = -.2; C.domeP = V(0, .88, -9.7);
 }

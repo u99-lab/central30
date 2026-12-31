@@ -22,14 +22,15 @@ export class Planet {
        float b=wfsLc.b*(1.-wfsWat); if(uNight>.01&&b>.03){ float s=max(1.,wfsDist/900.); float cs=26.*exp2(floor(log2(s))); vec2 id=floor(vUvL/cs); vec2 f=fract(vUvL/cs)-.5; float r=hsh(id+7.); float on=step(1.-b*.62,r); vec2 o=vec2(hsh(id+1.),hsh(id+3.))-.5; float d=length(f-o*.6); float I=on*smoothstep(.2,.02,d)*(.6+hsh(id+9.)*1.6); vec3 c=mix(vec3(1.,.55,.2),vec3(1.,.86,.62),hsh(id+5.)); gl_FragColor.rgb+=uNight*uInvE*(c*I*1.6*smoothstep(500.,2600.,wfsDist)+vec3(1.,.6,.3)*b*.05); } }` });
   }
   /** Após perda do contexto WebGL: as imagens já foram libertadas da memória, por isso são pedidas de novo. */
-  reload() { for (const [k, c] of [...this.ch]) this.drop(k, c); for (const t of this.tex.values()) { t.dead = true; t.map?.dispose(); t.lc?.dispose(); } this.tex.clear(); this.missing.clear(); }
+  releaseTex(t) { t.dead = true; for (const tex of [t.map, t.lc]) { if (!tex) continue; tex.dispose(); tex.image?.close?.(); } t.mat?.dispose(); this.lc.delete(t.k); }
+  reload() { for (const [k, c] of [...this.ch]) this.drop(k, c); for (const t of this.tex.values()) this.releaseTex(t); this.tex.clear(); this.lc.clear(); this.missing.clear(); }
   loadTex(z, x, y) {
     const k = z + '_' + x + '_' + y; let t = this.tex.get(k); if (t) { t.used = this.frameN; return t; } if (!this.H.has(z, x, y)) { this.missing.add(k); return null; } if (this.pending > 7) return null; t = { k, z, x, y, ok: false, used: this.frameN, tries: 0 }; this.tex.set(k, t); this.pull(t); return t;
   }
   async pull(t) {
     this.pending++; try {
       const max = t.z <= 3 ? 1024 : this.q.tex, mk = async (p, size, srgb) => { const b = new Blob([await this.get(p)], { type: 'image/webp' }); const o = { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; if (size) { o.resizeWidth = o.resizeHeight = size; o.resizeQuality = 'medium'; } let img; try { img = await createImageBitmap(b, o); } catch { img = await createImageBitmap(b); } const T = new THREE.Texture(img); T.flipY = false; T.generateMipmaps = true; T.minFilter = THREE.LinearMipmapLinearFilter; T.anisotropy = this.q.aniso; if (srgb) T.colorSpace = THREE.SRGBColorSpace; T.onUpdate = () => { if (srgb) { img.close?.(); T.onUpdate = null; } }; T.needsUpdate = true; return [T, img]; };
-      const [a, l] = await Promise.all([mk(`data/t/${t.k}.webp`, max < 1024 ? max : 0, true), mk(`data/t/${t.k}l.webp`, 0, false)]); if (t.dead) { a[0].dispose(); l[0].dispose(); return; } t.map = a[0]; t.lc = l[0]; if (t.z >= 10) this.keepLc(t, l[1]); t.mat = this.material(t.map, t.lc, t.z); t.ok = true; this.dirty = true;
+      const results = await Promise.allSettled([mk(`data/t/${t.k}.webp`, max < 1024 ? max : 0, true), mk(`data/t/${t.k}l.webp`, 0, false)]); const failed = results.find(r => r.status === 'rejected'); if (failed || t.dead) { for (const r of results) if (r.status === 'fulfilled') { r.value[0].dispose(); r.value[1].close?.(); } if (failed && !t.dead) throw failed.reason; return; } const [a, l] = results.map(r => r.value); t.map = a[0]; t.lc = l[0]; if (t.z >= 10) this.keepLc(t, l[1]); t.mat = this.material(t.map, t.lc, t.z); t.ok = true; this.dirty = true;
     } catch (e) { t.err = true; if (++t.tries < 3) setTimeout(() => { if (!t.dead) this.pull(t); }, 1500 * t.tries); else { this.missing.add(t.k); this.onError?.(t.k, e); } } finally { this.pending--; }
   }
   /** Cópia da máscara de ocupação em CPU (colocação de árvores). */
@@ -52,7 +53,7 @@ export class Planet {
     // não mostrar filhos por baixo de um pai temporário (evita sobreposição)
     for (const k of [...show]) if (!keep.has(k)) { const ks = kids.get(k); if (ks) for (const q of ks) if (show.has(q)) show.delete(q); }
     for (const [k, c] of this.ch) if (c.mesh) { const v = show.has(k); c.mesh.visible = v; c.mesh.userData.was = v; if (v) c.used = this.frameN; else if (this.frameN - c.used > 240 || (this.ch.size > Q.maxChunks && this.frameN - c.used > 20)) this.drop(k, c); }
-    if (this.frameN % 90 === 0) for (const [k, t] of this.tex) if (this.frameN - t.used > 500 && t.z > 3 && (t.ok || t.err)) { t.dead = true; t.map?.dispose(); t.lc?.dispose(); t.mat?.dispose(); this.tex.delete(k); this.lc.delete(k); }
+    if (this.frameN % 90 === 0) for (const [k, t] of this.tex) if (this.frameN - t.used > 500 && t.z > 3 && (t.ok || t.err)) { this.releaseTex(t); this.tex.delete(k); }
     this.stats.chunks = show.size; this.stats.tex = this.tex.size; this.stats.want = keep.size; this.stats.done = done; this.progress = keep.size ? done / keep.size : 0;
   }
   drop(k, c) { this.g.remove(c.mesh); this.frame.remove(c.mesh); c.mesh.geometry.dispose(); this.ch.delete(k); }
@@ -76,6 +77,6 @@ export class Planet {
   surf(lat, lon) { const n0 = 4096, b = this.H.best(12, Math.floor(merX(lon, n0)), Math.floor(merY(lat, n0))), z = b[0] === 12 ? 14 : b[0] === 10 ? 12 : 0; if (!z) return this.H.at(lat, lon); const n = 2 ** z, G = 32, X = merX(lon, n) * G, Y = merY(lat, n) * G, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, h = (a, c) => this.H.at(invY((j + c) / G, n), invX((i + a) / G, n)) ?? 0; const A = h(0, 0), B = h(1, 0), C = h(0, 1), D = h(1, 1); if ((i + j) & 1) return u + v < 1 ? A + (B - A) * u + (C - A) * v : D + (C - D) * (1 - u) + (B - D) * (1 - v); return u > v ? A + (B - A) * u + (D - B) * v : A + (D - C) * u + (C - A) * v; }
   /** Reconstrói mosaicos junto de um aeródromo acabado de carregar. */
   refresh(lat, lon, r = 8000) { for (const [k, c] of this.ch) if (c.z >= 12) { const n = 2 ** c.z, d = Math.hypot(invY(c.y + .5, n) - lat, (invX(c.x + .5, n) - lon) * Math.cos(lat)) * RM; if (d < r) { this.drop(k, c); } } }
-  setQuality(q) { const re = q.grid !== this.q.grid, tx = q.tex !== this.q.tex; this.q = q; if (re) { for (const [k, c] of [...this.ch]) this.drop(k, c); } if (tx) { for (const [k, t] of [...this.tex]) if (t.z > 3) { t.dead = true; t.map?.dispose(); t.lc?.dispose(); t.mat?.dispose(); this.tex.delete(k); } for (const c of this.ch.values()) { c.tk = null; c.mesh.material = this.base; } } }
-  dispose() { for (const [k, c] of [...this.ch]) this.drop(k, c); for (const t of this.tex.values()) { t.dead = true; t.map?.dispose(); t.lc?.dispose(); t.mat?.dispose(); } this.tex.clear(); }
+  setQuality(q) { const re = q.grid !== this.q.grid, tx = q.tex !== this.q.tex; this.q = q; if (re) { for (const [k, c] of [...this.ch]) this.drop(k, c); } if (tx) { for (const [k, t] of [...this.tex]) if (t.z > 3) { this.releaseTex(t); this.tex.delete(k); } for (const c of this.ch.values()) { c.tk = null; c.mesh.material = this.base; } } }
+  dispose() { for (const [k, c] of [...this.ch]) this.drop(k, c); for (const t of this.tex.values()) this.releaseTex(t); this.tex.clear(); this.lc.clear(); }
 }
