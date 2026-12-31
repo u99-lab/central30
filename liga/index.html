@@ -302,9 +302,10 @@ let G=null;
 const ball={x:W/2,y:H/2,z:0,vx:0,vy:0,vz:0,owner:null,target:null,lastTeam:0,lastKicker:null,rot:0,shot:false};
 const cam={x:W/2,y:H/2};
 
+function lrCupDifficulty(key,stage){const d=DIFF[key]||DIFF.pro;return {...d,spd:d.spd+stage*.025,sk:d.sk+stage*.025,react:d.react+stage*.20};}
 function newGame(c0,c1,opt){
   const human=opt.human?0:-1;pickGK(c0,c1);
-  const m0=human===0?{spd:1,sk:0,react:1}:DIFF.pro, m1=human===0?DIFF[opt.diff]:DIFF.pro;
+  const m0=human===0?{spd:1,sk:0,react:1}:DIFF.pro, m1=human===0?lrCupDifficulty(opt.diff,opt.tourStage||0):DIFF.pro;
   G={teams:[makeTeam(c0,0,m0),makeTeam(c1,1,m1)],human,len:opt.len,time:0,half2:false,score:[0,0],freeze:0,wait:0,after:null,goalAnim:0,
      ctrl:null,switchT:0,stamina:1,charging:false,power:0,goals:[],stats:{shots:[0,0],ont:[0,0],poss:[0,0]},parts:[],shake:0,clock:0,
      mode:human===0?'play':'demo',ko:!!opt.ko,tour:!!opt.tour,et:false,pens:null,chaser:[null,null],second:[null,null],first:0,lastMin:-1};
@@ -962,7 +963,7 @@ $('lenSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 function startMatch(oppId,extra){
   initAudio();
   const A=club(extra?TOUR.user:sel.club),B=club(oppId||sel.opp);
-  newGame(A,B,Object.assign({human:true,diff:extra?TOUR.diff:sel.diff,len:(extra?TOUR.len:sel.len)*60},extra||{}));
+  newGame(A,B,Object.assign({human:true,diff:extra?TOUR.diff:sel.diff,len:(extra?TOUR.len:sel.len)*60,tourStage:extra?(TOUR.stage==='final'?2:TOUR.stage==='semi'?1:0):0},extra||{}));
   $('tA').style.setProperty('--c',A.c1);$('tA').querySelector('b').textContent=A.abbr;
   $('tB').style.setProperty('--c',B.c1);$('tB').querySelector('b').textContent=B.abbr;
   hud(true);showUI('play');
