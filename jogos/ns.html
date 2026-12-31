@@ -545,7 +545,7 @@ function kickoff(){
   try{$('replayBtn').hidden=true;$('replayTag').hidden=true;rp=null;ballMark.visible=true;}catch(e){}
 }
 function startGame(){
-  clearNSInput();initAudio();setup();lastReplay=null;rec=[];S.score=[0,0];S.time=S.dur;S.ot=false;S.goals=0;
+  clearNSInput();initAudio();setup();lastReplay=null;rec=[];S.score=[0,0];S.time=S.dur;S.ot=false;S.goals=0;S.ownGoals=0;
   orb.active=false;orb.t=25;orb.mesh.visible=false;
   $('menu').hidden=true;$('boostUI').hidden=false;$('touch').hidden=!isTouch;$('pauseBtn').hidden=!isTouch;
   kickoff();camInit=true;$('cupPlay').hidden=true;$('cupInfo').hidden=true;$('cupPhase').hidden=!cupRun;$('cupPhase').textContent=cupRun?cupRun.label:'';if(cupRun){$('tagline').textContent=cupRun.label;feed(cupRun.label);}
@@ -557,7 +557,7 @@ function endGame(){
   const [b,o]=S.score;const r=$('result');r.hidden=false;
   r.textContent=b>o?`Vitória! ${b} – ${o}`:`Derrota… ${b} – ${o}`;r.style.color=b>o?'var(--blue)':'var(--orange)';
   $('tagline').textContent=b>o?`Marcaste ${S.goals} golo${S.goals===1?'':'s'}. A arena é tua.`:`Marcaste ${S.goals} golo${S.goals===1?'':'s'}. Tenta outra vez ou baixa a dificuldade.`;
-  $('play').textContent='JOGAR OUTRA VEZ';$('menu').hidden=false;try{$('menu').scrollTop=0}catch(e){}$('touch').hidden=true;$('pauseBtn').hidden=true;
+  $('tagline').textContent+=' · Autogolos teus: '+(S.ownGoals||0);$('play').textContent='JOGAR OUTRA VEZ';$('menu').hidden=false;try{$('menu').scrollTop=0}catch(e){}$('touch').hidden=true;$('pauseBtn').hidden=true;
   $('cupPhase').hidden=true;$('cupPlay').hidden=false;$('cupInfo').hidden=false;cupInfo();if(cupRun){cupRun.finish(b,o);r.textContent=(cupRun.won?'CAMPEÕES!':cupRun.done?'ELIMINADO':'PASSASTE!')+' '+b+' – '+o;$('cupInfo').textContent=cupRun.summary()+(cupRun.done?'':'\nPróximo: '+cupRun.label)+'\nTaças: '+C30CupRun.count('ns')+(!cupRun.done?' · Mantém as definições do início':'');$('cupPlay').textContent=cupRun.done?'🏆 Novo torneio':'▶ Jogar '+cupRun.phase;$('play').textContent=cupRun.done?'JOGO RÁPIDO':'ABANDONAR · JOGO RÁPIDO';if(cupRun.won)window.C30celebrate('Taça Neon Strikers','Equipa Azul',b+'–'+o);}else $('cupPlay').textContent='🏆 Torneio de 8 equipas';
 }
 // replay: last 6 s recorded at 30 fps; the button shows from 13 Nov 2026 17:50 (Lisbon = UTC in November)
@@ -888,7 +888,7 @@ function carBall(car){
     if(v>8)emit(ball.pos,new V(),v*.25,car.mega>0?0xffd23f:TEAMCOL[car.team],.4,Math.min(30,v|0));
     if(car.mega>0&&v>10)emit(ball.pos,new V(),18,0xffd23f,.5,25);
     recordTouch(car,before,incoming);
-  }
+  }else if(ball.vel.distanceToSquared(incoming)>1){recordTouch(car,before,incoming);}
 }
 function carCar(a,b){
   const d=new V(b.pos.x-a.pos.x,b.pos.y-a.pos.y,b.pos.z-a.pos.z);let m=d.length();const R=3.2;
@@ -930,12 +930,12 @@ function step(dt,inputs){
   // goal?
   const team=goalTeam(b.pos);
   if(team>=0){
-    const scorer=b.credit,own=scorer&&scorer.team!==team;
+    const scorer=b.credit||b.last,own=!!scorer&&scorer.team!==team;
     // Autogolos contam para a equipa adversária, seja o autor humano ou IA.
     S.score[team]++;
     lastReplay=rec.slice();rec=[];
     if(replayOn()&&lastReplay.length>=10)$('replayBtn').hidden=false;
-    if(scorer&&scorer.isPlayer&&!own)S.goals++;
+    if(scorer?.isPlayer){if(own)S.ownGoals=(S.ownGoals||0)+1;else S.goals++;}
     clearNSInput();S.state='goal';S.timer=replayOn()?4.5:3.2;ballMesh.visible=false;ballMark.visible=false;
     for(let k=0;k<4;k++)emit(b.pos,new V(0,6,0),45,TEAMCOL[team],1.6,90,-12);
     emit(b.pos,new V(),25,0xffffff,1,80);
@@ -943,7 +943,7 @@ function step(dt,inputs){
     /* a faixa mostra sempre a equipa que ganha o ponto (no autogolo diz de quem foi) */
     const side=team===0?'Azul':'Laranja';
     const author=own?(scorer.isPlayer?'autogolo teu':'autogolo de '+scorer.name+' ('+(scorer.team===0?'Azul':'Laranja')+')'):scorer?(scorer.isPlayer?'marcaste tu':'golo de '+scorer.name):'';
-    message(own?'AUTOGOLO!':'GOLO!',team===0?'#5aaaff':'#ff9a4a','+1 '+side+(author?' · '+author:''));
+    message(own?(scorer.isPlayer?'AUTOGOLO TEU!':'AUTOGOLO!'):'GOLO!',team===0?'#5aaaff':'#ff9a4a','+1 '+side+(author?' · '+author:''));
     // push cars away from explosion
     cars.forEach(c=>{const d=c.pos.clone().sub(b.pos);const m=d.length();if(m<25){d.y=0;d.normalize();c.vel.addScaledVector(d,(25-m)*1.6);c.vel.y+=(25-m)*.6;}});
   }
