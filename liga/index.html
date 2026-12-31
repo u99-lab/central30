@@ -317,6 +317,7 @@ function newGame(c0,c1,opt){
 function homeWorld(p){return {x:(p.team===0?p.home.x:1-p.home.x)*W,y:(p.team===0?p.home.y:1-p.home.y)*H};}
 
 function kickoff(team){
+  G.charging=false;G.power=0;
   for(const p of G.players){const h=homeWorld(p);Object.assign(p,{x:h.x,y:h.y,vx:0,vy:0,dvx:0,dvy:0,stun:0,slide:0,fx:0,fy:dirY(p.team),protect:0,hold:0,diving:false});}
   const taker=G.teams[team].players[6],mate=G.teams[team].players[4];
   taker.x=W/2;taker.y=H/2-dirY(team)*12;
@@ -752,14 +753,14 @@ function postHit(lineY){
   return false;
 }
 function checkBounds(){
-  if(ball.y<0){
+  if(ball.y<-BR){
     if(postHit(0))return;
-    if(ball.x>GL&&ball.x<GR&&ball.z<BAR)return goal(0);
+    if(ball.x>GL+BR&&ball.x<GR-BR&&ball.z+BR<BAR)return goal(0);
     return ball.lastTeam===0?goalKick(1):corner(0,ball.x<W/2?6:W-6,6);
   }
-  if(ball.y>H){
+  if(ball.y>H+BR){
     if(postHit(H))return;
-    if(ball.x>GL&&ball.x<GR&&ball.z<BAR)return goal(1);
+    if(ball.x>GL+BR&&ball.x<GR-BR&&ball.z+BR<BAR)return goal(1);
     return ball.lastTeam===1?goalKick(0):corner(1,ball.x<W/2?6:W-6,H-6);
   }
   if(ball.x<0||ball.x>W)throwIn(1-ball.lastTeam,ball.x<W/2?3:W-3,clamp(ball.y,10,H-10));
@@ -783,10 +784,10 @@ const corner=(T,x,y)=>restartWith(T,x,y,'Canto',false);
 const goalKick=T=>restartWith(T,W/2,ownGoalY(T)+dirY(T)*40,'Pontapé de baliza',true);
 
 function goal(T){
-  G.score[T]++;
-  const k=ball.lastKicker,own=!k||k.team!==T;
+  if(G.goalAnim>0||G.mode==='end')return;G.charging=false;G.power=0;G.score[T]++;
+  const k=ball.lastKicker,own=!!k&&k.team!==T;
   const min=Math.max(1,Math.ceil(G.time/G.len*90));
-  const name=own?'Autogolo':k.name;
+  const name=own?'Autogolo de '+k.name:k?k.name:'Golo';
   G.goals.push({team:T,name,min});
   if(ball.owner){ball.vx=ball.owner.vx;ball.vy=ball.owner.vy;}
   ball.owner=null;ball.target=null;
@@ -831,7 +832,7 @@ function step(dt){
   }
   stepPlay(dt);
 }
-function penShootout(){let a=0,b=0;for(let i=0;i<5;i++){if(Math.random()<.78)a++;if(Math.random()<.74)b++;}while(a===b){if(Math.random()<.75)a++;if(Math.random()<.72)b++;}return [a,b];}
+function penShootout(){let a=0,b=0;for(let i=0;i<5;i++){if(Math.random()<.78)a++;if(Math.random()<.74)b++;}for(let n=0;a===b&&n<60;n++){if(Math.random()<.75)a++;if(Math.random()<.72)b++;}if(a===b){if(Math.random()<.5)a++;else b++;}return [a,b];}
 function stepPlay(dt){
 
   updateCtrl(dt);
@@ -852,7 +853,7 @@ function stepPlay(dt){
 }
 
 function endMatch(){
-  G.mode='end';whistle(3);
+  if(G.mode==='end')return;clearLRInput();G.mode='end';whistle(3);
   const [a,b]=G.score,A=G.teams[0].club,B=G.teams[1].club;
   const pw=G.pens?(G.pens[0]>G.pens[1]):null;
   const res=a>b?'Vitória':a<b?'Derrota':G.pens?(pw?'Vitória':'Derrota'):'Empate';
@@ -1097,12 +1098,12 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(G&&G.mode==='play'){touchUI=false;showUI('play');}
   keys.add(k);initAudio();
-  if(k==='j'||k==='x')input.passPressed=true;
-  if(k==='k'||k===' ')input.shootPressed=true;
+  if(G&&G.mode==='play'){if(k==='j'||k==='x')input.passPressed=true;if(k==='k'||k===' ')input.shootPressed=true;}
   if(k==='p'||k==='escape')togglePause();
 });
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='k'||k===' ')input.shootReleased=true;});
-function clearLRInput(){keys.clear();stickReset();touch.sprint=touch.shoot=false;Object.assign(input,{x:0,y:0,sprint:false,shootDown:false,passPressed:false,shootPressed:false,shootReleased:false});for(const id of ['bShoot','bPass','bSprint'])$(id)?.classList.remove('on');}
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if((k==='k'||k===' ')&&!keys.has('k')&&!keys.has(' ')&&!touch.shoot)input.shootReleased=true;});
+let resetLRButtons=()=>{};function clearLRInput(){if(G){G.charging=false;G.power=0}keys.clear();stickReset();resetLRButtons();touch.sprint=touch.shoot=false;Object.assign(input,{x:0,y:0,sprint:false,shootDown:false,passPressed:false,shootPressed:false,shootReleased:false});for(const id of ['bShoot','bPass','bSprint'])$(id)?.classList.remove('on');}
+window.C30releaseInput=clearLRInput;
 addEventListener('blur',()=>{clearLRInput();if(G&&G.mode==='play')togglePause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearLRInput();if(G&&G.mode==='play')togglePause();}});
 
@@ -1120,14 +1121,14 @@ zone.addEventListener('pointermove',e=>{
   let mx=dx/R,my=dy/R;if(Math.hypot(mx,my)<.18)mx=my=0;touch.x=mx;touch.y=my;
 });
 const zEnd=e=>{if(e.pointerId===stickId)stickReset();};
-zone.addEventListener('pointerup',zEnd);zone.addEventListener('pointercancel',zEnd);zone.addEventListener('lostpointercapture',zEnd);
-function bindBtn(el,down,up){
-  el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}el.classList.add('on');initAudio();down();});
-  const u=()=>{if(!el.classList.contains('on'))return;el.classList.remove('on');up&&up();};
-  el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u);el.addEventListener('lostpointercapture',u);
+zone.addEventListener('pointerup',zEnd);zone.addEventListener('pointercancel',zEnd);zone.addEventListener('lostpointercapture',zEnd);window.addEventListener('pointerup',zEnd,true);window.addEventListener('pointercancel',zEnd,true);
+const lrResets=[];resetLRButtons=()=>lrResets.forEach(f=>f());function bindBtn(el,down,up){let pid=null;const reset=()=>{pid=null;el.classList.remove('on')};lrResets.push(reset);
+  el.addEventListener('pointerdown',e=>{if(pid!==null||!G||G.mode!=='play')return;e.preventDefault();pid=e.pointerId;try{el.setPointerCapture(pid);}catch(_){}el.classList.add('on');initAudio();down();});
+  const u=e=>{if(e.pointerId!==pid)return;reset();if(e.type==='pointerup'){up&&up()}else if(el.id==='bShoot'){touch.shoot=false;input.shootReleased=false;G.charging=false;G.power=0}else if(el.id==='bSprint')touch.sprint=false;};
+  for(const k of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(k,u);for(const k of ['pointerup','pointercancel'])window.addEventListener(k,u,true);
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
-bindBtn($('bShoot'),()=>{touch.shoot=true;input.shootPressed=true;},()=>{touch.shoot=false;input.shootReleased=true;});
+bindBtn($('bShoot'),()=>{touch.shoot=true;input.shootPressed=true;},()=>{touch.shoot=false;input.shootReleased=!keys.has('k')&&!keys.has(' ');});
 bindBtn($('bPass'),()=>{input.passPressed=true;});
 bindBtn($('bSprint'),()=>{touch.sprint=true;},()=>{touch.sprint=false;});
 addEventListener('touchstart',()=>{if(!touchUI){touchUI=true;if(G&&G.mode==='play')showUI('play');}},{passive:true});
