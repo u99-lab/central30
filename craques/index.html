@@ -1117,6 +1117,7 @@ function endTourMatch(a,c,club){
   else{$('endTitle').textContent='Eliminado';$('endTxt').textContent=`${club.n} venceu-te ${ROUND_NOS[round]}. Ganhaste 🪙 ${coins}`;}
   M.champion=champion;
   $('mEnd').hidden=false;
+  if(champion){const match=M;setTimeout(()=>{if(M===match&&M.state==='end'&&M.champion)startCeremony();},1100);}
 }
 // ---------- cerimónia: os teus jogadores levantam a taça no campo ----------
 let trophy=null,confetti=null;

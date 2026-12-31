@@ -1,6 +1,6 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v396';
+const CACHE = 'central30-v397';
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
 let slowUntil = 0;
 function slowNet() { try { const c = self.navigator && self.navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || '') || (c.rtt && c.rtt > 400))) return true; } catch (_) {} return Date.now() < slowUntil; }
@@ -43,16 +43,16 @@ const PICTURES = [...THUMBS, ...COVERS,
 const CORE = [...START,
   'jogos/onze-de-elite.html', 'jogos/onze-de-elite.html?v=386', 'escola/index.html', 'escola/index.html?v=135',
   'corrida/index.html', 'corrida/index.html?v=131', 'joaquim-3d/index.html', 'joaquim-3d/index.html?v=134',
-  'craques/index.html', 'craques/index.html?v=133', 'liga/index.html', 'liga/index.html?v=131',
+  'c30-cups.js?v=1', 'craques/index.html', 'craques/index.html?v=134', 'liga/index.html', 'liga/index.html?v=132',
   'portugal/index.html', 'portugal/index.html?v=386', 'figueira/index.html', 'figueira/assets/index-cp4.js','figueira/assets/index-B_n5xqnb.css','figueira/assets/lite-cp4.js', 'camiao/index.html', 'camiao/game.js?v=392', 'portugal/world/_paises.json', 'jogos/aa.html',
   'jogos/rs.html', 'jogos/pr.html', 'jogos/pr.html?v=130', 'jogos/ab.html',
   'jogos/ab.html?v=135', 'voo/index.html', 'jogos/bf.html', 'jogos/bf.html?v=15',
   'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/cr.html?v=386', 'jogos/fb.html',
-  'jogos/fb.html?v=387', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
-  'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=169', 'jogos/ns.html',
-  'jogos/ns.html?v=181', 'jogos/be.html', 'jogos/bb.html','jogos/bb.html?v=3', 'jogos/be.html?v=182',
+  'jogos/fb.html?v=388', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
+  'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=170', 'jogos/ns.html',
+  'jogos/ns.html?v=182', 'jogos/be.html', 'jogos/bb.html','jogos/bb.html?v=3', 'jogos/be.html?v=182',
   'engines/r160.js', 'engines/r128.js', 'engines/r134.js', 'max/jogos/pe.html',
-  'max/jogos/pe.html?v=143', 'max/jogos/kt.html', 'max/jogos/kt.html?v=144', 'max/jogos/rn.html',
+  'max/jogos/pe.html?v=144', 'max/jogos/kt.html', 'max/jogos/kt.html?v=144', 'max/jogos/rn.html',
   'max/jogos/rn.html?v=143', 'max/jogos/bq.html', 'max/jogos/bq.html?v=143', 'max/jogos/mg.html',
   'max/jogos/mg.html?v=143', 'max/jogos/mt.html', 'max/jogos/mt.html?v=144', 'max/jogos/pl.html',
   'max/jogos/pl.html?v=145', 'max/jogos/ej.html', 'max/jogos/ej.html?v=144', 'max/jogos/la.html',
@@ -60,7 +60,7 @@ const CORE = [...START,
   'max/jogos/mo.html?v=144', 'max/jogos/ah.html', 'max/jogos/ah.html?v=143', 'max/jogos/to.html',
   'max/jogos/to.html?v=143', 'max/jogos/co.html', 'max/jogos/co.html?v=144', 'max/jogos/ps.html',
   'max/jogos/ps.html?v=143', 'max/jogos/vp.html', 'max/jogos/vp.html?v=144', 'max/jogos/tx.html',
-  'max/jogos/tx.html?v=146', 'max/jogos/f5.html', 'max/jogos/f5.html?v=143', 'max/jogos/dr.html',
+  'max/jogos/tx.html?v=146', 'max/jogos/f5.html', 'max/jogos/f5.html?v=144', 'max/jogos/dr.html',
   'max/jogos/dr.html?v=143', 'distritos/index.html', 'aprender/onde-fica-distrito/index.html', 'aprender/onde-fica-concelho/index.html',
   'aprender/rosa-dos-ventos/index.html', 'aprender/escalas/index.html', 'aprender/coordenadas/index.html', 'aprender/linha-do-tempo/index.html',
   'aprender/numeracao-romana/index.html', 'aprender/deuses/index.html', 'aprender/camadas-da-terra/index.html', 'aprender/rochas/index.html',

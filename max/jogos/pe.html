@@ -60,7 +60,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 #k-vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(130% 95% at 50% 45%,transparent 58%,rgba(0,0,12,.30))}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>window.THREE||document.write('<script src="../../engines/r128.js"><\/script>')</script>
-</head><body>
+<script src="../../c30-cups.js?v=1"></script></head><body>
 <script>
 // Kit comum dos jogos novos da Central 30 MAX (motor, comandos, som, menus).
 (()=>{'use strict';
@@ -308,7 +308,7 @@ function advance(){kickN++;const n=Math.max(my.length,op.length),a=my.reduce((x,
  if(over){endMatch(a>b,a,b);return;}myTurn=!myTurn;nextKick();}
 function endMatch(win,a,b){K.play(false);if(win){S.data.wins++;K.sfx.win();K.sfx.cheer(1);K.confetti(new THREE.Vector3(0,3,6));}else K.sfx.bad();
  if(win&&sudden)K.unlock('pe-morte','Penáltis · Nervos de aço na morte súbita');if(win&&b===0)K.unlock('pe-zero','Penáltis · Baliza a zeros');
- if(cup&&win){cup.i++;if(cup.i>=3){S.data.cups++;S.save();K.unlock('pe-taca','Penáltis · Taça para Tavarede');K.screen(`<div class="k-title">🏆 <em>CAMPEÃO!</em></div><div class="k-lead">Ganhaste a final por ${a}–${b}. A taça vai para Tavarede!</div><button class="k-go" data-a="m">Festejar</button>`,{m:menu});return;}
+ if(cup&&win){cup.i++;if(cup.i>=3){S.data.cups++;S.save();K.unlock('pe-taca','Penáltis · Taça para Tavarede');window.C30celebrate?.('Taça de Penáltis','Tavarede FC',a+'–'+b);K.screen(`<div class="k-title">🏆 <em>CAMPEÃO!</em></div><div class="k-lead">Ganhaste a final por ${a}–${b}. A taça vai para Tavarede!</div><button class="k-go" data-a="m">Festejar</button>`,{m:menu});return;}
   S.save();K.screen(`<div class="k-title"><em>Passaste!</em></div><div class="k-lead">${a}–${b} contra ${opp[0]}.</div><button class="k-go" data-a="n">Próxima eliminatória</button>`,{n:cupScreen});return;}
  S.save();K.screen(`<div class="k-title">${win?'<em>Vitória!</em>':'Derrota'}</div><div class="k-lead">${a}–${b} contra ${opp[0]}${cup?'. Ficaste pelo caminho na taça.':''}</div><button class="k-go" data-a="r">${cup?'Voltar ao menu':'Jogar outra vez'}</button>${cup?'':'<button class="k-alt" data-a="m">Menu</button>'}`,{r:()=>cup?menu():startMatch(opp),m:menu});}
 function endTrain(){K.play(false);const s=train.score,rec=s>S.data.best;if(rec){S.data.best=s;S.save();}if(s>=1000)K.unlock('pe-mira','Penáltis · Pontaria de craque (1000 no treino)');if(rec)K.sfx.win();

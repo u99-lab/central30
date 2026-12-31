@@ -75,11 +75,11 @@ h1 .n2{color:var(--orange);text-shadow:0 0 24px rgba(255,122,26,.7)}
 @media (pointer:coarse){#menu .keys{display:none}}
 </style>
 
-</head>
+<script src="../c30-cups.js?v=1"></script></head>
 <body>
 <div id="hud">
   <div id="score"><div class="t b" id="sb">0</div><div id="clock">3:00</div><div class="t o" id="so">0</div></div>
-  <div id="speed"></div>
+  <div id="cupPhase" hidden style="position:absolute;top:calc(65px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffe4a0;font:700 12px system-ui;text-shadow:0 2px 6px #000"></div><div id="speed"></div>
   <div id="feed"></div>
   <div id="mega" hidden>⚡ SOBRECARGA</div>
   <div id="msg"></div>
@@ -103,7 +103,7 @@ h1 .n2{color:var(--orange);text-shadow:0 0 24px rgba(255,122,26,.7)}
     <div class="row"><span class="lbl">Equipas</span><div class="seg" id="segMode"><button id="m1" data-v="1" class="on">1 vs 1</button><button id="m2" data-v="2">2 vs 2</button><button id="m3" data-v="3">3 vs 3</button></div></div>
     <div class="row"><span class="lbl">Dificuldade</span><div class="seg" id="segDiff"><button id="d0" data-v="0">Fácil</button><button id="d1" data-v="1" class="on">Normal</button><button id="d2" data-v="2">Difícil</button></div></div>
     <div class="row"><span class="lbl">Duração</span><div class="seg" id="segTime"><button id="t2" data-v="120">2 min</button><button id="t3" data-v="180" class="on">3 min</button><button id="t5" data-v="300">5 min</button></div></div>
-    <button id="play">JOGAR</button>
+    <button id="play">JOGAR</button><button id="cupPlay" class="c30-tour-btn" type="button">🏆 Torneio de 8 equipas</button><div id="cupInfo" class="c30-tour-status"></div>
     <button id="restart" hidden>RECOMEÇAR JOGO</button>
     <div class="keys" id="keys">
       <b>W / S</b><span>Acelerar / travar</span>
@@ -516,6 +516,8 @@ orb.mesh.position.copy(orb.pos);orb.mesh.visible=false;scene.add(orb.mesh);
 /* ---------- game state ---------- */
 const DIFF=[{thr:.55,boostMin:100,boostP:0,jump:false,dodge:false,lead:0},{thr:.85,boostMin:18,boostP:.55,jump:true,dodge:false,lead:.75},{thr:1,boostMin:0,boostP:1,jump:true,dodge:true,lead:1.05}];
 const S={mode:1,diff:1,dur:180,score:[0,0],time:180,state:'menu',timer:0,ot:false,cam:'ball',goals:0,saves:0,lastCount:-1};
+let cupRun=null;function cupInfo(){ $('cupInfo').textContent='Taças ganhas: '+C30CupRun.count('ns')+' · 3 eliminatórias'; }
+function cupStart(){if(S.state==='paused')return;if(!cupRun||cupRun.done){cupRun=new C30CupRun('ns',{mode:S.mode,diff:S.diff,dur:S.dur});}Object.assign(S,cupRun.config);$('cupPlay').textContent='🏆 Torneio de 8 equipas';$('result').hidden=true;startGame();}
 let cars=[],player=null;
 const NAMES=['Tu','Faísca','Cometa','Trovão','Raio','Fénix','Vulcão','Ciclone','Meteoro'];
 function setup(){
@@ -544,7 +546,7 @@ function startGame(){
   initAudio();setup();lastReplay=null;rec=[];S.score=[0,0];S.time=S.dur;S.ot=false;S.goals=0;
   orb.active=false;orb.t=25;orb.mesh.visible=false;
   $('menu').hidden=true;$('boostUI').hidden=false;$('touch').hidden=!isTouch;$('pauseBtn').hidden=!isTouch;
-  kickoff();camInit=true;
+  kickoff();camInit=true;$('cupPlay').hidden=true;$('cupInfo').hidden=true;$('cupPhase').hidden=!cupRun;$('cupPhase').textContent=cupRun?cupRun.label:'';if(cupRun){$('tagline').textContent=cupRun.label;feed(cupRun.label);}
 }
 function message(txt,color='#fff',sub=''){const m=$('msg');m.textContent=txt;m.style.color=color;m.classList.toggle('show',!!txt);$('sub').textContent=sub;}
 function feed(t){const d=document.createElement('div');d.textContent=t;$('feed').prepend(d);setTimeout(()=>d.remove(),4000);while($('feed').children.length>4)$('feed').lastChild.remove();}
@@ -554,6 +556,7 @@ function endGame(){
   r.textContent=b>o?`Vitória! ${b} – ${o}`:`Derrota… ${b} – ${o}`;r.style.color=b>o?'var(--blue)':'var(--orange)';
   $('tagline').textContent=b>o?`Marcaste ${S.goals} golo${S.goals===1?'':'s'}. A arena é tua.`:`Marcaste ${S.goals} golo${S.goals===1?'':'s'}. Tenta outra vez ou baixa a dificuldade.`;
   $('play').textContent='JOGAR OUTRA VEZ';$('menu').hidden=false;try{$('menu').scrollTop=0}catch(e){}$('touch').hidden=true;$('pauseBtn').hidden=true;
+  $('cupPhase').hidden=true;$('cupPlay').hidden=false;$('cupInfo').hidden=false;cupInfo();if(cupRun){cupRun.finish(b,o);r.textContent=(cupRun.won?'CAMPEÕES!':cupRun.done?'ELIMINADO':'PASSASTE!')+' '+b+' – '+o;$('cupInfo').textContent=cupRun.summary()+(cupRun.done?'':'\nPróximo: '+cupRun.label)+'\nTaças: '+C30CupRun.count('ns')+(!cupRun.done?' · Mantém as definições do início':'');$('cupPlay').textContent=cupRun.done?'🏆 Novo torneio':'▶ Jogar '+cupRun.phase;$('play').textContent=cupRun.done?'JOGO RÁPIDO':'ABANDONAR · JOGO RÁPIDO';if(cupRun.won)window.C30celebrate('Taça Neon Strikers','Equipa Azul',b+'–'+o);}else $('cupPlay').textContent='🏆 Torneio de 8 equipas';
 }
 // replay: last 6 s recorded at 30 fps; the button shows from 13 Nov 2026 17:50 (Lisbon = UTC in November)
 const REPLAY_FROM=Date.UTC(2026,10,13,17,50);
@@ -639,8 +642,9 @@ renderer.domElement.addEventListener('pointerdown',()=>{if(S.state==='replay')af
 // no iPad os comandos de toque ficam por cima do jogo: qualquer toque no ecrã (ou o botão) salta a repetição
 addEventListener('pointerdown',e=>{if(S.state==='replay'&&!(e.target.closest&&e.target.closest('#pause,#result,#menu'))){e.preventDefault();afterGoal();}},true);
 $('replayTag').addEventListener('click',()=>{if(S.state==='replay')afterGoal();});
-$('restart').addEventListener('click',()=>{$('restart').hidden=true;$('result').hidden=true;startGame();});
-$('play').addEventListener('click',()=>{if(S.state==='paused')togglePause();else{$('result').hidden=true;startGame();}});
+$('restart').addEventListener('click',()=>{$('restart').hidden=true;$('result').hidden=true;if(cupRun)Object.assign(S,cupRun.config);startGame();});
+$('play').addEventListener('click',()=>{if(S.state==='paused')togglePause();else{cupRun=null;$('result').hidden=true;startGame();}});
+$('cupPlay').addEventListener('click',cupStart);cupInfo();
 if(isTouch)$('keys').innerHTML='<b>Joystick</b><span>Conduzir (puxa para trás para travar)</span><b>SALTAR</b><span>Toca 2× com o joystick inclinado = mortal</span><b>TURBO</b><span>Mantém premido</span><b>CÂMARA</b><span>Câmara bola / livre</span><b>PAREDE</b><span>Conduz contra a parede lateral para subir · SALTAR salta da parede</span>';
 
 /* ---------- AI ---------- */

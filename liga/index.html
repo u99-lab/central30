@@ -157,7 +157,7 @@ h1 span{color:var(--flood);display:inline-block;transform:skewX(-8deg)}
 .champ{display:flex;align-items:center;gap:14px}
 .linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;padding:6px;align-self:center}
 </style>
-</head>
+<script src="../c30-cups.js?v=1"></script></head>
 <body>
 
 <canvas id="cv"></canvas>
@@ -1049,7 +1049,7 @@ function tourRecord(sa,sb,pens){
     finishFrom('semi');
   }else if(TOUR.stage==='final'){
     addResult('final',u,m.opp,sa,sb,pens);
-    TOUR.champion=winnerOf(findRes('final',u,m.opp));TOUR.stage='done';
+    TOUR.champion=winnerOf(findRes('final',u,m.opp));TOUR.stage='done';if(TOUR.champion===u)window.C30celebrate('Copa dos Campeões',club(u).name,sa+'–'+sb+(pens?' (penáltis '+pens.join('–')+')':''));
   }
   saveTour();
 }

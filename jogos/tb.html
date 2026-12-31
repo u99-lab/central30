@@ -27,7 +27,7 @@
   #msg{position:absolute;top:28%;width:100%;text-align:center;font-size:64px;font-weight:900;text-shadow:0 4px 20px #000;opacity:0;transition:opacity .2s}
   #help{position:absolute;left:16px;bottom:16px;font-size:13px;opacity:.9;line-height:1.5;background:#0007;padding:8px 12px;border-radius:8px}
   .panel{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5;text-align:center;overflow:auto;padding:16px;box-sizing:border-box}
-  #menu{display:flex;background:linear-gradient(#0d5fd355,#ffffff10 60%,#0b2a6a99)}
+  #menu{display:flex;justify-content:safe center;background:linear-gradient(#0d5fd355,#ffffff10 60%,#0b2a6a99)}
   #results{background:#06204fe6}
   .panel h1{font-size:58px;margin:0;font-style:italic;letter-spacing:2px;text-shadow:0 0 30px #1e6bff,0 4px 0 #0a2f7a}
   .panel h2{margin:0;font-size:34px}
@@ -49,7 +49,7 @@
 </style>
 <style id="c30-ipad-fix">/* a ajuda do teclado não chega à barra do turbo; no iPad/telemóvel nem aparece */
 #help{right:240px!important}
-@media (pointer:coarse){#help{display:none!important}}</style></head>
+@media (pointer:coarse){#help{display:none!important}}</style><script src="../c30-cups.js?v=1"></script></head>
 <body>
 <div id="hud">
   <div id="score"><span class="b" id="sb">0</span><span class="t" id="tm">3:00</span><span class="o" id="so">0</span></div>
@@ -82,7 +82,7 @@
   <div class="lbl">Estádio</div>
   <div class="btns" id="theme"><button data-th="dia" class="sel">☀️ Dia</button><button data-th="tarde">🌇 Tarde</button><button data-th="neve">❄️ Neve</button></div>
   <div class="btns" style="margin-top:8px">
-    <button id="play" style="font-size:26px;padding:14px 46px">JOGAR</button>
+    <button id="play" style="font-size:26px;padding:14px 46px">JOGAR</button><button id="cupPlay" class="c30-tour-btn" type="button">🏆 Torneio de 8 equipas</button><div id="cupInfo" class="c30-tour-status"></div>
   </div>
 </div>
 
@@ -99,7 +99,9 @@
 // ================= Constantes =================
 const W=55, L=80, GW=10.5, GH=7.5, GD=10, WALLH=34, BR=2.6;
 const GRAV=-32;
-let difficulty=0.85, matchTime=180, mode=2, themeName='dia';
+let difficulty=0.85, matchTime=180, mode=2, themeName='dia', cupRun=null;
+function cupInfo(){ $('cupInfo').textContent='Taças ganhas: '+C30CupRun.count('tb')+' · 3 eliminatórias'; }
+function beginCup(){cupRun=new C30CupRun('tb',{mode,difficulty,matchTime});initAudio();$('menu').style.display='none';startMatch();}
 
 // ================= Carros (os bloqueados resgatam-se em gaiolas) =================
 const CARS=[
@@ -433,7 +435,7 @@ function startMatch(){
   for(let i=0;i<mode;i++)cars.push(newCar(BOTSPEC,1,false,0xff7a1a,s1++));
   scoreB=scoreO=0;timeLeft=matchTime;overtime=false;pGoals=0;pTouches=0;pDemos=0;pRescued=0;paused=false;
   $('sb').textContent=0;$('so').textContent=0;
-  $('modeTag').textContent=mode+' v '+mode;
+  $('modeTag').textContent=mode+' v '+mode+(cupRun?' · '+cupRun.label:'');
   for(const p of pads){p.t=0;p.m.visible=true;}
   cageTimer=12;
   $('hud').style.display='block';
@@ -977,9 +979,11 @@ function endMatch(){
   $('resStats').innerHTML='⚽ Golos teus: <b>'+pGoals+'</b><br>🎯 Toques na bola: <b>'+pTouches+'</b><br>💥 Demolições: <b>'+pDemos+'</b><br>🔓 Carros resgatados neste jogo: <b>'+pRescued+'</b> (total '+unlocked.size+'/'+CARS.length+')';
   $('results').style.display='flex';
   if(win)arp([523,659,784,1046,1318],120,'triangle',.16);
+  $('resBtn').textContent='Continuar';
+  if(cupRun){cupRun.finish(scoreB,scoreO);$('resTitle').textContent=cupRun.won?'CAMPEÕES DO TORNEIO!':cupRun.done?'ELIMINADO':'PASSASTE!';const info=document.createElement('div');info.className='c30-tour-status';info.textContent=cupRun.summary()+(cupRun.done?'':'\nPróximo: '+cupRun.label);$('resStats').append(info);$('resBtn').textContent=cupRun.done?'Voltar ao menu':'Jogar '+cupRun.phase;if(cupRun.won)window.C30celebrate('Taça Turbo Ball','Equipa Azul',scoreB+'–'+scoreO);}
 }
 function toMenu(){
-  state='menu';paused=false;clearCars();removeCage();clearParts();
+  state='menu';paused=false;cupRun=null;cupInfo();clearCars();removeCage();clearParts();
   $('hud').style.display='none';$('results').style.display='none';$('replayBar').style.display='none';rec.length=0;
   $('menu').style.display='flex';$('msg').style.opacity=0;
   buildCarMenu();setShow(selCar);
@@ -991,9 +995,10 @@ sel('dur',b=>matchTime=+b.dataset.t);
 sel('theme',b=>setTheme(b.dataset.th));
 sel('rep',b=>replayOn=b.dataset.r==='1');
 $('skipBtn').onclick=()=>{if(state==='replay')endReplay();};
-window.C30startGame=()=>{if(state==='menu'||state==='results'){$('results').style.display='none';$('menu').style.display='none';startMatch();}};
-$('play').onclick=()=>{initAudio();$('menu').style.display='none';startMatch();};
-$('resBtn').onclick=toMenu;
+window.C30startGame=()=>{if(state==='menu'||state==='results'){cupRun=null;$('results').style.display='none';$('menu').style.display='none';startMatch();}};
+$('play').onclick=()=>{cupRun=null;initAudio();$('menu').style.display='none';startMatch();};
+$('cupPlay').onclick=beginCup;cupInfo();
+$('resBtn').onclick=()=>{if(cupRun&&!cupRun.done){$('results').style.display='none';({mode,difficulty,matchTime}=cupRun.config);startMatch();}else toMenu();};
 /* no telemóvel/iPad só dava para sair com o teclado (Esc): botão de pausa com «Sair para o menu» */
 $('tbPause').onclick=()=>{if(state==='menu')return;paused=true;$('tbPz').style.display='flex'};$('tbPzGo').onclick=()=>{paused=false;$('tbPz').style.display='none';$('msg').style.opacity=0};$('tbPzQuit').onclick=()=>{$('tbPz').style.display='none';toMenu()};
 
