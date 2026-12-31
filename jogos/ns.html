@@ -517,6 +517,8 @@ orb.mesh.position.copy(orb.pos);orb.mesh.visible=false;scene.add(orb.mesh);
 const DIFF=[{thr:.55,boostMin:100,boostP:0,jump:false,dodge:false,lead:0},{thr:.85,boostMin:18,boostP:.55,jump:true,dodge:false,lead:.75},{thr:1,boostMin:0,boostP:1,jump:true,dodge:true,lead:1.05}];
 const S={mode:1,diff:1,dur:180,score:[0,0],time:180,state:'menu',timer:0,ot:false,cam:'ball',goals:0,saves:0,lastCount:-1};
 let cupRun=null;function cupInfo(){ $('cupInfo').textContent='Taças ganhas: '+C30CupRun.count('ns')+' · 3 eliminatórias'; }
+function nsLevel(car){return car.team===0?1:Math.min(2,S.diff+(cupRun?cupRun.round:0));}
+function nsStage(car){return car.team===1&&cupRun?cupRun.round:0;}
 function cupStart(){if(S.state==='paused')return;if(!cupRun||cupRun.done){cupRun=new C30CupRun('ns',{mode:S.mode,diff:S.diff,dur:S.dur});}Object.assign(S,cupRun.config);$('cupPlay').textContent='🏆 Torneio de 8 equipas';$('result').hidden=true;startGame();}
 let cars=[],player=null;
 const NAMES=['Tu','Faísca','Cometa','Trovão','Raio','Fénix','Vulcão','Ciclone','Meteoro'];
@@ -663,18 +665,18 @@ function nsIntercept(car,side,ownZ){
     const turn=Math.min(ang,Math.PI-ang+.35)*.24,run=Math.max(0,t-turn);
     const accel=car.boost>10?52:32,initial=Math.min(speed,top)*Math.max(0,Math.cos(ang)),ta=Math.min(run,(top-initial)/accel);
     const reach=2.8+initial*ta+.5*accel*ta*ta+top*Math.max(0,run-ta);
-    const maxY=S.diff===0?4:8.5;
+    const maxY=nsLevel(car)===0?4:8.5;
     if(p.y<=maxY&&dist<=reach)return {x:p.x,z:p.z,y:p.y,t};
   }
   return null;
 }
 // Defesa por funções: um adversário guarda a baliza e, no 3x3, outro corta a segunda bola.
 function nsTeamDefense(car,level){
-  const s=-1,ownZ=-L,p=ball.pos,v=ball.vel,keeper=car.nsRole==='keeper';
+  const s=-1,ownZ=-L,p=ball.pos,v=ball.vel,keeper=car.nsRole==='keeper',stage=nsStage(car);
   if(car.wall)return {thr:0,steer:0,boost:false,jump:true,jumpHeld:false};
   const toward=v.z*s,eta=toward>2?(ownZ-p.z)/v.z:Infinity;
-  const shot=eta>0&&eta<3.6&&Math.abs(p.x+v.x*eta)<GW/2+5;
-  const predict=[.16,.5,.9][level],near=p.z*s>L*.65;
+  const shot=eta>0&&eta<4.2&&Math.abs(p.x+v.x*eta)<GW/2+7;
+  const predict=Math.min(1,[.16,.58,.94][level]+stage*.04),near=p.z*s>L*.65;
   const xAim=shot?p.x+v.x*Math.min(eta,3.2)*predict:p.x*(keeper?.63:.8)+v.x*predict*.22;
   const maxX=keeper?GW/2-1.6:Math.min(W-5,GW*.85);
   let tx=clamp(xAim,-maxX,maxX),tz=ownZ-s*(keeper?3.5:Math.max(14,Math.min(32,(L-p.z*s)*.43)));
@@ -691,7 +693,7 @@ function nsTeamDefense(car,level){
   let ang=Math.atan2(dx*Math.cos(car.yaw)-dz*Math.sin(car.yaw),dx*Math.sin(car.yaw)+dz*Math.cos(car.yaw));
   const reverse=Math.abs(ang)>2.0;
   if(reverse)ang=Math.atan2(Math.sin(ang-Math.PI),Math.cos(ang-Math.PI));
-  const maxSpeed=[18,27,34][level],power=[.65,.92,1][level],dir=reverse?-1:1;
+  const maxSpeed=[18,29,36][level]+stage*1.5,power=[.65,.92,1][level],dir=reverse?-1:1;
   let thr=td<1.6?0:dir*power*(Math.abs(ang)>1.0?.45:1);
   if(sp*dir>maxSpeed)thr=0;
   if(!cut&&td<Math.max(2.2,sp*sp/105)&&sp*dir>4)thr=-dir*.75;
@@ -700,7 +702,7 @@ function nsTeamDefense(car,level){
   return {thr,steer:clamp(-ang*3*dir,-1,1),boost,jump,jumpHeld:jump||(!car.onGround&&car.jumpT<.22)};
 }
 function aiInput(car){
-  const mate=car.team===0&&!car.isPlayer,level=mate?1:S.diff,D=DIFF[level];let retreat=false;const inp={thr:1,steer:0,boost:false,jump:false,jumpHeld:false};
+  const mate=car.team===0&&!car.isPlayer,level=nsLevel(car),stage=nsStage(car),D=DIFF[level];let retreat=false;const inp={thr:1,steer:0,boost:false,jump:false,jumpHeld:false};
   const teamDefense=car.team===1&&S.mode>1;
   if(teamDefense&&(car.nsRole==='keeper'||car.nsRole==='cover'))return nsTeamDefense(car,level);
   // Fácil: adversários seguem a bola sem previsão, turbo ou defesa perfeita.
@@ -728,7 +730,7 @@ function aiInput(car){
     return inp;
   }
   const dist=Math.hypot(ball.pos.x-car.pos.x,ball.pos.z-car.pos.z);
-  const t=Math.min(dist/40,1.2)*D.lead;
+  const t=Math.min(dist/40,1.35)*(D.lead+stage*.10);
   const pb=new V(clamp(ball.pos.x+ball.vel.x*t,-W+3,W-3),0,clamp(ball.pos.z+ball.vel.z*t,-L+3,L-3));
   const mates=cars.filter(c=>c.team===car.team);
   const rate=c=>Math.hypot(c.pos.x-ball.pos.x,c.pos.z-ball.pos.z)+((c.pos.z-ball.pos.z)*s<0?22:0);
@@ -781,8 +783,8 @@ function aiInput(car){
     const rT=Math.min(...cars.filter(o=>o.team!==car.team).map(tt)),keeperK=keeperCar===car;
     if(keeperK&&(rT<tt(car)*.85||(ball.vel.z*s>4&&(car.pos.z-ball.pos.z)*s<0))){target=new V(clamp(ball.pos.x*.3,-GW/2+2,GW/2-2),0,ownZ-s*3);save=true;}
   }
-  const rival=cars.filter(o=>o.team!==car.team).sort((a,b)=>a.pos.distanceTo(ball.pos)-b.pos.distanceTo(ball.pos))[0];const pressed=rival&&rival.pos.distanceTo(ball.pos)<14;const threat=ball.pos.z*s>-15&&(pressed||ball.vel.z*s>1.5||Math.abs(ownZ-ball.pos.z)<42);let cut=null;
-  if(keeperCar===car&&threat&&(level===2||car.willSave)){cut=nsIntercept(car,s,ownZ);if(cut){target=new V(cut.x,0,cut.z);save=true;}else{const eta=ball.vel.z*s>2?clamp((ownZ-ball.pos.z)/ball.vel.z,0,2):0;const aim=ball.pos.x+ball.vel.x*eta;const near=Math.abs(ownZ-ball.pos.z)<22;target=new V(clamp(aim*(eta>0?1:.66),-GW/2+1.6,GW/2-1.6),0,ownZ-s*(near?3.5:9));save=true;}}
+  const rival=cars.filter(o=>o.team!==car.team).sort((a,b)=>a.pos.distanceTo(ball.pos)-b.pos.distanceTo(ball.pos))[0];const pressed=rival&&rival.pos.distanceTo(ball.pos)<14;const threat=ball.pos.z*s>-(20+stage*5)&&(pressed||ball.vel.z*s>1.5||Math.abs(ownZ-ball.pos.z)<48);let cut=null;
+  if(keeperCar===car&&threat&&(level===2||car.willSave||stage>0)){cut=nsIntercept(car,s,ownZ);if(cut){target=new V(cut.x,0,cut.z);save=true;}else{const eta=ball.vel.z*s>2?clamp((ownZ-ball.pos.z)/ball.vel.z,0,2):0;const aim=ball.pos.x+ball.vel.x*eta;const near=Math.abs(ownZ-ball.pos.z)<22;target=new V(clamp(aim*(eta>0?1:.66),-GW/2+1.6,GW/2-1.6),0,ownZ-s*(near?3.5:9));save=true;}}
   if(level===2&&keeperCar!==car&&attacker&&threat&&dist<36){const c2=nsIntercept(car,s,ownZ);if(c2){cut=c2;target=new V(c2.x,0,c2.z);}else{target=pb.clone().addScaledVector(toGoalA,-1.5);}save=true;}
   // Só o carro que disputa a bola sobe quando ela está alta junto à parede.
   const wallChase=level===2&&attacker&&!save&&!plOn&&Math.abs(ball.pos.x)>W-10&&ball.pos.y>4&&Math.abs(ball.pos.z)<L-CUT-9&&Math.abs(ball.pos.z-car.pos.z)<35;
@@ -804,7 +806,7 @@ function aiInput(car){
   if(save){inp.thr=td<2.1&&!cut?0:1;inp.steer=clamp(-ang*3,-1,1);if(!cut&&td<Math.max(3,sp*sp/110)&&sp>7&&Math.abs(ang)<.9)inp.thr=-.8;
     // marcha-atrás estável (sem vai-e-volta): começa se o alvo está atrás e só para quando já está virado para ele
     if(car.revMode){if(Math.abs(ang)<1.5||td<2.1)car.revMode=false;}else if(Math.abs(ang)>2.3&&td>=2.1&&td<80)car.revMode=true;
-    if(car.revMode){const rear=Math.atan2(Math.sin(ang-Math.PI),Math.cos(ang-Math.PI));inp.thr=-1;inp.steer=clamp(rear*3,-1,1);}if(car.boost>0&&inp.thr>0&&Math.abs(ang)<.5&&td>Math.max(6,sp*sp/100))inp.boost=true;else inp.boost=false;if(car.onGround&&((cut&&cut.t<.68&&cut.y>3.1&&td<17&&S.diff>0)||(dist<10&&ball.pos.y>3&&ball.pos.y<10))){inp.jump=true;inp.jumpHeld=true;}}
+    if(car.revMode){const rear=Math.atan2(Math.sin(ang-Math.PI),Math.cos(ang-Math.PI));inp.thr=-1;inp.steer=clamp(rear*3,-1,1);}if(car.boost>0&&inp.thr>0&&Math.abs(ang)<.5&&td>Math.max(6,sp*sp/100))inp.boost=true;else inp.boost=false;if(car.onGround&&((cut&&cut.t<.68&&cut.y>3.1&&td<17&&level>0)||(dist<10&&ball.pos.y>3&&ball.pos.y<10))){inp.jump=true;inp.jumpHeld=true;}}
   if(level===2&&!save&&S.state==='play'&&S.timer>-1.5&&attacker&&dist<80)inp.boost=car.boost>0&&Math.abs(ang)<.4; // kickoff rush
   const bdx=ball.pos.x-car.pos.x,bdz=ball.pos.z-car.pos.z,blz=bdx*sn+bdz*c,blx=bdx*c-bdz*sn,bang=Math.atan2(blx,blz);
   if(attacker&&D.jump&&car.onGround&&dist<10&&ball.pos.y>3.5&&ball.pos.y<11&&Math.abs(bang)<.4&&ball.vel.y<6){inp.jump=true;inp.jumpHeld=true;}
@@ -812,7 +814,7 @@ function aiInput(car){
   if((attacker||save)&&D.dodge&&!car.onGround&&car.canSecond&&car.jumpT>.15&&Math.hypot(bdx,bdz,ball.pos.y-car.pos.y-1)<6&&(goalSide||save)){inp.jump=true;inp.thr=1;inp.steer=clamp(-bang*2,-1,1)*.6;}
   if(attacker&&D.dodge&&car.onGround&&dist<7.5&&ball.pos.y<3.5&&Math.abs(bang)<.25&&sp>22&&goalSide&&Math.random()<.04)inp.jump=true;
   if(wallChase){inp.thr=Math.max(.85,inp.thr);inp.jump=false;inp.jumpHeld=false;if(Math.abs(ang)<.45&&car.boost>12&&sp<22)inp.boost=true;}
-  if(level===1){inp.thr*=.85;if(car.vel.length()>26&&!inp.boost&&inp.thr>0)inp.thr=0;if(car.boost<18)inp.boost=false;}
+  if(level===1){inp.thr*=save?1:.90;if(car.vel.length()>29&&!inp.boost&&inp.thr>0)inp.thr=0;if(car.boost<18)inp.boost=false;}
   return inp;
 }
 
