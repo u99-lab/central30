@@ -529,7 +529,7 @@ function setup(){
 }
 const SPOTS={1:[[0,.42]],2:[[-14,.42],[22,.6]],3:[[0,.42],[-30,.55],[30,.55]]};
 function kickoff(){
-  ball.pos.set(0,BR,0);ball.vel.set(0,0,0);ballMesh.quaternion.identity();ball.last=null;ball.credit=null;ball.shotN=(ball.shotN||0)+1;ballMesh.visible=true;rec=[];
+  clearNSInput();ball.pos.set(0,BR,0);ball.vel.set(0,0,0);ballMesh.quaternion.identity();ball.last=null;ball.credit=null;ball.shotN=(ball.shotN||0)+1;ballMesh.visible=true;rec=[];
   const sp=SPOTS[S.mode];
   for(const t of[0,1]){const team=cars.filter(c=>c.team===t);
     team.forEach((c,i)=>{const [x,f]=sp[i],s=t===0?1:-1;
@@ -543,7 +543,7 @@ function kickoff(){
   try{$('replayBtn').hidden=true;$('replayTag').hidden=true;rp=null;ballMark.visible=true;}catch(e){}
 }
 function startGame(){
-  initAudio();setup();lastReplay=null;rec=[];S.score=[0,0];S.time=S.dur;S.ot=false;S.goals=0;
+  clearNSInput();initAudio();setup();lastReplay=null;rec=[];S.score=[0,0];S.time=S.dur;S.ot=false;S.goals=0;
   orb.active=false;orb.t=25;orb.mesh.visible=false;
   $('menu').hidden=true;$('boostUI').hidden=false;$('touch').hidden=!isTouch;$('pauseBtn').hidden=!isTouch;
   kickoff();camInit=true;$('cupPlay').hidden=true;$('cupInfo').hidden=true;$('cupPhase').hidden=!cupRun;$('cupPhase').textContent=cupRun?cupRun.label:'';if(cupRun){$('tagline').textContent=cupRun.label;feed(cupRun.label);}
@@ -551,7 +551,7 @@ function startGame(){
 function message(txt,color='#fff',sub=''){const m=$('msg');m.textContent=txt;m.style.color=color;m.classList.toggle('show',!!txt);$('sub').textContent=sub;}
 function feed(t){const d=document.createElement('div');d.textContent=t;$('feed').prepend(d);setTimeout(()=>d.remove(),4000);while($('feed').children.length>4)$('feed').lastChild.remove();}
 function endGame(){
-  S.state='over';message('');
+  if(S.state==='over')return;clearNSInput();S.state='over';message('');
   const [b,o]=S.score;const r=$('result');r.hidden=false;
   r.textContent=b>o?`Vitória! ${b} – ${o}`:`Derrota… ${b} – ${o}`;r.style.color=b>o?'var(--blue)':'var(--orange)';
   $('tagline').textContent=b>o?`Marcaste ${S.goals} golo${S.goals===1?'':'s'}. A arena é tua.`:`Marcaste ${S.goals} golo${S.goals===1?'':'s'}. Tenta outra vez ou baixa a dificuldade.`;
@@ -570,7 +570,7 @@ function startReplay(){
   ballMesh.visible=true;cars.forEach(c=>c.boosting=false);
 }
 function afterGoal(){
-  message('');ballMark.visible=true;$('replayBtn').hidden=true;$('replayTag').hidden=true;rp=null;
+  if(S.state!=='goal'&&S.state!=='replay')return;clearNSInput();message('');ballMark.visible=true;$('replayBtn').hidden=true;$('replayTag').hidden=true;rp=null;
   if(S.ot)endGame();else if(S.time<=0&&S.score[0]!==S.score[1])endGame();else kickoff();
 }
 function togglePause(){
@@ -596,7 +596,7 @@ window.C30pause=force=>{const before=S.state;if(typeof force!=='boolean'||force!
 window.C30isPaused=()=>S.state==='paused';
 let padPrev={};
 function readPad(){
-  let gp=null;try{gp=navigator.getGamepads?Array.from(navigator.getGamepads()).find(g=>g):null;}catch(e){}if(!gp)return null;
+  let gp=null;try{gp=navigator.getGamepads?Array.from(navigator.getGamepads()).find(g=>g):null;}catch(e){}if(!gp){padPrev={};return null;}
   const b=i=>gp.buttons[i]&&gp.buttons[i].pressed,bv=i=>gp.buttons[i]?gp.buttons[i].value:0;
   const dz=v=>Math.abs(v)<.15?0:v;
   const r={thr:bv(7)-bv(6)||-dz(gp.axes[1]||0),steer:dz(gp.axes[0]||0),boost:b(1)||b(2),jumpHeld:b(0),jump:b(0)&&!padPrev.a,drift:b(4)||b(5)};
@@ -889,8 +889,8 @@ function carBall(car){
   }
 }
 function carCar(a,b){
-  const d=new V(b.pos.x-a.pos.x,b.pos.y-a.pos.y,b.pos.z-a.pos.z),m=d.length(),R=3.2;
-  if(m>=R||m<1e-4)return;
+  const d=new V(b.pos.x-a.pos.x,b.pos.y-a.pos.y,b.pos.z-a.pos.z);let m=d.length();const R=3.2;
+  if(m>=R)return;if(m<1e-4){d.set(1e-3,0,0);m=1e-3;}
   d.multiplyScalar(1/m);const pen=(R-m)/2;
   a.pos.addScaledVector(d,-pen);b.pos.addScaledVector(d,pen);
   if(a.pos.y<0)a.pos.y=0;if(b.pos.y<0)b.pos.y=0;
@@ -934,7 +934,7 @@ function step(dt,inputs){
     lastReplay=rec.slice();rec=[];
     if(replayOn()&&lastReplay.length>=10)$('replayBtn').hidden=false;
     if(scorer&&scorer.isPlayer&&!own)S.goals++;
-    S.state='goal';S.timer=replayOn()?4.5:3.2;ballMesh.visible=false;ballMark.visible=false;
+    clearNSInput();S.state='goal';S.timer=replayOn()?4.5:3.2;ballMesh.visible=false;ballMark.visible=false;
     for(let k=0;k<4;k++)emit(b.pos,new V(0,6,0),45,TEAMCOL[team],1.6,90,-12);
     emit(b.pos,new V(),25,0xffffff,1,80);
     horn();shake=1.2;
