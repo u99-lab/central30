@@ -6,15 +6,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b1724" />
-  <title>Europa ao Volante</title>
+  <title>Costa de Prata</title>
   <meta name="claude:search" content="Europa ao Volante: jogo 3D de mundo aberto com dados reais — a Costa de Prata (63 km, da Figueira da Foz a Aveiro), Lisboa, Porto, Faro, Madrid, Barcelona, Londres, Paris e Roma, com aeroportos e voos entre elas. Conduza, explore e faça entregas. Jogo não oficial: veículos e marcas fictícios; dados de mapa © colaboradores OpenStreetMap (ODbL).">
-  <script type="module" crossorigin src="./assets/index-cp3.js"></script>
+  <script>
+  window.cpAssetFailure=function(){function show(){var n=document.getElementById('cp-preload');if(!n)return;n.innerHTML='<strong>Não foi possível descarregar o jogo.</strong><p>Verifica a ligação e tenta novamente.</p><button type="button" class="btn primary" onclick="location.reload()">Tentar outra vez</button>'}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show()};
+  </script>
+  <script type="module" crossorigin src="./assets/index-cp4.js" onerror="cpAssetFailure()" onload="document.getElementById('cp-preload')?.remove()"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-B_n5xqnb.css">
 </head>
 <body>
   <div id="app">
     <canvas id="game" tabindex="0" aria-label="Mundo do jogo"></canvas>
     <div id="ui"></div>
+    <div id="cp-preload" role="status" style="position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;background:#0b1724;color:#edf4fa;font:16px system-ui,sans-serif;z-index:90"><strong style="font-size:clamp(23px,5vw,36px)">Costa de Prata</strong><span>A preparar o jogo…</span></div>
   </div>
   <noscript>Este jogo precisa de JavaScript e WebGL2.</noscript>
 </body>
