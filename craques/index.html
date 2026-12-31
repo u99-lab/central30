@@ -482,7 +482,8 @@ const CLUBS=[
   {n:'Ciclone United',s:'CIC',c1:'#00695c',c2:'#ffffff',ovr:82},{n:'Granito FC',s:'GRA',c1:'#424242',c2:'#ffab00',ovr:84}];
 CLUBS.sort((a,b)=>a.ovr-b.ovr);
 for(const c of CLUBS)c.ovr=Math.round(50+(c.ovr-55)*46/36); // de 50 até 95
-const AI_EASE=t=>t===1?(M&&M.tour?.65:.8):1; // a equipa adversária remata e desarma menos (ainda menos no torneio)
+const cqStage=()=>S.tour?.phase==='ko'?Math.max(1,Math.min(4,S.tour.round+1)):0;
+const AI_EASE=t=>t===1?(M&&M.tour?.85+.13*M.tourStage:.8):1;
 // Plantel de cada clube: sempre o mesmo, e o OVR mostrado é a média real desse plantel (igual dentro e fora de campo)
 function squadFor(target,seed){
   const used=new Set(),h=id=>((id+1)*2654435761+(seed|0)*40503)%997;
@@ -491,7 +492,7 @@ function squadFor(target,seed){
 CLUBS.forEach((c,i)=>{c.ids=squadFor(c.ovr,i+1);c.ovr=teamOVR(c.ids);});
 function clubSquad(club){return club.ids?club.ids.slice():squadFor(club.ovr,7);}
 // no torneio o adversário entra com um plantel mais fraco (no máximo +3 que a tua equipa); o OVR mostrado é o desse plantel
-function tourSquad(ci){const c=CLUBS[ci],t=Math.min(c.ovr-8,teamOVR(S.squad)+3);const ids=t>=c.ovr?c.ids.slice():squadFor(t,ci+1);return {ids,ovr:teamOVR(ids)};}
+function tourSquad(ci){const c=CLUBS[ci],stage=cqStage(),my=teamOVR(S.squad),t=clamp(Math.round(my-5+stage*3+clamp((c.ovr-my)*.10,-1,1)),50,95);const ids=squadFor(t,ci+1);return {ids,ovr:teamOVR(ids)};}
 function renderClubs(){
   const my=teamOVR(S.squad);
   $('clubList').innerHTML=CLUBS.map((c,i)=>{const diff=c.ovr-my;const st=diff<=-8?'★☆☆':diff<=4?'★★☆':'★★★';const reward=Math.round(300+c.ovr*12);
@@ -763,7 +764,7 @@ function startMatch(ci,tour,vsTeam){
   if(teams[1].c1.toLowerCase()==='#2b6cff')teams[0].c1='#e53935';
   // remove jogadores antigos
   if(M)for(const p of M.players)scene.remove(p.mesh);
-  M={half:1,ci,tour:!!tour,teams,players:[],ball:{x:0,y:BR,z:0,vx:0,vy:0,vz:0,owner:null,last:0,shot:null,lastTouch:null},score:[0,0],time:0,dur:240,state:'kickoff',stateT:0,kickTeam:0,ctrl:null,paused:false,switchCd:0,shotId:0,stats:{shots:[0,0]}};
+  M={half:1,ci,tour:!!tour,tourStage:tour?cqStage():0,teams,players:[],ball:{x:0,y:BR,z:0,vx:0,vy:0,vz:0,owner:null,last:0,shot:null,lastTouch:null},score:[0,0],time:0,dur:240,state:'kickoff',stateT:0,kickTeam:0,ctrl:null,paused:false,switchCd:0,shotId:0,stats:{shots:[0,0]}};
   teams.forEach((t,ti)=>{t.ids.forEach((id,i)=>{const card=DB[id],b=BASE[i];const mesh=makeMan(t.c1,t.c2,card,i===0?1:i+1,b.r==='GK');scene.add(mesh);
     M.players.push({team:ti,i,card,st:(()=>{const st=statsOf(card),pen=posPen(card,b.r);if(pen){const f=1-pen/100;for(const k in st)if(k!=='gk')st[k]=Math.round(st[k]*f)}return st})(),role:b.r,base:b,x:0,z:0,vx:0,vz:0,face:ti?Math.PI:0,mesh,cd:0,tackleCd:0,stun:0,run:0,recv:0});});});
   $('hn1').textContent=teams[0].short;$('hn2').textContent=teams[1].short;$('hc1').style.background=teams[0].c1;$('hc2').style.background=teams[1].c1;
@@ -786,7 +787,7 @@ function kickoff(team){
 function setCtrl(p){M.ctrl=p;}
 function nearest(team,x,z,excl){let best=null,bd=1e9;for(const p of M.players){if(p.team!==team||p===excl||p.role==='GK')continue;const d=(p.x-x)**2+(p.z-z)**2;if(d<bd){bd=d;best=p;}}return best;}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function speedOf(p,sprint){return (5.6+p.st.pac/100*3.2)*(sprint?1.32:1)*(M.ball.owner===p?.9:1);}
+function speedOf(p,sprint){return (5.6+p.st.pac/100*3.2)*(sprint?1.32:1)*(M.ball.owner===p?.9:1)*(M.tour&&p.team===1?1+.018*M.tourStage:1);}
 
 // ----- ações com a bola -----
 function kickBall(p,dx,dz,speed,lift){
