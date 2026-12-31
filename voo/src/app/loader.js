@@ -19,12 +19,12 @@ export class Loader {
     this.pending.set(n, task);
     return task;
   }
-  async get(url, o) { const e = this.ix && url.startsWith('data/') && this.ix.get(url.slice(5)); if (!e) return this.raw(url, o); const b = await this.pack(e[0]); return b.slice(e[1], e[1] + e[2]); }
+  async get(url, o) { const e = this.ix && url.startsWith('data/') && this.ix.get(url.slice(5)); if (!e) return this.raw(url, o); if(!Array.isArray(e)||e.length<3||!Number.isSafeInteger(e[1])||!Number.isSafeInteger(e[2])||e[1]<0||e[2]<=0)throw new Error('Índice de recurso inválido: '+url); const b = await this.pack(e[0]); if(e[1]+e[2]>b.byteLength){this.pk.delete(e[0]);throw new Error('Pacote incompleto: '+url);} return b.slice(e[1], e[1] + e[2]); }
   /** Devolve ArrayBuffer. Erros 404 não são repetidos. */
   async raw(url, o = {}) {
     this.n++; await this.slot(); try {
-      let last; for (let i = 0; i < (o.tries || 3); i++) { const c = new AbortController(), t = setTimeout(() => c.abort(), o.timeout || 20000); try { const r = await fetch(url, { signal: c.signal }); if (r.status === 404) { const e = new Error(`Recurso inexistente: ${url}`); e.final = true; throw e; } if (!r.ok) throw new Error(`Erro ${r.status} em ${url}`); const b = await r.arrayBuffer(); this.ok++; this.bytes += b.byteLength; this.miss.delete(url); return b; } catch (e) { last = e.name === 'AbortError' ? new Error(`Tempo esgotado: ${url}`) : e; if (e.final) break; await new Promise(r => setTimeout(r, 350 * 2 ** i)); } finally { clearTimeout(t); } }
-      this.miss.set(url, last.message); this.onfail?.(url, last); throw last;
+      let last; for (let i = 0; i < Math.max(1,Math.min(5,o.tries || 3)); i++) { const c = new AbortController(), t = setTimeout(() => c.abort(), o.timeout || 20000); try { const r = await fetch(url, { signal: c.signal }); if (r.status === 404) { const e = new Error(`Recurso inexistente: ${url}`); e.final = true; throw e; } if (!r.ok) throw new Error(`Erro ${r.status} em ${url}`); const b = await r.arrayBuffer(); this.ok++; this.bytes += b.byteLength; this.miss.delete(url); return b; } catch (e) { last = e.name === 'AbortError' ? new Error(`Tempo esgotado: ${url}`) : e; if (e.final) break; await new Promise(r => setTimeout(r, 350 * 2 ** i)); } finally { clearTimeout(t); } }
+      this.miss.set(url, last.message); try{this.onfail?.(url,last)}catch{} throw last;
     } finally { this.free(); }
   }
   async json(url, o) { return JSON.parse(new TextDecoder().decode(await this.get(url, o))); }
