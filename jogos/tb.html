@@ -419,13 +419,13 @@ function placeCar(c){c.wall=0;if(c.mesh)c.mesh.quaternion.identity();
   c.mesh.position.copy(c.pos);c.mesh.position.y=0;c.mesh.rotation.set(0,c.yaw,0);
 }
 function kickoff(){
-  for(const c of cars){placeCar(c);c.boost=33;}/* regra: em cada pontapé de saída todos começam com 33 de turbo */
+  clearTBInput();for(const c of cars){placeCar(c);c.boost=33;}/* regra: em cada pontapé de saída todos começam com 33 de turbo */
   ball.pos.set(0,BR+9,0);ball.vel.set(0,0,0);ball.last=null;ball.shotN=(ball.shotN||0)+1;
   camPos.set(0,9,player.pos.z+14);
   state='countdown';stateT=3;
 }
 function startMatch(){
-  clearCars();removeCage();
+  clearTBInput();clearParts();clearCars();removeCage();
   if(showMesh)showMesh.visible=false;
   rec.length=0;$('replayBar').style.display='none';
   const spec=carById(selCar);
@@ -508,12 +508,12 @@ addEventListener('keydown',e=>{keys[e.code]=true;
   if(state==='menu'||state==='results')return;
   if(e.code==='KeyC')ballCam=!ballCam;
   if(e.code==='KeyR')startMatch();
-  if(e.code==='KeyP'){paused=!paused;if(paused)say('PAUSA');else $('msg').style.opacity=0;}
+  if(e.code==='KeyP'){paused=!paused;clearTBInput();if(paused)say('PAUSA');else{$('msg').style.opacity=0;$('tbPz').style.display='none';}}
   if(e.code==='Escape')toMenu();
   if(state==='replay'&&(e.code==='Space'||e.code==='Enter')&&rpAge>0.6)endReplay();
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>keys[e.code]=false);
-function clearTBInput(){for(const k in keys)keys[k]=false;}
+function clearTBInput(){for(const k in keys)keys[k]=false;for(const c of cars)if(c.in){c.in.f=c.in.s=0;c.in.boost=c.in.jump=false;}}window.C30releaseInput=clearTBInput;
 function suspendTB(){clearTBInput();if(state!=='menu'&&state!=='results'&&!paused){paused=true;say('PAUSA');}}
 addEventListener('blur',suspendTB);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendTB();});
@@ -924,9 +924,10 @@ function drawMini(now){
 // ================= Fluxo do jogo =================
 function fmt(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
 function goal(team){
+  if(state!=='play')return;const own=ball.last&&ball.last.team!==team;
   if(team===0){scoreB++;burst(ball.pos,0x1e6bff);say('GOLO AZUL!',2200);}
   else{scoreO++;burst(ball.pos,0xff7a1a);say('GOLO LARANJA!',2200);}
-  if(ball.last&&ball.last.isPlayer&&team===0){pGoals++;say('GOLO TEU!',2200);}
+  if(own){say('AUTOGOLO · '+(team===0?'AZUL +1':'LARANJA +1'),2200);}else if(ball.last&&ball.last.isPlayer&&team===0){pGoals++;say('GOLO TEU!',2200);}
   $('sb').textContent=scoreB;$('so').textContent=scoreO;
   shake=1;arp([392,494,587,784,988],110,'sawtooth',.14);cheer();goalSide=team===0?-1:1;
   burst(new THREE.Vector3((Math.random()-.5)*10,6,goalSide*(L+3)),0xffee66);burst(new THREE.Vector3(0,8,goalSide*(L+3)),0xffffff);
@@ -950,7 +951,7 @@ function startReplay(){
   state='replay';rpEnd=rec[rec.length-1].t;rpT=Math.max(rec[0].t,rpEnd-5.5);rpIdx=0;rpAge=0;
   $('replayBar').style.display='block';$('msg').style.opacity=0;tone(500,.4,'sine',.1,1200);
 }
-function endReplay(){$('replayBar').style.display='none';rec.length=0;afterGoal();}
+function endReplay(){if(state!=='replay')return;$('replayBar').style.display='none';rec.length=0;afterGoal();}
 function stepReplay(dt){
   rpAge+=dt;
   rpT+=dt*((rpEnd-rpT)<1.3?0.4:1);
@@ -971,7 +972,7 @@ function stepReplay(dt){
   });
 }
 function endMatch(){
-  state='results';removeCage();
+  if(state==='results')return;clearTBInput();state='results';removeCage();
   $('msg').style.opacity=0;$('hud').style.display='none';
   const win=scoreB>scoreO,draw=scoreB===scoreO;
   $('resTitle').textContent=win?'VITÓRIA! 🏆':(draw?'EMPATE':'DERROTA');
@@ -983,7 +984,7 @@ function endMatch(){
   if(cupRun){cupRun.finish(scoreB,scoreO);$('resTitle').textContent=cupRun.won?'CAMPEÕES DO TORNEIO!':cupRun.done?'ELIMINADO':'PASSASTE!';const info=document.createElement('div');info.className='c30-tour-status';info.textContent=cupRun.summary()+(cupRun.done?'':'\nPróximo: '+cupRun.label);$('resStats').append(info);$('resBtn').textContent=cupRun.done?'Voltar ao menu':'Jogar '+cupRun.phase;if(cupRun.won)window.C30celebrate('Taça Turbo Ball','Equipa Azul',scoreB+'–'+scoreO);}
 }
 function toMenu(){
-  state='menu';paused=false;cupRun=null;cupInfo();clearCars();removeCage();clearParts();
+  clearTBInput();state='menu';paused=false;cupRun=null;cupInfo();clearCars();removeCage();clearParts();
   $('hud').style.display='none';$('results').style.display='none';$('replayBar').style.display='none';rec.length=0;
   $('menu').style.display='flex';$('msg').style.opacity=0;
   buildCarMenu();setShow(selCar);
@@ -1000,7 +1001,7 @@ $('play').onclick=()=>{cupRun=null;initAudio();$('menu').style.display='none';st
 $('cupPlay').onclick=beginCup;cupInfo();
 $('resBtn').onclick=()=>{if(cupRun&&!cupRun.done){$('results').style.display='none';({mode,difficulty,matchTime}=cupRun.config);startMatch();}else toMenu();};
 /* no telemóvel/iPad só dava para sair com o teclado (Esc): botão de pausa com «Sair para o menu» */
-$('tbPause').onclick=()=>{if(state==='menu')return;paused=true;$('tbPz').style.display='flex'};$('tbPzGo').onclick=()=>{paused=false;$('tbPz').style.display='none';$('msg').style.opacity=0};$('tbPzQuit').onclick=()=>{$('tbPz').style.display='none';toMenu()};
+$('tbPause').onclick=()=>{if(state==='menu'||state==='results')return;clearTBInput();paused=true;$('tbPz').style.display='flex'};$('tbPzGo').onclick=()=>{clearTBInput();paused=false;$('tbPz').style.display='none';$('msg').style.opacity=0};$('tbPzQuit').onclick=()=>{$('tbPz').style.display='none';toMenu()};
 
 // ================= Loop =================
 let last=performance.now(),roleT=0;
@@ -1013,8 +1014,8 @@ function loop(now){
     roleT-=dt;if(roleT<=0){assignRoles();roleT=0.3;}
     const ts=(state==='goal'&&stateT>1.1)?0.3:1;
     const sub=2,h=dt*ts/sub;
-    if(state==='replay')stepReplay(dt);
-    for(let k=0;k<(state==='replay'?0:sub);k++){
+    const wasReplay=state==='replay';if(wasReplay)stepReplay(dt);
+    for(let k=0;k<(wasReplay?0:sub);k++){
       readPlayer();P2S.forEach(x=>x.readP2());
       for(const c of cars){if(c!==player&&!P2S.some(x=>x.car===c)&&c.dead<=0)aiThink(c,h);}
       if(state==='countdown'){for(const c of cars){c.in.f=0;c.in.s=0;c.in.jump=false;c.in.boost=false;}}
@@ -1089,7 +1090,7 @@ setTheme('dia');
 buildCarMenu();
 setShow(selCar);
 window.C30me=()=>player&&player.mesh&&player.mesh.isObject3D?player.mesh:null; // Central 30 online: este é o teu carro
-window.C30pause=(force)=>{clearTBInput();if(state==='menu'||state==='results')return;if(!paused){paused=true;say('PAUSA');}else if(!force){paused=false;$('msg').style.opacity=0;}};
+window.C30pause=(force)=>{clearTBInput();if(state==='menu'||state==='results')return;const next=typeof force==='boolean'?force:!paused;if(next===paused)return;paused=next;if(paused)say('PAUSA');else{$('msg').style.opacity=0;$('tbPz').style.display='none';}};
 window.C30isPaused=()=>paused&&state!=='menu';
 requestAnimationFrame(loop);
 })();
