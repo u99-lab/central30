@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Reiniciar · Central 30</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#193159,#070e1f 75%);color:#fff;font:17px/1.5 system-ui}
+main{width:min(92%,480px);padding:clamp(20px,5vw,36px);background:#101b32;border:1px solid #354969;border-radius:24px}strong,a{color:#70edda}strong{letter-spacing:.13em;font-size:14px}h1{font-size:30px;line-height:1.15}p{color:#ccd7ec}button{width:100%;border:0;border-radius:14px;padding:17px;background:#ffb5a5;color:#32101b;font:bold 17px system-ui;cursor:pointer}button:disabled{opacity:.6}a{display:block;text-align:center;padding:12px}button,a{touch-action:manipulation}
+</style>
+<main><strong>CENTRAL 30</strong><h1>Reiniciar neste navegador</h1>
+<section id="details"><p>Vais apagar o progresso, os recordes, os favoritos, as definições, as entradas experimentais e os acessos guardados da Central 30, MAX, Aprende+ e Portal.</p>
+<p>As palavras-passe continuam as mesmas. Fecha os outros separadores dos jogos antes de continuar. Não podes desfazer esta ação.</p>
+<button type="button" id="reset">Apagar tudo neste navegador</button></section>
+<p role="status" id="result"></p><a href="./portal/">Ir para o Portal</a></main>
+<script>
+if(self!==top)document.querySelector('main').remove();
+const btn=document.querySelector('#reset'),statusText=document.querySelector('#result');
+  const owned=/^(?:c30[._-]|c30max\.|c30dev\.|c30sec|c30aprender_|central30[._]|aprende\.|craques3d[._]|vfig[._]|patrao[._]|jdc[._]|aeronaut[._]|baia-escarlate-|rotadosol[._]|cq[._]|lr[-._]|fow-|pn\.|ea\.|max\.|poeira\.|football3d_|relvado\.|megaRacer3D_|onze-elite-|arenabrawl3d|cubolandia-|shapelivre|stormroyale_|csl_|c3-best-|etl-|wfs\.)/i;
+if(btn)btn.onclick=async()=>{
+ if(!confirm('Apagar os dados das quatro plataformas neste navegador, incluindo os acessos?'))return;
+ btn.disabled=true;
+ try{
+  await new Promise((ok,fail)=>{
+   const req=indexedDB.deleteDatabase('c30-portal-access-v1');
+   req.onsuccess=ok;req.onerror=fail;
+   req.onblocked=()=>statusText.textContent='Fecha os outros separadores do Portal para continuar.';
+  });
+  const stamp=new Date().toISOString();
+  for(const st of [localStorage,sessionStorage]){
+   const keys=Array.from({length:st.length},(_,i)=>st.key(i));
+   for(const k of keys)if(owned.test(k)&&k!=='c30.reset')st.removeItem(k);
+   st.setItem('c30.reset',stamp);
+  }
+  document.querySelector('#details').hidden=true;
+  document.querySelector('h1').textContent='Tudo a zeros';
+  statusText.textContent='Os dados locais e os acessos guardados foram apagados. As quatro plataformas estão prontas a usar.';
+ }catch(e){statusText.textContent='Reinício incompleto. Verifica se o navegador permite guardar e apagar dados e tenta novamente.';btn.disabled=false}
+};
+</script></html>
