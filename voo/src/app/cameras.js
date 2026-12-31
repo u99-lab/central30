@@ -5,7 +5,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Ea = new THREE.Eu
 export class Cameras {
   constructor(set) { this.set = set; this.id = 'persegue'; this.yaw = 0; this.pitch = 0; this.zoom = 1; this.pos = V(); this.q = new THREE.Quaternion(); this.fov = 60; this.h = 0; this.walk = null; this.cut = true; this.t = 0; this.look = { x: 0, y: 0 }; this.sh = V(); this.spot = null; this.cq = new THREE.Quaternion(); this.drag = 0; this.pv = V(); }
   list(big) { return CAMS.filter(([k]) => big || !['janela', 'cabina'].includes(k)); }
-  go(id, big) { if (!this.list(big).some(c => c[0] === id)) return false; this.back = this.drag = 0; this.h0 = undefined; this.id = id; this.yaw = this.pitch = 0; this.zoom = 1; this.cut = true; this.spot = null; this.ct = 0; return true; }
+  go(id, big) { if (!this.list(big).some(c => c[0] === id)) return false; this.back = this.drag = 0; this.h0 = undefined; this.id = id; this.yaw = this.pitch = 0; this.zoom = 1; this.cut = true; this.spot = null; this.watchYaw = this.watchPitch = this.watchFov = undefined; this.ct = 0; return true; }
   next(big, d = 1) { const L = this.list(big), i = L.findIndex(c => c[0] === this.id); this.go(L[(i + d + L.length) % L.length][0], big); return this.id; }
   center() { this.back = this.drag = 0; this.yaw = this.pitch = 0; this.zoom = 1; }
   get name() { return CAMS.find(c => c[0] === this.id)?.[1]; } get inside() { return this.id === 'cockpit' || this.id === 'janela' || this.id === 'cabina'; }
@@ -23,7 +23,26 @@ export class Cameras {
     else if (id === 'motor') { rel(K.motor[0], K.motor[1], K.motor[2], this.yaw, this.pitch, K.motor[3], K.motor[4]); fov = clamp(58 * this.zoom, 18, 95); }
     else if (id === 'trem') { rel(K.trem[0], K.trem[1], K.trem[2], this.yaw, this.pitch, Math.PI + K.trem[3], K.trem[4]); fov = clamp(70 * this.zoom, 18, 95); }
     else if (id === 'torre' || id === 'pista') {
-      let s = this.spot; if (!s || (id === 'pista' && gcDist(L[0], L[1], s.lat, s.lon) > (big ? 1500 : 700)) || (id === 'torre' && gcDist(L[0], L[1], s.lat, s.lon) > 14000 && s.k !== env.towerK)) s = this.spot = id === 'torre' ? env.tower() : this.mkSpot(A, env); if (s) { F.llaScene(s.lat, s.lon, s.alt, this.pos); const d = this.pv.copy(p).sub(this.pos), D = d.length(); M.lookAt(this.pos, p, geoUp(F, s, this.uu ||= V())); this.q.setFromRotationMatrix(M); this.q.multiply(new THREE.Quaternion().setFromEuler(Ea.set(this.pitch, this.yaw, 0, 'YXZ'))); fov = clamp(2 * Math.atan((big ? 34 * Math.max(.8, S) : 11) * (id === 'torre' ? 1.3 : 1.7) / D) * 57.3 * this.zoom, 1.2, 70); near = 1; } else { this.go('persegue', big); return this.update(A, F, dt, env); }
+      // A posição de observação é fixa até mudar de câmara. Não alterna de lado ao afastar-se.
+      const s = this.spot ||= (id === 'torre' ? env.tower() : env.runwaySpot?.() || this.mkSpot(A, env));
+      if (!s) { this.go('persegue', big); return this.update(A, F, dt, env); }
+      F.llaScene(s.lat, s.lon, s.alt, this.pos);
+      // Panorâmica e inclinação suavizadas no referencial geográfico do próprio observador.
+      // Evita a singularidade do lookAt quando o avião passa quase por cima da câmara.
+      const base = this.watchBase ||= new THREE.Quaternion(), inv = this.watchInv ||= new THREE.Quaternion();
+      geoQ(F, s.lat, s.lon, base); inv.copy(base).invert();
+      const d = this.pv.copy(org).sub(this.pos).applyQuaternion(inv), D = Math.max(1, d.length()), H = Math.hypot(d.x, d.z);
+      const yaw = H > Math.max(2, D * .025) ? Math.atan2(-d.x, -d.z) : (this.watchYaw ?? 0);
+      const pit = clamp(Math.atan2(d.y, H), -1.53, 1.53);
+      const aimFov = clamp(2 * Math.atan((big ? 34 * Math.max(.8, S) : 11) * (id === 'torre' ? 1.3 : 1.7) / D) * 57.3 * this.zoom, 1.8, 70);
+      if (this.cut || !Number.isFinite(this.watchYaw)) { this.watchYaw = yaw; this.watchPitch = pit; this.watchFov = aimFov; }
+      else { const step = Math.min(Math.max(dt, 0), .1), rate = lerp(2.4, .65, clamp(D / 12000, 0, 1)), blend = 1 - Math.exp(-step * lerp(8, 3.6, clamp(D / 12000, 0, 1)));
+        this.watchYaw = wrapPi(this.watchYaw + clamp(wrapPi(yaw - this.watchYaw) * blend, -rate * step, rate * step));
+        this.watchPitch += clamp((pit - this.watchPitch) * blend, -rate * step, rate * step);
+        this.watchFov += (aimFov - this.watchFov) * (1 - Math.exp(-step * 4));
+      }
+      this.q.setFromEuler(Ea.set(clamp(this.watchPitch + this.pitch, -1.55, 1.55), this.watchYaw + this.yaw, 0, 'YXZ')).premultiply(base);
+      fov = this.watchFov; near = .7;
     } else {
       const spd = Math.hypot(A.v[0], A.v[1]), trk = spd > 3 && !A.gnd ? Math.atan2(A.v[1], A.v[0]) : A.hdg; const tg = id === 'persegue' ? A.hdg + clamp(wrapPi(trk - A.hdg), -.3, .3) * .4 : A.hdg; if (this.cut || !Number.isFinite(this.h)) { this.h = tg; this.gam = 0; } else this.h += wrapPi(tg - this.h) * (1 - Math.exp(-dt * 2.2)); const gam = spd > 8 ? Math.atan2(-A.v[2], spd) : 0; this.gam = (this.gam || 0) + (gam - (this.gam || 0)) * (1 - Math.exp(-dt * 1.5));
       if (id === 'persegue' && !this.dragging && this.drag > 0 && this.set.camSmooth) { this.drag -= dt * .25; if (this.drag <= 0) { this.back = 1; } } if (this.back > 0 && !this.dragging) { const decay = Math.exp(-dt * 1.5); this.yaw *= decay; this.pitch *= decay; if (Math.abs(this.yaw) + Math.abs(this.pitch) < .01) this.back = 0; }
@@ -33,6 +52,6 @@ export class Cameras {
     }
     this.fov = fov; this.near = near; this.cut = false; return this;
   }
-  mkSpot(A, env) { const L = A.lla, s = Math.max(A.gs, 8), big = env.big, d = clamp(s * 6, big ? 160 : 60, big ? 900 : 380), t = Math.atan2(A.v[1], A.v[0] || 1e-6), h = A.gs > 2 ? t : A.hdg, sd = (this.sd = -(this.sd || 1)) * (big ? 60 : 24), lat = L[0] + (Math.cos(h) * d - Math.sin(h) * sd) / 6362000, lon = L[1] + (Math.sin(h) * d + Math.cos(h) * sd) / (6378000 * Math.cos(L[0])), g = env.hgt(lat, lon) ?? 0; const z = L[2] - A.v[2] * d / s; return { lat, lon, alt: Math.max(g + 2.2, A.agl < 120 ? g + 2.4 : z - (big ? 25 : 8)) }; }
+  mkSpot(A, env) { const L = A.lla, s = Math.max(A.gs, 8), big = env.big, d = clamp(s * 6, big ? 160 : 60, big ? 900 : 380), t = Math.atan2(A.v[1], A.v[0] || 1e-6), h = A.gs > 2 ? t : A.hdg, sd = (big ? 90 : 38), lat = L[0] + (Math.cos(h) * d - Math.sin(h) * sd) / 6362000, lon = L[1] + (Math.sin(h) * d + Math.cos(h) * sd) / (6378000 * Math.cos(L[0])), g = env.hgt(lat, lon) ?? 0; return { lat, lon, alt: g + (big ? 5 : 3) }; }
 }
 const gq2 = new THREE.Quaternion(); function geoUp(F, s, o) { geoQ(F, s.lat, s.lon, gq2); return o.set(0, 1, 0).applyQuaternion(gq2); }

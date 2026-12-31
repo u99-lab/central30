@@ -8,6 +8,8 @@ export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); r
 export const wrapPi = a => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
 export const wrap360 = d => ((d % 360) + 360) % 360;
 export const wrapLon = l => wrapPi(l);
+// Raios visuais do tráfego do jogo (metros); a simulação conserva os aviões ainda além deste raio.
+export const trafficViewRange = big => big ? 80000 : 32000;
 export function llaToEcef(lat, lon, h, o = [0, 0, 0]) {
   const s = Math.sin(lat), c = Math.cos(lat), n = A / Math.sqrt(1 - E2 * s * s);
   o[0] = (n + h) * c * Math.cos(lon); o[1] = (n + h) * c * Math.sin(lon); o[2] = (n * (1 - E2) + h) * s; return o;
