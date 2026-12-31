@@ -265,7 +265,7 @@ cv.addEventListener('pointerdown',e=>{if(mode!=='match'||!K.inGame||K.paused||ai
 cv.addEventListener('pointermove',e=>{if(mode!=='match'||K.paused||aimPointer!==null&&e.pointerId!==aimPointer)return;if(myTurn){if(phase==='aim'&&(e.pointerType==='mouse'||pointerOn))pointTo(e,aim,5);}else pointTo(e,ptr,4.4);});
 addEventListener('pointerup',e=>{if(e.pointerId!==aimPointer)return;aimPointer=null;pointerOn=false;if(charging&&phase==='aim'&&myTurn&&K.inGame&&!K.paused)shoot();else cancelAim();},true);for(const evt of ['pointercancel','lostpointercapture'])cv.addEventListener(evt,e=>{if(e.pointerId===aimPointer)cancelAim()});addEventListener('blur',cancelAim);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAim()});const pePause=K.setPause;K.setPause=v=>{if(v)cancelAim();return pePause(v)};
 // ----- menus
-function menu(){timers.length=0;cancelAim();mode='menu';K.play(false);phase='idle';tgtM.visible=aimM.visible=aimDot.visible=aimB.visible=glove.visible=false;dress();place();
+function menu(){cup=null;train=null;timers.length=0;cancelAim();mode='menu';K.play(false);phase='idle';tgtM.visible=aimM.visible=aimDot.visible=aimB.visible=glove.visible=false;dress();place();
  K.screen(`<div class="k-title">Ronda de <em>Penáltis</em></div><div class="k-lead">Remata, defende e leva a taça para Tavarede.</div>
  <div class="k-lab">O teu equipamento</div><div class="k-row">${KITS.map((k,i)=>`<button class="k-chip${i===S.data.kit?' on':''}" data-a="kit" data-v="${i}" style="background:#${k[0].toString(16).padStart(6,'0')};color:#${k[1].toString(16).padStart(6,'0')}">${i===S.data.kit?'✓':'&nbsp;&nbsp;'}</button>`).join('')}</div>
  <button class="k-go" data-a="cup">🏆 Taça (3 eliminatórias)</button><button class="k-alt" data-a="quick">Jogo rápido</button><button class="k-alt" data-a="train">Treino de pontaria</button>
@@ -278,7 +278,7 @@ function menu(){timers.length=0;cancelAim();mode='menu';K.play(false);phase='idl
 function cupScreen(){const names=['Quartos de final','Meia-final','FINAL'];K.screen(`<div class="k-title">${names[cup.i]}</div><div class="k-lead">Tavarede FC  vs  <b>${cup.teams[cup.i][0]}</b></div><button class="k-go" data-a="go">Entrar em campo</button><button class="k-alt" data-a="back">Desistir</button>`,{go:()=>startMatch(cup.teams[cup.i]),back:menu});}
 K.onQuit=menu;
 // ----- jogo
-function startMatch(t){timers.length=0;cancelAim();opp=t;lvl=t[3];my=[];op=[];kickN=0;sudden=false;myTurn=true;mode='match';dress();K.screen(null);K.play(true);K.sfx.whistle(true);K.sfx.cheer(.6);nextKick();}
+function startMatch(t){timers.length=0;cancelAim();opp=t;lvl=cup?Math.min(1,Math.max(t[3],.38+cup.i*.30)):t[3];my=[];op=[];kickN=0;sudden=false;myTurn=true;mode='match';dress();K.screen(null);K.play(true);K.sfx.whistle(true);K.sfx.cheer(.6);nextKick();}
 let celeb=0;
 function place(){celeb=0;shooter=myTurn?me:foe;keeper=myTurn?foeGk:gk;const idle=myTurn?foe:me,idleK=myTurn?gk:foeGk;
  idle.position.set(-9,0,14);idle.rotation.y=2.4;K.pose(idle);idleK.position.set(9,0,13);idleK.rotation.y=-2.4;K.pose(idleK);
