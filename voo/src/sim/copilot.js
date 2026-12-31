@@ -2,9 +2,19 @@
 import { missedRoute } from './flightplan.js'; import { clamp, wrapPi, KT, FT, NM, D2R, gcDist, crossTrack, bearing, dest, FPM } from '../core/geo.js';
 export class Copilot {
   constructor(a, plan, opt = {}) { this.a = a; this.plan = plan; this.opt = opt; this.phase = opt.phase || 'descolagem'; this.rud = null; this.steer = undefined; this.brake = 0; this.t = 0; this.log = []; const ap = a.ap; ap.setPlan(plan); ap.copilot = true; ap.managed = true; this.path = null; this.toFlap = a.ac.big ? 1 : 0; a.auto = this; if (this.phase === 'cruzeiro' || this.phase === 'subida') this.engageAir(); }
-  stop() { this.a.ap.copilot = false; this.a.ap.managed = false; if (this.a.ap.athr) this.a.p.thr = this.a.ap.thr; if (!this.a.ac.athr) this.a.ap.athr = false; this.a.auto = null; }
+  stop() { this.a.ap.copilot = false; this.a.ap.managed = false; if (this.a.ap.ver === 'ROLLOUT') { this.a.ap.on = false; this.a.ap.pitchC = null; } if (this.a.ap.athr) this.a.p.thr = this.a.ap.thr; if (!this.a.ac.athr) this.a.ap.athr = false; this.a.auto = null; }
   go(p) { if (this.phase !== p) { this.phase = p; this.t = 0; this.log.push([Math.round(this.a.f.time), p]); this.opt.onPhase?.(p); } }
   engageAir() { const a = this.a, ap = a.ap; ap.kgx = 0; ap.on = true; ap.athr = true; ap.lat = 'NAV'; ap.ver = 'CLB'; ap.sel.alt = this.plan.alt; ap.sel.spd = a.ac.perf.climb; ap.phiC = a.f.roll; ap.gamC = a.f.vs / Math.max(20, a.f.tas); ap.lastCas = a.f.cas; ap.nzC = 1; }
+  // Transição do bot para a animação/controlo de rolagem da pista do jogo.
+  beginRollout() {
+    const { ap, p } = this.a;
+    ap.lat = ap.ver = 'ROLLOUT';
+    ap.arm.loc = ap.arm.gs = ap.arm.alt = false;
+    ap.athr = false; ap.phiC = ap.gamC = ap.kgx = 0;
+    ap.xi = ap.gi = 0; p.thr = 0; p.roll = 0;
+    this.rolloutCommand = 0;
+    this.go('rolagem');
+  }
   step(dt) {
     const a = this.a, f = a.f, p = a.p, ap = a.ap, P = this.plan, ac = a.ac, big = ac.big, sp = ac.perf.sp; this.t += dt; if (big) { const i = a.env.icing > 0 ? 1 : 0; if (i) { a.sys.sw.aiEng = a.sys.sw.aiWing = 1; } else if (f.iceW < 1) a.sys.sw.aiEng = a.sys.sw.aiWing = 0; } else a.sys.sw.pitot = a.env.tC < 5 ? 1 : 0; const vk = f.cas / KT, agl = f.agl - ac.gear[1].z; this.steer = undefined; this.rud = null;
     if (this.phase === 'táxi') { this.taxi(dt); return; }
@@ -30,9 +40,20 @@ export class Copilot {
       const D = ap.D ?? 1e9, FF = P.wp.length; if (ap.lat === 'NAV' && ap.leg >= P.wp.length - 2) { ap.arm.loc = true; } if (ap.lat === 'LOC') ap.arm.gs = ap.ver !== 'GS' && ap.ver !== 'FLARE'; if (ap.ver !== 'GS' && ap.ver !== 'FLARE') { ap.sel.alt = P.ialtFt * FT; if (ap.lat === 'LOC' && ap.gsH > 45 && D > 2200) { ap.ver = 'VS'; ap.arm.alt = false; ap.sel.vs = -(f.gs * 0.0524 + clamp(ap.gsH * 0.02, 1, big ? 5 : 2)); } else if (Math.abs(f.lla[2] - ap.sel.alt) > 40 && ap.ver !== 'ALT*') { ap.ver = 'VS'; ap.arm.alt = true; ap.sel.vs = clamp((ap.sel.alt - f.lla[2]) * 0.05, -7, 3); } }
       const va = a.vapp() / KT + (big ? clamp(a.env.w ? a.env.w.kt * 0.25 : 0, 0, 10) : 3 + clamp(a.env.w ? a.env.w.gust * 0.6 : 0, 0, 8)); this.va = va;
       if (big) { const F = ac.perf.apprFlap, k = sp.d || 1; p.spoiler = 0; if (vk < sp.v[0]) p.flap = Math.max(p.flap, 1); if (D < 19500 * k || ap.ver === 'GS') { ap.sel.spd = Math.max(sp.f, va + 8); if (F > 2 && vk < sp.v[1]) p.flap = Math.max(p.flap, 2); } else ap.sel.spd = Math.max(sp.s, a.vMin / KT + 5); if (D < 15500 * k) p.gear = 1; if (D < 14000 * k || f.flap >= F) { ap.sel.spd = va; if (F > 3 && vk < sp.v[2]) p.flap = Math.max(p.flap, 3); if (vk < sp.v[3]) p.flap = F; } p.armed = true; p.autobrake = 2; } else { ap.sel.spd = D < 5500 || f.flap >= 2 ? va + 3 : 85; if (D < 9000 && vk < 100) p.flap = Math.max(p.flap, 1); if (D < 6500 && vk < 84) p.flap = Math.max(p.flap, 2); if (D < 3500 && vk < 84) p.flap = 3; if (D < 900) ap.sel.spd = va; }
-      if (ap.ver === 'FLARE' && agl < (big ? 6 : 2.5)) p.thr = 0; this.stabCheck(D, agl, vk, va); if (f.onGround && f.wheels[1].on) { this.go('rolagem'); ap.athr = false; p.thr = 0; }
+      if (ap.ver === 'FLARE' && agl < (big ? 6 : 2.5)) p.thr = 0;
+      this.stabCheck(D, agl, vk, va);
+      // Não concluir a aterragem do jogo ao encostar apenas uma roda.
+      if (this.phase === 'aproximação' && f.onGround && (f.wheels[1].on || f.wheels[2].on)) {
+        this.rud = a.rolloutSteer(); this.steer = this.rud * (big ? .5 : .8);
+      }
+      const settled = f.onGround && f.wheels[1].on && f.wheels[2].on;
+      this.touchT = settled ? (this.touchT || 0) + dt : 0;
+      if (this.phase === 'aproximação' && this.touchT >= .12) this.beginRollout();
     } else if (this.phase === 'rolagem') {
-      const c = a.rolloutSteer(); this.rud = c; this.steer = c * (big ? 0.5 : 0.8); p.thr = 0; ap.athr = false; ap.on = true; ap.pitchC = big ? 0 : 0.02; if (!big) { p.flap = 1; } if (f.wheels[0].on || this.t > 6) ap.pitchC = null; if (big) { p.rev = f.gs > sp.rev && this.t > 0.8 && f.wheels[1].on && f.wheels[2].on ? 1 : 0; this.brake = this.t > 1 && !f.eng.some(e => e.run) ? 0.9 : this.t > 1 && f.gs < 40 ? 0.35 : 0; } else this.brake = this.t > 2.5 ? 0.4 : 0;
+      ap.lat = ap.ver = 'ROLLOUT'; ap.arm.loc = ap.arm.gs = ap.arm.alt = false; p.roll = 0;
+      const target = a.rolloutSteer();
+      const c = this.rolloutCommand = (this.rolloutCommand || 0) + (target - (this.rolloutCommand || 0)) * Math.min(1, dt * 10);
+      this.rud = c; this.steer = c * (big ? 0.5 : 0.8); p.thr = 0; ap.athr = false; ap.on = true; ap.pitchC = big ? 0 : 0.02; if (!big) { p.flap = 1; } if (f.wheels[0].on || this.t > 6) ap.pitchC = null; if (big) { p.rev = f.gs > sp.rev && this.t > 0.8 && f.wheels[1].on && f.wheels[2].on ? 1 : 0; this.brake = this.t > 1 && !f.eng.some(e => e.run) ? 0.9 : this.t > 1 && f.gs < 40 ? 0.35 : 0; } else this.brake = this.t > 2.5 ? 0.4 : 0;
       if (f.gs < (big ? 8 : 4)) { p.rev = 0; if (this.opt.taxiIn) { const q = this.opt.taxiIn(); if (q) { this.setPath(q); this.go('táxi'); p.flap = 0; p.armed = false; return; } } this.brake = 0.5; if (f.gs < 0.3) { this.brake = 1; p.park = true; p.armed = false; this.go('parado'); ap.on = false; } }
     } else if (this.phase === 'parado' || this.phase === 'falhou') { this.brake = 1; p.thr = 0; }
     if (this.phase === 'borrego') { ap.lat = 'HDG'; ap.sel.hdg = P.appr.crs; ap.ver = 'CLB'; ap.climbThr = 0.95; ap.athr = true; ap.on = true; ap.sel.alt = Math.max(P.ialtFt, P.missFt || 0) * FT; ap.sel.spd = big ? sp.ga : 72; if (agl < (big ? 45 : 35) && this.t < 25) { ap.ver = 'VS'; ap.arm.alt = false; ap.sel.vs = big ? 6 : 2.6; ap.sel.spd = big ? sp.ga : 88; ap.gamC = Math.max(ap.gamC, .02); } /* perto do solo: primeiro parar a descida, só depois ganhar velocidade */  p.gear = f.vs > 1 && big ? 0 : p.gear; p.flap = big ? sp.gaF : 1; ap.arm.loc = ap.arm.gs = false; if ((f.lla[2] > ap.sel.alt - 60 || agl > 450) && this.t > 12 || this.t > 150) { ap.lat = 'NAV'; if (f.lla[2] > ap.sel.alt - 60) this.go('descida'); } }
@@ -71,7 +92,7 @@ export class Copilot {
       const fin = G.st === 1, sl = h / Math.max(300, d); if (fin) { const deep = sl > (big ? .075 : .13); if (big) { if (sl > (d > 7000 ? .115 : .085) || agl < 260) p.gear = 1; if (f.cas < (sp.v[0] + 8) * KT && (sl > .07 || D < 7000)) p.flap = Math.max(p.flap, 1); if (D < 4500 && f.cas < sp.v[1] * KT) p.flap = Math.max(p.flap, 2); if (D < 2800) p.gear = 1;  if (sl > .085 && f.cas < sp.v[2] * KT) p.flap = Math.max(p.flap, 3); if (sl > .078 && f.cas < sp.v[1] * KT) p.flap = Math.max(p.flap, 2); p.armed = true; p.spoiler = (deep || agl > 60) && f.cas > (Math.max(sp.f, a.vMin / KT + 6) + 8) * KT ? .8 : 0; } else if (deep) p.flap = Math.max(p.flap, sl > .17 ? 3 : 1); ap.ver = 'VS'; ap.arm.alt = false; const vt = (big ? Math.max(sp.f, a.vMin / KT + 6) : 64) * KT; ap.sel.vs = Math.max(-(sl > .05 ? sl : .05) * f.gs, -20) - clamp((vt - f.cas) * .35, -1.5, 7); } else { p.spoiler = G.st === 2 && h > R * .25 ? .6 : 0; ap.ver = 'DES'; ap.sel.alt = -500; }
     } else { const w = a.env.w; if (f.agl < (big ? 900 : 250)) { ap.sel.hdg = w ? w.dir * D2R : f.hdg; if (Math.abs(wrapPi(ap.sel.hdg - f.hdg)) > 1.2 || f.agl < 90) ap.sel.hdg = f.hdg; p.flap = Math.max(p.flap, big ? 2 : 2); } ap.ver = 'DES'; ap.sel.alt = -500; }
     ap.kgx = 0; if (agl < (big ? 60 : 9)) { ap.kgx = big ? .9 : 1.4; ap.ver = 'VS'; ap.arm.alt = false; p.spoiler = 0; ap.sel.vs = -Math.min(-f.vs, agl * (big ? .13 : .2) + (big ? .7 : .4)); ap.gamC += clamp(ap.sel.vs / Math.max(20, f.tas) - ap.gamC, -.1 * dt, .1 * dt); }
-    if (f.onGround) { ap.kgx = 0; this.go('rolagem'); ap.athr = false; }
+    if (f.onGround && f.wheels[1].on && f.wheels[2].on) { this.beginRollout(); }
   }
   toGo() { const f = this.a.f, ap = this.a.ap, w = this.plan.wp, i = clamp(ap.leg, 1, w.length - 1), d = gcDist(f.lla[0], f.lla[1], w[i].lat, w[i].lon), T = w[w.length - 1].d - w[i].d + d, A = w[w.length - 3].d - w[i].d + d; return { total: T, iaf: i >= w.length - 2 ? 0 : A, next: d }; }
   descentDue(g) { const f = this.a.f, big = this.a.ac.big, dh = f.lla[2] - this.plan.ialtFt * FT; return g.iaf < Math.max(0, dh) / Math.tan((big ? 2.75 : 2.6) * D2R) + (big ? 13000 : 2500); }

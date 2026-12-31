@@ -1,6 +1,6 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v391';
+const CACHE = 'central30-v392';
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
 let slowUntil = 0;
 function slowNet() { try { const c = self.navigator && self.navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || '') || (c.rtt && c.rtt > 400))) return true; } catch (_) {} return Date.now() < slowUntil; }
@@ -44,7 +44,7 @@ const CORE = [...START,
   'jogos/onze-de-elite.html', 'jogos/onze-de-elite.html?v=386', 'escola/index.html', 'escola/index.html?v=135',
   'corrida/index.html', 'corrida/index.html?v=131', 'joaquim-3d/index.html', 'joaquim-3d/index.html?v=134',
   'craques/index.html', 'craques/index.html?v=133', 'liga/index.html', 'liga/index.html?v=131',
-  'portugal/index.html', 'portugal/index.html?v=386', 'figueira/index.html', 'figueira/assets/index-cp3.js','figueira/assets/index-B_n5xqnb.css','figueira/assets/lite-cp3.js', 'camiao/index.html', 'camiao/game.js?v=389', 'portugal/world/_paises.json', 'jogos/aa.html',
+  'portugal/index.html', 'portugal/index.html?v=386', 'figueira/index.html', 'figueira/assets/index-cp3.js','figueira/assets/index-B_n5xqnb.css','figueira/assets/lite-cp3.js', 'camiao/index.html', 'camiao/game.js?v=392', 'portugal/world/_paises.json', 'jogos/aa.html',
   'jogos/rs.html', 'jogos/pr.html', 'jogos/pr.html?v=130', 'jogos/ab.html',
   'jogos/ab.html?v=135', 'voo/index.html', 'jogos/bf.html', 'jogos/bf.html?v=15',
   'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/cr.html?v=386', 'jogos/fb.html',
