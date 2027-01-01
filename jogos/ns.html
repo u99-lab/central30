@@ -368,6 +368,7 @@ class Car{
       const w=new THREE.Group();w.position.set(sx*1.38,.55-.8,sz*1.45);this.fg.add(w);
       const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.58,.58,.5,16),darkM);cyl.rotation.z=Math.PI/2;cyl.castShadow=true;w.add(cyl);
       const rim=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.52,8),new THREE.MeshBasicMaterial({color:col}));rim.rotation.z=Math.PI/2;w.add(rim);
+      const marker=new THREE.Mesh(new THREE.BoxGeometry(.016,.09,.12),darkM);marker.position.set(sx*.268,.2,.08);w.add(marker);
       this.wheels.push(w);
     }
     for(const sx of[-1,1]){const hl=add(new THREE.BoxGeometry(.5,.18,.05),new THREE.MeshBasicMaterial({color:0xeaf6ff}),sx*.85,.95,2.26);hl.castShadow=false;}
@@ -476,8 +477,9 @@ class Car{
     else{this.fg.rotation.x*=.8;this.fg.rotation.z*=.8;
       if(!this.onGround&&!this.wall)this.fg.rotation.x=clamp(-this.vel.y*.012,-.25,.25);}
     const sp=this.vel.dot(this.fwd());
-    for(const w of this.wheels)w.children[0].rotation.x+=0; // keep
-    this.wheels.forEach((w,i)=>{const roll=sp*dt/.58;for(const mesh of w.children)mesh.rotateY(roll);});
+    // Carro avança em +Z: rolar em +X faz a parte inferior do pneu mover-se para -Z.
+    const roll=Math.max(-.32,Math.min(.32,sp*dt/.58));
+    for(const w of this.wheels)w.rotation.x+=roll;
     this.flame.visible=this.boosting;
     if(this.boosting){this.flame.scale.set(1,.8+Math.random()*.5,1);
       const back=this.fwd().multiplyScalar(-3.4),p=this.pos.clone().add(back).addScaledVector(this.up(),.9);
