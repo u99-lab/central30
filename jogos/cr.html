@@ -1629,7 +1629,7 @@ renderer.toneMappingExposure=1.25;
 renderer.outputEncoding=THREE.sRGBEncoding;
 var scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x8fcfe0,0.0016);
-var camera=new THREE.PerspectiveCamera(65,W/H,0.1,2200);
+var camera=new THREE.PerspectiveCamera(65,W/H,0.3,2200);
 
 // ═══════════════════════════════════════════════════════
 // LIGHTS — melhoradas: luz fill + rim light noturno
@@ -1639,7 +1639,7 @@ sun.position.set(100,200,80);
 sun.castShadow=true;
 sun.shadow.mapSize.set(1536,1536);
 Object.assign(sun.shadow.camera,{near:1,far:900,left:-220,right:220,top:220,bottom:-220});scene.add(sun.target);
-sun.shadow.bias=-0.0005;
+sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.035;
 scene.add(sun);
 var ambLight=new THREE.AmbientLight(0xc8dff0,0.7); scene.add(ambLight);
 var hemiLight=new THREE.HemisphereLight(0x87ceeb,0x4a7c3f,0.5); scene.add(hemiLight);
@@ -2337,35 +2337,38 @@ mkP(0,0,-4780,1000,700,grassMat(0x93b27a,1000,700)); // City C
 var mCenterLine=new THREE.MeshStandardMaterial({color:0xf2f2ea,roughness:0.6,metalness:0.0});
 var mCenterLineDash=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8,metalness:0.0});
 
+// Separar as superfícies quase coplanares para evitar z-fighting à distância.
+function roadLayer(mat,units){var copy=mat.clone();copy.polygonOffset=true;copy.polygonOffsetFactor=-1;copy.polygonOffsetUnits=units;return copy;}
+var roadNMat=roadLayer(mRoad,-3),roadEMat=roadLayer(mRoad,-6),roadCrossMat=roadLayer(mRoad,-9),swNMat=roadLayer(mSW,-2),swEMat=roadLayer(mSW,-4),lineNMat=roadLayer(mCenterLine,-10),lineEMat=roadLayer(mCenterLine,-12);
 function roadNS(x,zc,len,w){
   w=w||12;
-  _uvPlane(mkP(x,0.01,zc,w,len,mRoad),w,len,9);
-  mkP(x-(w/2+1.5),0.008,zc,3,len,mSW);
-  mkP(x+(w/2+1.5),0.008,zc,3,len,mSW);
+  _uvPlane(mkP(x,0.012,zc,w,len,roadNMat),w,len,9);
+  mkP(x-(w/2+1.5),0.008,zc,3,len,swNMat);
+  mkP(x+(w/2+1.5),0.008,zc,3,len,swNMat);
   // Linha central tracejada NS
   var dashLen=4, dashGap=5, totalDashes=Math.floor(len/(dashLen+dashGap));
   var startZ=zc-len/2+dashLen/2;
   for(var di=0;di<totalDashes;di++){
     var dz=startZ+di*(dashLen+dashGap);
-    mkP(x,0.018,dz,0.22,dashLen,mCenterLine);
+    mkP(x,0.036,dz,0.22,dashLen,lineNMat);
   }
 }
 
 function roadEW(z,xc,len,w){
   w=w||12;
-  _uvPlane(mkP(xc,0.01,z,len,w,mRoad),len,w,9);
-  mkP(xc,0.008,z-(w/2+1.5),len,3,mSW);
-  mkP(xc,0.008,z+(w/2+1.5),len,3,mSW);
+  _uvPlane(mkP(xc,0.023,z,len,w,roadEMat),len,w,9);
+  mkP(xc,0.010,z-(w/2+1.5),len,3,swEMat);
+  mkP(xc,0.010,z+(w/2+1.5),len,3,swEMat);
   // Linha central tracejada EW
   var dashLen=4, dashGap=5, totalDashes=Math.floor(len/(dashLen+dashGap));
   var startX=xc-len/2+dashLen/2;
   for(var di=0;di<totalDashes;di++){
     var dx=startX+di*(dashLen+dashGap);
-    mkP(dx,0.018,z,dashLen,0.22,mCenterLine);
+    mkP(dx,0.040,z,dashLen,0.22,lineEMat);
   }
 }
 
-function inter(x,z,w){ w=w||12; _uvPlane(mkP(x,0.013,z,w,w,mRoad),w,w,9); _zebra.push([x,z,w]); }
+function inter(x,z,w){ w=w||12; _uvPlane(mkP(x,0.046,z,w,w,roadCrossMat),w,w,9); _zebra.push([x,z,w]); }
 var _zebra=[];
 function buildZebras(){
   var c=document.createElement('canvas');c.width=128;c.height=64;var x=c.getContext('2d');x.clearRect(0,0,128,64);
@@ -2375,7 +2378,7 @@ function buildZebras(){
   var m=new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:0.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   var im=new THREE.InstancedMesh(g,m,_zebra.length*4),d=new THREE.Object3D(),n=0;
   _zebra.forEach(function(q){ var h=q[2]/2+2.4;
-    [[0,h,0],[0,-h,0],[h,0,Math.PI/2],[-h,0,Math.PI/2]].forEach(function(o){ d.position.set(q[0]+o[0],0.03,q[1]+o[1]); d.rotation.set(0,o[2],0); d.updateMatrix(); im.setMatrixAt(n++,d.matrix); }); });
+    [[0,h,0],[0,-h,0],[h,0,Math.PI/2],[-h,0,Math.PI/2]].forEach(function(o){ d.position.set(q[0]+o[0],0.055,q[1]+o[1]); d.rotation.set(0,o[2],0); d.updateMatrix(); im.setMatrixAt(n++,d.matrix); }); });
   im.receiveShadow=true; scene.add(im);
 }
 
@@ -7725,8 +7728,9 @@ function updateDayNight(){
 
   var sunAng=(hours/24)*Math.PI*2-Math.PI/2;
   var _sp=(typeof inPlane!=='undefined'&&inPlane)?{x:plX,z:plZ}:pp(); if(window._trailerFocus) _sp=window._trailerFocus;
-  sun.position.set(_sp.x+Math.cos(sunAng)*200,Math.max(5,Math.sin(sunAng)*200),_sp.z+60);
-  sun.target.position.set(_sp.x,0,_sp.z); sun.target.updateMatrixWorld();
+  var texel=440/Math.max(1,sun.shadow.mapSize.x),sx=Math.round(_sp.x/texel)*texel,sz=Math.round(_sp.z/texel)*texel;
+  sun.position.set(sx+Math.cos(sunAng)*200,Math.max(5,Math.sin(sunAng)*200),sz+60);
+  sun.target.position.set(sx,0,sz); sun.target.updateMatrixWorld();
 
   ambLight.color.setHex(day>0.3?0xc8dff0:0x080818);
   // (ambLight/hemiLight intensity already applied with weather modifier above)
@@ -8617,7 +8621,7 @@ window.claimDailyBonus=claimDailyBonus;
   tov.style.background='transparent'; document.body.classList.add('trl');
   var tcv=document.getElementById('trailer-canvas'); if(tcv) tcv.style.display='none';
   renderer.setSize(tW,tH);
-  var tCam=new THREE.PerspectiveCamera(52,tW/tH,0.1,2400);
+  var tCam=new THREE.PerspectiveCamera(52,tW/tH,0.5,2400);
   var _carSave={x:carGroup.position.x,z:carGroup.position.z,ry:carGroup.rotation.y};
   var _plSave={x:pilotPlaneA.position.x,y:pilotPlaneA.position.y,z:pilotPlaneA.position.z,ry:pilotPlaneA.rotation.y,rx:pilotPlaneA.rotation.x};
 

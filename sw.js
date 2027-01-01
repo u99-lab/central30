@@ -1,6 +1,6 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v414';
+const CACHE = 'central30-v415';
 const COVER_REV = '414';
 const coverRev = u => u + '?v=' + COVER_REV;
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
@@ -51,8 +51,8 @@ const CORE = [...START,
   'portugal/index.html', 'portugal/index.html?v=386', 'figueira/index.html', 'figueira/assets/index-cp4.js','figueira/assets/index-B_n5xqnb.css','figueira/assets/lite-cp4.js', 'camiao/index.html', 'camiao/index.html?v=413', 'camiao/game.js?v=413', 'portugal/world/_paises.json', 'jogos/aa.html',
   'jogos/rs.html', 'jogos/pr.html', 'jogos/pr.html?v=130', 'jogos/ab.html',
   'jogos/ab.html?v=135', 'voo/index.html', 'voo/index.html?v=409', 'jogos/bf.html', 'jogos/bf.html?v=15',
-  'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/cr.html?v=386', 'jogos/fb.html',
-  'jogos/fb.html?v=388', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
+  'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/cr.html?v=415', 'jogos/fb.html',
+  'jogos/fb.html?v=415', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
   'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=170', 'jogos/ns.html',
   'jogos/ns.html?v=182', 'jogos/be.html', 'jogos/bb.html','jogos/bb.html?v=3', 'jogos/be.html?v=182',
   'engines/r160.js', 'engines/r128.js', 'engines/r134.js', 'max/jogos/pe.html',
@@ -160,12 +160,15 @@ async function prepareOffline(cache, essentialsOnly = false) {
   // Primeiro as páginas, as miniaturas e as capas. Só depois os jogos mais pesados.
   const queue = [...new Set([...START, ...PICTURES, ...(essentialsOnly ? [] : [...CORE.slice(START.length), ...FLIGHT])])];
   const retry = [];
+  const previous=(await caches.keys()).filter(k=>/^central30-v\d+$/.test(k)&&k!==CACHE).sort((a,b)=>Number(b.split('v').pop())-Number(a.split('v').pop()))[0];
+  const old=previous?await caches.open(previous):null;
   let next = 0;
   async function save(path) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const req = new Request(path, {cache:'reload', signal:controller.signal});
+      if(old&&PICTURES.includes(path)&&path.endsWith('?v='+COVER_REV)){const saved=await old.match(req.url);if(saved){await cache.put(req,saved);return true;}}
       const res = await fetch(req);
       if (!res.ok) return false;
       await cache.put(req, res);
