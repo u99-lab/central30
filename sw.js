@@ -1,6 +1,6 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v415';
+const CACHE = 'central30-v416';
 const COVER_REV = '414';
 const coverRev = u => u + '?v=' + COVER_REV;
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
@@ -52,7 +52,7 @@ const CORE = [...START,
   'jogos/rs.html', 'jogos/pr.html', 'jogos/pr.html?v=130', 'jogos/ab.html',
   'jogos/ab.html?v=135', 'voo/index.html', 'voo/index.html?v=409', 'jogos/bf.html', 'jogos/bf.html?v=15',
   'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/cr.html?v=415', 'jogos/fb.html',
-  'jogos/fb.html?v=415', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
+  'jogos/fb.html?v=416', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
   'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=170', 'jogos/ns.html',
   'jogos/ns.html?v=182', 'jogos/be.html', 'jogos/bb.html','jogos/bb.html?v=3', 'jogos/be.html?v=182',
   'engines/r160.js', 'engines/r128.js', 'engines/r134.js', 'max/jogos/pe.html',
