@@ -49,7 +49,14 @@
 .h-mirror.l{left:12px}.h-mirror.r{right:12px}
 .int .h-gps{transform:scale(.72);transform-origin:left bottom}.int .h-dash{transform:scale(.74);transform-origin:right bottom}.int .h-job{opacity:.8}
 /* ---------- toque ---------- */
-.touch{position:absolute;inset:0}
+.touch{position:absolute;inset:0;overflow:visible;pointer-events:none}
+#ui.c30-touch-active .h-gps{left:var(--tc-map-left,12px);bottom:var(--tc-map-bottom,12px);width:var(--tc-map,126px);transform:none}
+#ui.c30-touch-active .h-gps canvas{width:100%;height:auto;aspect-ratio:1/1;box-sizing:border-box}
+#ui.c30-touch-active .h-instr{width:max(100%,150px);max-width:180px;font-size:11px}
+#ui.c30-touch-active .h-dash{top:8px;bottom:auto;left:50%;right:auto;transform:translateX(-50%) scale(.76);transform-origin:center top;pointer-events:none}
+#ui.c30-touch-active .h-center{top:34%}
+#ui.c30-touch-active .tc{z-index:2;pointer-events:auto}
+#ui .touch .tc{touch-action:none;-webkit-user-select:none;user-select:none}
 .tc{position:absolute;touch-action:none;box-sizing:border-box;user-select:none;-webkit-user-select:none}
 .tb{border-radius:50%;background:rgba(20,28,40,.7);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
 .tb.on{background:rgba(58,160,255,.75)}
@@ -119,6 +126,6 @@ select,input{font:inherit;background:#1a2330;color:#fff;border:1px solid rgba(25
 <div id="game"></div>
 <div id="ui"></div>
 <noscript>O EUROPE TRUCK LEGENDS precisa de JavaScript e WebGL.</noscript>
-<script type="module" src="game.js?v=393"></script>
+<script type="module" src="game.js?v=412"></script>
 </body>
 </html>
