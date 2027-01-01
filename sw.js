@@ -1,6 +1,8 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v400';
+const CACHE = 'central30-v414';
+const COVER_REV = '414';
+const coverRev = u => u + '?v=' + COVER_REV;
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
 let slowUntil = 0;
 function slowNet() { try { const c = self.navigator && self.navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || '') || (c.rtt && c.rtt > 400))) return true; } catch (_) {} return Date.now() < slowUntil; }
@@ -29,9 +31,11 @@ const THUMBS = COVERS.map(cover => {
   const b = new URL(small, self.registration.scope).href;
   ALTERNATE.set(a, b);
   ALTERNATE.set(b, a);
+  ALTERNATE.set(a+'?v='+COVER_REV,b+'?v='+COVER_REV);
+  ALTERNATE.set(b+'?v='+COVER_REV,a+'?v='+COVER_REV);
   return small;
 });
-const PICTURES = [...THUMBS, ...COVERS,
+const PICTURES = [...THUMBS.map(coverRev), ...COVERS.map(coverRev),
   'max/favicon.svg', 'max/favicon-48.png', 'max/favicon-96.png', 'max/favicon-192.png',
   'max/apple-touch-icon.png', 'favicon.svg', 'favicon-48.png', 'favicon-96.png',
   'favicon-192.png', 'apple-touch-icon.png', 'aprender/apple-touch-icon.png', 'aprender/favicon-192.png',
@@ -44,9 +48,9 @@ const CORE = [...START,
   'jogos/onze-de-elite.html', 'jogos/onze-de-elite.html?v=386', 'escola/index.html', 'escola/index.html?v=135',
   'corrida/index.html', 'corrida/index.html?v=131', 'joaquim-3d/index.html', 'joaquim-3d/index.html?v=134',
   'c30-cups.js?v=1', 'craques/index.html', 'craques/index.html?v=134', 'liga/index.html', 'liga/index.html?v=132',
-  'portugal/index.html', 'portugal/index.html?v=386', 'figueira/index.html', 'figueira/assets/index-cp4.js','figueira/assets/index-B_n5xqnb.css','figueira/assets/lite-cp4.js', 'camiao/index.html', 'camiao/game.js?v=393', 'portugal/world/_paises.json', 'jogos/aa.html',
+  'portugal/index.html', 'portugal/index.html?v=386', 'figueira/index.html', 'figueira/assets/index-cp4.js','figueira/assets/index-B_n5xqnb.css','figueira/assets/lite-cp4.js', 'camiao/index.html', 'camiao/index.html?v=413', 'camiao/game.js?v=413', 'portugal/world/_paises.json', 'jogos/aa.html',
   'jogos/rs.html', 'jogos/pr.html', 'jogos/pr.html?v=130', 'jogos/ab.html',
-  'jogos/ab.html?v=135', 'voo/index.html', 'jogos/bf.html', 'jogos/bf.html?v=15',
+  'jogos/ab.html?v=135', 'voo/index.html', 'voo/index.html?v=409', 'jogos/bf.html', 'jogos/bf.html?v=15',
   'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/cr.html?v=386', 'jogos/fb.html',
   'jogos/fb.html?v=388', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
   'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=170', 'jogos/ns.html',
@@ -152,9 +156,9 @@ const FLIGHT = [
   'voo/vendor/three.core.min.js',
   'voo/vendor/three.module.min.js'
 ];
-async function prepareOffline(cache) {
+async function prepareOffline(cache, essentialsOnly = false) {
   // Primeiro as páginas, as miniaturas e as capas. Só depois os jogos mais pesados.
-  const queue = [...new Set([...START, ...PICTURES, ...CORE.slice(START.length), ...FLIGHT])];
+  const queue = [...new Set([...START, ...PICTURES, ...(essentialsOnly ? [] : [...CORE.slice(START.length), ...FLIGHT])])];
   const retry = [];
   let next = 0;
   async function save(path) {
@@ -186,7 +190,7 @@ async function prepareOffline(cache) {
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await prepareOffline(c);
+    await prepareOffline(c, true);
     for (const path of ['index.html','max/index.html','aprender/index.html','portal/index.html']) {
       if (!await c.match(new URL(path, self.registration.scope).href)) throw new Error('Offline shell unavailable: ' + path);
     }
@@ -208,7 +212,7 @@ function refreshCore() {
     const scheduled = new Set(CORE); const games = () => Promise.all(pages.map(pg => fetch(new Request(pg, { cache: 'no-cache' })).then(r => r.ok ? r.text() : '').then(t => { const base = pg.endsWith('max/index.html') ? scope : scope; const srcs = [...new Set([...t.matchAll(/src:'([^']+\?v=[^']+)'/g)].map(m => m[1]))]; return srcs.filter(src=>!scheduled.has(src)&&scheduled.add(src)).reduce((q, src) => q.then(() => slowNet() ? null : put(new URL(src, base).href, true)), Promise.resolve()); }).catch(() => {})));
     // 3 de cada vez e só depois de a página/jogo abrir: antes eram ~250 pedidos ao mesmo tempo, que travavam a internet
     // As imagens vistas já são atualizadas ao abrir. Aqui repõem-se só as que faltam.
-    const queue = [...new Set([...PICTURES, ...CORE])];
+    const queue = [...new Set([...PICTURES, ...CORE, ...FLIGHT])];
     const worker = async () => {
       while (queue.length) {
         if (slowNet()) return;
@@ -229,8 +233,9 @@ self.addEventListener('fetch', e => {
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if ((!same && !font) || (same && !url.pathname.startsWith(new URL(self.registration.scope).pathname))) return;
   // o "?v=…" dos links não conta: é sempre a mesma página
-  const versionedGame = same && /\/(?:camiao\/game\.js|jogos\/[^/]+\.html|(?:portugal|escola|corrida|joaquim-3d|craques|liga)\/index\.html)$/.test(url.pathname) && url.searchParams.has('v');
-  const key = same ? new Request(url.origin + url.pathname + ((versionedGame) ? url.search : ''), { credentials: 'same-origin' }) : req;
+  const versionedGame = same && /\/(?:camiao\/(?:game\.js|index\.html)|jogos\/[^/]+\.html|(?:portugal|escola|corrida|joaquim-3d|craques|liga|voo|figueira)\/index\.html)$/.test(url.pathname) && url.searchParams.has('v');
+  const versionedPicture = same && /\/(?:max\/)?img\/(?:t\/)?[^/]+\.(?:png|jpg|webp|svg)$/i.test(url.pathname) && url.searchParams.has('v');
+  const key = same ? new Request(url.origin + url.pathname + ((versionedGame||versionedPicture) ? url.search : ''), { credentials: 'same-origin' }) : req;
   const root = new URL(self.registration.scope).pathname;
   const home = ['max/','aprender/','portal/',''].find(dir =>
     url.pathname === root + dir || url.pathname === root + dir + 'index.html');
@@ -247,7 +252,7 @@ self.addEventListener('fetch', e => {
   let cacheWrite = Promise.resolve();
   const controller=new AbortController();const deadline=setTimeout(()=>controller.abort(),120000);
   const t0 = Date.now();
-  const net = fetch(req,{signal:controller.signal,...(same&&(req.mode==='navigate'||/\.(?:html|js|json)$/i.test(url.pathname))?{cache:'no-cache'}:{})}).then(res => {
+  const net = fetch(req,{signal:controller.signal,...(versionedPicture?{cache:'reload'}:same&&(req.mode==='navigate'||/\.(?:html|js|json)$/i.test(url.pathname))?{cache:'no-cache'}:{})}).then(res => {
     if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); cacheWrite = caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {}); }
     return res;
   }).catch(err => { if (Date.now() - t0 > 4000) markSlow(); throw err; }).finally(()=>{clearTimeout(deadline); if (same && Date.now() - t0 > 4000) markSlow();});
@@ -257,15 +262,15 @@ self.addEventListener('fetch', e => {
     const c = await caches.open(CACHE);
     const exact = await c.match(target);
     if (exact) return exact;
-    if (isHome && req.mode === 'navigate') return c.match(homeURL);
+    if (isHome && req.mode === 'navigate'){const h=await c.match(homeURL);if(h)return h;}
     if (same && req.mode === 'navigate' && url.pathname.endsWith('/')) {
       const entry = await c.match(url.origin+url.pathname+'index.html');
       if(entry)return entry;
     }
-    if (!same || req.mode === 'navigate' || /\.html$/i.test(url.pathname) && !versionedGame) return;
+    if (!same) return;
     const previous = (await caches.keys()).filter(k => /^central30-v\d+$/.test(k) && k !== CACHE)
       .sort((a,b) => Number(b.split('v').pop()) - Number(a.split('v').pop()))[0];
-    if (previous) return (await caches.open(previous)).match(target);
+    if (previous){const old=await caches.open(previous);const exact=await old.match(target);if(exact)return exact;if(isHome&&req.mode==='navigate'){const home=await old.match(homeURL);if(home)return home;}if(req.mode==='navigate'&&url.pathname.endsWith('/')){const dir=await old.match(url.origin+url.pathname+'index.html');if(dir)return dir;}if(versionedGame&&self.navigator.onLine===false)return old.match(url.origin+url.pathname);}
   };
   const fail = () => new Response('Sem internet e esta parte ainda não estava guardada.', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   // imagens: a guardada logo (e atualiza por trás); o resto: a nova, mas se a internet demorar mais de 4 s usa a guardada
@@ -273,20 +278,23 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const exact = await cached().catch(() => null);
       if (exact) return exact;
+      if(versionedPicture&&self.navigator.onLine===false){const b=await cached(url.origin+url.pathname).catch(()=>null);if(b)return b;}
       const other = ALTERNATE.get(key.url);
+      const fallbackBase = versionedPicture ? url.origin+url.pathname : null;
+      const fallbackPicture = async () => {if(!fallbackBase)return null;return await cached(fallbackBase).catch(()=>null)||await cached(ALTERNATE.get(fallbackBase)||fallbackBase).catch(()=>null)};
       // Se a rede falhar, usar a outra resolução do mesmo jogo sem substituir a original.
       const offline = self.navigator.onLine === false;
       if (other && offline) {
         const backup = await cached(other).catch(() => null);
         if (backup) return backup;
       }
-      const response = await net.catch(() => null);
+      const response = await (versionedPicture ? Promise.race([net.catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),3500))]) : net.catch(()=>null));
       if (response && (response.ok || response.type === 'opaque')) return response;
       if (other && !offline) {
         const backup = await cached(other).catch(() => null);
         if (backup) return backup;
       }
-      return response || fail();
+      const fallback=await fallbackPicture();if(fallback)return fallback;if(versionedPicture&&!response){const late=await net.catch(()=>null);if(late?.ok)return late;}return response || fail();
     })());
     return;
   }
