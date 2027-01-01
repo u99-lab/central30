@@ -6,9 +6,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 </script>
 <script id="c30-full-reset">
 (function(){
-  const version='2026-12-30T17:42:00Z';
-  // Preservar os acessos, incluindo os de cada jogo, e os dados de outros sites.
-  const access=/^c30(?:max)?\.(?:pass|trial|gate|gpass\.)/i;
+  const version='2027-01-01T00:00:01Z';
+  // Reinício completo dos dados locais: inclui acessos, tentativas e progresso; mantém a identidade do dispositivo.
   const owned=/^(?:c30[._-]|c30max\.|c30dev\.|c30sec|c30aprender_|central30[._]|aprende\.|craques3d[._]|vfig[._]|patrao[._]|jdc[._]|aeronaut[._]|baia-escarlate-|rotadosol[._]|cq[._]|lr[-._]|fow-|pn\.|ea\.|max\.|poeira\.|football3d_|relvado\.|megaRacer3D_|onze-elite-|arenabrawl3d|cubolandia-|shapelivre|stormroyale_|csl_|c3-best-|etl-|wfs\.)/i;
   for(const name of ['localStorage','sessionStorage']){
     try{
@@ -16,8 +15,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
       if((st.getItem('c30.reset')||'')>=version) continue;
       for(let i=st.length-1;i>=0;i--){
         const k=st.key(i);
-        if(k!=='c30.reset' && !/^(?:c30dev\.id|c30\.(?:netId))$/i.test(k) && owned.test(k) && !access.test(k)) st.removeItem(k);
+        if(k!=='c30.reset' && !/^(?:c30dev\.id|c30\.(?:netId))$/i.test(k) && owned.test(k)) st.removeItem(k);
       }
+      if(name==='localStorage') st.setItem('c30.portalResetPending',version);
       st.setItem('c30.reset',version);
       if(name==='localStorage') window.__C30_DID_RESET=true;
     }catch(e){}
@@ -101,7 +101,14 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
  }
  async function boot(){
    btn.disabled=true;btn.textContent='A verificar acesso…';
+   let resetPending=!!window.__C30_DID_RESET;
+   try{resetPending=resetPending||!!localStorage.getItem('c30.portalResetPending')}catch(_){}
+   if(resetPending){
+     // O código lembrado no IndexedDB também pertence ao reinício completo.
+     try{await keyStore('delete');localStorage.removeItem('c30.portalResetPending')}catch(_){}
+   }else{
    try{const saved=await keyStore('read');if(saved){try{const plain=await decode(saved);openPortal(plain,true);return}catch(_){try{await keyStore('delete')}catch(_){}}}}catch(_){}
+   }
    btn.disabled=false;btn.textContent='Entrar';
    try{if(sessionStorage.getItem('c30.passPortalForgot')==='1'){sessionStorage.removeItem('c30.passPortalForgot');return}}catch(_){}
    if(location.href==='https://u99-lab.github.io/central30/portal/'){if(navigator.locks)navigator.locks.request('c30.trialPortal',trial).catch(()=>{});else trial()}
