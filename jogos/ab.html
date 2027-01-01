@@ -943,7 +943,7 @@ function startGame(){
   for(const b of G.br){const p=spawnPos(b);b.x=p.x;b.y=p.y;b.face=b.team===0&&M.kind==='team'?0:Math.PI}
   G.cam.x=G.player.x;G.cam.y=G.player.y;
   // objetos de modo
-  if(mk==='soccer')G.ball={x:G.W*T/2,y:G.H*T/2,vx:0,vy:0,r:15,spin:0};
+  if(mk==='soccer'){G.ball={x:G.W*T/2,y:G.H*T/2,vx:0,vy:0,r:15,spin:0,lastTouch:null};G.ownGoals=[0,0];G.goalLog=[];}
   if(mk==='heist'){G.safes=[{team:0,x:5*T,y:G.H/2*T,hp:28000,max:28000,pulse:0},{team:1,x:(G.W-5)*T,y:G.H/2*T,hp:28000,max:28000,pulse:0}]}
   if(M.kind!=='team'){
     G.gas={r:G.W/2*T*1.5,rEnd:3.2*T,t:0};
@@ -1367,7 +1367,7 @@ function explode(p){
     if(tileGet(tx,ty)===4&&Math.hypot((tx+.5)*T-p.x,(ty+.5)*T-p.y)<r+20)hurtBox(ty*G.W+tx,p.dmg);
   }
   for(const s of G.safes)if(Math.hypot(s.x-p.x,s.y-p.y)<r+50)hurtSafe(s,p.dmg,p.owner);
-  if(G.ball&&!G.ball.owner){const dx=G.ball.x-p.x,dy=G.ball.y-p.y,d=Math.hypot(dx,dy);if(d<r+30){G.ball.vx=dx/(d||1)*700;G.ball.vy=dy/(d||1)*700}}
+  if(G.ball&&!G.ball.owner){const dx=G.ball.x-p.x,dy=G.ball.y-p.y,d=Math.hypot(dx,dy);if(d<r+30){G.ball.vx=dx/(d||1)*700;G.ball.vy=dy/(d||1)*700;G.ball.lastTouch=p.owner||G.ball.lastTouch;G.ball.kicker=p.owner||G.ball.kicker}}
   burst(p.x,p.y,'#ffb04a',34,260,.4);burst(p.x,p.y,'#fff2a8',14,160,.4);G.shake=Math.max(G.shake,.3);beep(90,.25,'sawtooth',.05);
 }
 function updProj(dt){
@@ -1380,7 +1380,7 @@ function updProj(dt){
       const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T),t=tileGet(tx,ty);
       if(blocksShot(t)){hitTile(p,t,tx,ty);dead=true;break}
       if(G.ball&&!G.ball.owner&&Math.hypot(G.ball.x-p.x,G.ball.y-p.y)<G.ball.r+p.r+4){
-        const n=Math.hypot(p.vx,p.vy)||1;G.ball.vx=p.vx/n*620;G.ball.vy=p.vy/n*620;if(!p.pierce){dead=true;break}
+        const n=Math.hypot(p.vx,p.vy)||1;G.ball.vx=p.vx/n*620;G.ball.vy=p.vy/n*620;G.ball.lastTouch=p.owner||G.ball.lastTouch;G.ball.kicker=p.owner||G.ball.kicker;if(!p.pierce){dead=true;break}
       }
       for(const b of G.br){
         if(!b.alive||p.hit.has(b))continue;
@@ -1742,17 +1742,26 @@ const KICK_K=.8; /* travagem da bola: distância ≈ velocidade / KICK_K */
 function goalOf(team){return{x:team===0?(G.W-1.6)*T:1.6*T,y:G.H/2*T}}
 function dropBall(b,ang,sp){
   const B=G.ball;if(!B||B.owner!==b)return;
-  B.owner=null;B.lockB=b;B.lockT=G.t+.6;B.knock=0;
+  B.owner=null;B.lockB=b;B.lockT=G.t+.6;B.knock=0;B.lastTouch=b;B.kicker=null;
   const a=ang==null?Math.random()*6.283:ang,v=sp==null?160:sp;B.vx=Math.cos(a)*v;B.vy=Math.sin(a)*v;
 }
 function kickBall(b,ang,dst,pow){
   const B=G.ball;if(!B||B.owner!==b)return false;
   const D=clamp(dst==null?520:dst,140,pow?1400:900);
-  B.owner=null;B.lockB=b;B.lockT=G.t+.4;B.knock=0;B.kickT=G.t;B.kicker=b;
+  B.owner=null;B.lockB=b;B.lockT=G.t+.4;B.knock=0;B.kickT=G.t;B.kicker=b;B.lastTouch=b;
   const v=D*KICK_K+90;B.vx=Math.cos(ang)*v;B.vy=Math.sin(ang)*v;
   b.cd=Math.max(b.cd,.35);b.face=ang;b.lastShot=G.t;
   burst(B.x,B.y,'#ffffff',8,140,.5);beep(pow?240:300,.08,'triangle',.05);
   return true;
+}
+// Verifica a linha de golo antes de outra personagem conseguir apanhar a bola.
+function checkSoccerGoal(){
+  const B=G.ball;if(!B||G.state!=='play'||G.freeze>0)return false;
+  const gy0=(G.H/2-3)*T,gy1=(G.H/2+3)*T;
+  if(B.y<=gy0||B.y>=gy1)return false;
+  if(B.x<3*T){goal(1);return true;}
+  if(B.x>(G.W-3)*T){goal(0);return true;}
+  return false;
 }
 function updBall(dt){
   const B=G.ball;if(!B)return;
@@ -1762,7 +1771,7 @@ function updBall(dt){
     const o=B.owner,a=o.face,rr=(o.def.id==='rochedo'?19:16)+B.r+2;
     let nx=o.x+Math.cos(a)*rr,ny=o.y+Math.sin(a)*rr;
     if(collides(nx,ny,B.r)){nx=o.x+Math.cos(a)*6;ny=o.y+Math.sin(a)*6;if(collides(nx,ny,B.r)){nx=o.x;ny=o.y}}
-    B.x=nx;B.y=ny;B.vx=o.vx;B.vy=o.vy;B.idleT=0;
+    B.x=nx;B.y=ny;B.vx=o.vx;B.vy=o.vy;B.idleT=0;B.lastTouch=o;if(checkSoccerGoal())return;
   }else{
     const f=Math.exp(-KICK_K*dt);B.vx*=f;B.vy*=f;
     const steps=Math.max(1,Math.ceil(Math.hypot(B.vx,B.vy)*dt/10));
@@ -1770,8 +1779,10 @@ function updBall(dt){
       const ox=B.x,oy=B.y;
       B.x+=B.vx*dt/steps;if(collides(B.x,B.y,B.r)){B.x=ox;B.vx*=-.75;B.vy*=.9}
       B.y+=B.vy*dt/steps;if(collides(B.x,B.y,B.r)){B.y=oy;B.vy*=-.75;B.vx*=.9}
+      if(checkSoccerGoal())return;
     }
     if(collides(B.x,B.y,B.r)){const p=fixPos(B.x,B.y);B.x=p.x;B.y=p.y}
+    if(checkSoccerGoal())return;
     const spd=Math.hypot(B.vx,B.vy);
     /* apanhar a bola: o rematador espera um instante; bolas muito rápidas só são apanhadas por quem está de frente */
     let best=null,bd=1e9;
@@ -1780,11 +1791,11 @@ function updBall(dt){
       if(B.lockB===b&&G.t<B.lockT)continue;
       const d=Math.hypot(B.x-b.x,B.y-b.y),rr=(b.def.id==='rochedo'?19:16)+B.r+4;
       if(d<rr&&d<bd){
-        if(spd>700&&B.kicker&&B.kicker.team!==b.team&&Math.random()<.45){B.vx*=-.5;B.vy*=-.5;continue}
+        if(spd>700&&B.kicker&&B.kicker.team!==b.team&&Math.random()<.45){B.vx*=-.5;B.vy*=-.5;B.lastTouch=b;B.kicker=b;continue}
         bd=d;best=b;
       }
     }
-    if(best){B.owner=best;B.knock=0;B.kicker=null;if(best.isPlayer)beep(520,.05,'triangle',.03)}
+    if(best){B.owner=best;B.lastTouch=best;B.knock=0;B.kicker=null;if(best.isPlayer)beep(520,.05,'triangle',.03)}
     /* bola esquecida num canto: volta devagar para o meio */
     if(spd<25&&!best){
       B.idleT=(B.idleT||0)+dt;
@@ -1792,20 +1803,23 @@ function updBall(dt){
       if(B.idleT>3.5&&!near){const a=Math.atan2(G.H*T/2-B.y,G.W*T/2-B.x);B.vx=Math.cos(a)*320;B.vy=Math.sin(a)*320;B.idleT=0}
     }else B.idleT=0;
   }
-  const gy0=(G.H/2-3)*T,gy1=(G.H/2+3)*T;
-  if(B.y>gy0&&B.y<gy1&&G.state==='play'&&!(G.freeze>0)){
-    if(B.x<3*T)goal(1);else if(B.x>(G.W-3)*T)goal(0);
-  }
+  checkSoccerGoal();
 }
 function goal(team){
-  G.score[team]++;G.msg={txt:G.ot?'GOLO DE OURO!':'GOLO!',c:team===G.player.team?'#7bff9a':'#ff9aa8',t:2.2};G.freeze=2.2;G.goalFor=team;
-  const sc=G.ball.owner||G.ball.kicker;G.ball.owner=null;
-  if(sc&&sc.team===team){sc.goals=(sc.goals||0)+1;feed(sc.name+' marcou!')}else feed('Autogolo!');
+  if(G.state!=='play'||G.freeze>0)return;
+  const B=G.ball,sc=B.owner||B.lastTouch||B.kicker,own=!!sc&&sc.team!==team;
+  G.score[team]++;G.freeze=2.2;G.goalFor=team;
+  G.msg={txt:own?(G.ot?'AUTOGOLO DE OURO!':'AUTOGOLO!'):(G.ot?'GOLO DE OURO!':'GOLO!'),c:team===G.player.team?'#7bff9a':'#ff9aa8',t:2.2};
+  G.goalLog.push({team,name:sc?.name||null,own});
+  if(own){G.ownGoals[sc.team]++;sc.ownGoals=(sc.ownGoals||0)+1;feed('Autogolo de '+sc.name+'!')}
+  else if(sc){sc.goals=(sc.goals||0)+1;feed(sc.name+' marcou!')}
+  else feed('Golo!');
+  B.owner=null;B.vx=B.vy=0;
   if(team===G.player.team)beep(880,.3,'triangle',.05);
   burst(G.ball.x,G.ball.y,'#ffffff',50,300,1);beep(660,.4,'triangle',.05);
 }
 function afterFreeze(){
-  G.ball.x=G.W*T/2;G.ball.y=G.H*T/2;G.ball.vx=G.ball.vy=0;G.ball.owner=null;G.ball.kicker=null;G.ball.lockB=null;G.ball.idleT=0;
+  G.ball.x=G.W*T/2;G.ball.y=G.H*T/2;G.ball.vx=G.ball.vy=0;G.ball.owner=null;G.ball.kicker=null;G.ball.lastTouch=null;G.ball.lockB=null;G.ball.lockT=0;G.ball.idleT=0;
   for(const b of G.br){const p=spawnPos(b);b.x=p.x;b.y=p.y;b.hp=b.maxhp;b.alive=true;b.inv=1;b.ammo=3;b.respawn=0;b.sup=0}
   G.proj.length=0;
   if(G.score[0]>=3||G.score[1]>=3||G.ot&&G.score[0]!==G.score[1])finish(G.score[G.player.team]>G.score[1-G.player.team]?1:0);
@@ -1890,7 +1904,7 @@ function showResult(){
   persist();
   $('#bDropR').hidden=save.drops<1;
   $('#rTitle').innerHTML=title;
-  if(G.mk==='soccer')rows+='<div>Resultado: '+G.score[G.player.team]+' – '+G.score[1-G.player.team]+(G.ot?' (prorrogação)':'')+'</div><div>Golos teus: '+(G.player.goals||0)+'</div>';
+  if(G.mk==='soccer')rows+='<div>Resultado: '+G.score[G.player.team]+' – '+G.score[1-G.player.team]+(G.ot?' (prorrogação)':'')+'</div><div>Golos teus: '+(G.player.goals||0)+'</div><div>Autogolos da tua equipa: '+G.ownGoals[G.player.team]+'</div><div>Autogolos da equipa adversária: '+G.ownGoals[1-G.player.team]+'</div>';
   $('#rRows').innerHTML=rows+(M.kind==='team'?'<div>Abates: '+G.player.kills+'</div>':'')+'<div>Dano: '+Math.round(G.player.dmgDone||0)+'</div><div>Troféus: '+(after-before>=0?'+':'')+(after-before)+'</div><div>Moedas: +'+co+(k===dailyMode?' (evento do dia)':'')+'</div>'+(dr?'<div>Star Drops: +'+dr+'</div>':'');
   $('#result').hidden=false;$('#touch').style.display='none';$('#pbtn').style.display='none';
 }
@@ -1924,7 +1938,7 @@ function update(dt){
     stepBrawler(b,dt);
     if(b.isPlayer){const rdy=b.sup>=1;if(rdy&&!G.supWas){beep(1000,.15,'triangle',.04);pop(b.x,b.y-24,'SUPER PRONTO!','#ffd23f')}G.supWas=rdy}
   }
-  separate();updProj(dt);updPick(dt);updBall(dt);modeUpdate(dt);
+  separate();updProj(dt);updPick(dt);updBall(dt);if(!(G.freeze>0))modeUpdate(dt);
 }
 
 /* ---------- desenho 3D ---------- */
