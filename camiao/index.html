@@ -102,7 +102,7 @@ select,input{font:inherit;background:#1a2330;color:#fff;border:1px solid rgba(25
 .loading .bar{width:min(420px,70vw);height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}.loading .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8a00,#ffcf5a);transition:width .2s}
 .loading .tip{opacity:.7;font-size:13px;max-width:70vw;text-align:center}
 .mapview{position:absolute;inset:0;background:#0d141d;pointer-events:auto;touch-action:none}
-.mapview canvas{width:100%;height:100%;display:block}
+.mapview canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;transform:none}.mapview .mapbar,.mapview .mapside,.mapview .legend,.mapview .dialog{z-index:2}.mapview{overflow:hidden;isolation:isolate}
 .mapview .mapbar{position:absolute;left:12px;top:12px;display:flex;gap:8px;align-items:center;max-width:calc(100% - 24px)}
 .mapdest{background:rgba(12,20,28,.88);border-radius:10px;padding:5px 12px;line-height:1.25;min-width:0}.mapdest small{display:block;font-size:12px;opacity:.75}.mapdest b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mapside{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}.mapside .btn{box-sizing:border-box;height:38px;padding:0 12px;line-height:38px;font-size:13px;background:rgba(12,20,28,.88);border:1px solid rgba(255,255,255,.18)}.mapbar .btn{background:rgba(12,20,28,.88);white-space:nowrap}
@@ -126,6 +126,6 @@ select,input{font:inherit;background:#1a2330;color:#fff;border:1px solid rgba(25
 <div id="game"></div>
 <div id="ui"></div>
 <noscript>O EUROPE TRUCK LEGENDS precisa de JavaScript e WebGL.</noscript>
-<script type="module" src="game.js?v=412"></script>
+<script type="module" src="game.js?v=413"></script>
 </body>
 </html>
