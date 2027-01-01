@@ -1904,7 +1904,7 @@ function showResult(){
   persist();
   $('#bDropR').hidden=save.drops<1;
   $('#rTitle').innerHTML=title;
-  if(G.mk==='soccer')rows+='<div>Resultado: '+G.score[G.player.team]+' – '+G.score[1-G.player.team]+(G.ot?' (prorrogação)':'')+'</div><div>Golos teus: '+(G.player.goals||0)+'</div><div>Autogolos da tua equipa: '+G.ownGoals[G.player.team]+'</div><div>Autogolos da equipa adversária: '+G.ownGoals[1-G.player.team]+'</div>';
+  if(G.mk==='soccer')rows+='<div>Resultado: '+G.score[G.player.team]+' – '+G.score[1-G.player.team]+(G.ot?' (prorrogação)':'')+'</div><div>Golos teus: '+(G.player.goals||0)+'</div><div>Autogolos teus: '+(G.player.ownGoals||0)+'</div><div>Autogolos dos bots da tua equipa: '+Math.max(0,G.ownGoals[G.player.team]-(G.player.ownGoals||0))+'</div><div>Autogolos da tua equipa: '+G.ownGoals[G.player.team]+'</div><div>Autogolos da equipa adversária: '+G.ownGoals[1-G.player.team]+'</div>';
   $('#rRows').innerHTML=rows+(M.kind==='team'?'<div>Abates: '+G.player.kills+'</div>':'')+'<div>Dano: '+Math.round(G.player.dmgDone||0)+'</div><div>Troféus: '+(after-before>=0?'+':'')+(after-before)+'</div><div>Moedas: +'+co+(k===dailyMode?' (evento do dia)':'')+'</div>'+(dr?'<div>Star Drops: +'+dr+'</div>':'');
   $('#result').hidden=false;$('#touch').style.display='none';$('#pbtn').style.display='none';
 }

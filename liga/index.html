@@ -344,8 +344,10 @@ function inOwnBox(p,pt){
 // Players can contest the ball in the box but cannot enter the net.
 function goalMouthLimit(p){
   if(p.role==='GK'||Math.abs(p.x-W/2)>GW/2+9)return;
-  if(p.y<17){p.y=17;p.vy=Math.max(0,p.vy);}
-  if(p.y>H-17){p.y=H-17;p.vy=Math.min(0,p.vy);}
+  const held=G?.human===p.team&&G.ctrl===p,cover=p.role==='DF'&&!held&&G?.chaser?.[p.team]!==p;
+  const lo=cover&&p.team===1?GAD+14:17,hi=cover&&p.team===0?H-GAD-14:H-17;
+  if(p.y<lo){p.y=lo;p.vy=Math.max(0,p.vy);}
+  if(p.y>hi){p.y=hi;p.vy=Math.min(0,p.vy);}
 }
 function moveDesire(p,tx,ty,mx){
   if(p.role!=='GK'&&Math.abs(tx-W/2)<GW/2+9)ty=clamp(ty,17,H-17);

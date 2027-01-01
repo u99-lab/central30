@@ -303,7 +303,7 @@ function makeCarMesh(spec,color,noAdd){
   const cab=new THREE.Mesh(new THREE.BoxGeometry(W2*.82,0.7,L2*.45),new THREE.MeshStandardMaterial({color:0x111418,metalness:.6,roughness:.2}));
   cab.position.set(0,1.3,L2*.05);cab.castShadow=true;g.add(cab);
   if(spec.accent!==undefined){
-    const stripe=new THREE.Mesh(new THREE.BoxGeometry(W2*.25,.05,L2*.98),new THREE.MeshStandardMaterial({color:spec.accent}));
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(W2*.25,.05,L2*.98),new THREE.MeshStandardMaterial({color:color===undefined?spec.accent:(color===0x1e6bff?0x0d3d9b:0xc95100)}));
     stripe.position.set(0,1.12,0);g.add(stripe);
   }
   const spoiler=new THREE.Mesh(new THREE.BoxGeometry(W2,.15,.6),new THREE.MeshStandardMaterial({color:spec.accent!==undefined&&color===undefined?spec.accent:col}));
@@ -357,7 +357,7 @@ for(const [x,z,big] of padPos){
 
 // ================= Estado =================
 let scoreB=0,scoreO=0,timeLeft=180,state='menu',stateT=0,overtime=false,ballCam=true,camPos=new THREE.Vector3(),paused=false,shake=0;
-let pGoals=0,pOwn=0,pTouches=0,pDemos=0,pRescued=0;
+let pGoals=0,pOwn=0,pTouches=0,pDemos=0,pRescued=0,ownByTeam=[0,0];
 const rec=[];let replayOn=true,gt=0,rpT=0,rpEnd=0,rpIdx=0,rpAge=0,goalSide=-1;
 const $=id=>document.getElementById(id);
 function say(t,ms){const m=$('msg');m.textContent=t;m.style.opacity=1;if(ms)setTimeout(()=>{if($('msg').textContent===t)m.style.opacity=0;},ms);}
@@ -433,7 +433,7 @@ function startMatch(){
   player=newCar(spec,0,true,0x1e6bff,s0++);cars.push(player);
   for(let i=1;i<mode;i++)cars.push(newCar(BOTSPEC,0,false,0x1e6bff,s0++));
   for(let i=0;i<mode;i++)cars.push(newCar(BOTSPEC,1,false,0xff7a1a,s1++));
-  scoreB=scoreO=0;timeLeft=matchTime;overtime=false;pGoals=0;pOwn=0;pTouches=0;pDemos=0;pRescued=0;paused=false;
+  scoreB=scoreO=0;timeLeft=matchTime;overtime=false;pGoals=0;pOwn=0;ownByTeam=[0,0];pTouches=0;pDemos=0;pRescued=0;paused=false;
   $('sb').textContent=0;$('so').textContent=0;
   $('modeTag').textContent=mode+' v '+mode+(cupRun?' · '+cupRun.label:'');
   for(const p of pads){p.t=0;p.m.visible=true;}
@@ -928,7 +928,7 @@ function goal(team){
   if(state!=='play')return;const own=ball.last&&ball.last.team!==team;
   if(team===0){scoreB++;burst(ball.pos,0x1e6bff);say('GOLO AZUL!',2200);}
   else{scoreO++;burst(ball.pos,0xff7a1a);say('GOLO LARANJA!',2200);}
-  if(own){if(ball.last.isPlayer)pOwn++;say((ball.last.isPlayer?'AUTOGOLO TEU':'AUTOGOLO DO BOT')+' · '+(team===0?'AZUL +1':'LARANJA +1'),2200);}else if(ball.last&&ball.last.isPlayer&&team===ball.last.team){pGoals++;say('GOLO TEU!',2200);}
+  if(own){ownByTeam[ball.last.team]++;if(ball.last.isPlayer)pOwn++;say((ball.last.isPlayer?'AUTOGOLO TEU':'AUTOGOLO DO BOT')+' · '+(team===0?'AZUL +1':'LARANJA +1'),2200);}else if(ball.last&&ball.last.isPlayer&&team===ball.last.team){pGoals++;say('GOLO TEU!',2200);}
   $('sb').textContent=scoreB;$('so').textContent=scoreO;
   shake=1;arp([392,494,587,784,988],110,'sawtooth',.14);cheer();goalSide=team===0?-1:1;
   burst(new THREE.Vector3((Math.random()-.5)*10,6,goalSide*(L+3)),0xffee66);burst(new THREE.Vector3(0,8,goalSide*(L+3)),0xffffff);
@@ -978,7 +978,7 @@ function endMatch(){
   const win=scoreB>scoreO,draw=scoreB===scoreO;
   $('resTitle').textContent=win?'VITÓRIA! 🏆':(draw?'EMPATE':'DERROTA');
   $('resScore').innerHTML='<span style="color:#4aa3ff">'+scoreB+'</span> - <span style="color:#ff9a3c">'+scoreO+'</span>';
-  $('resStats').innerHTML='⚽ Golos teus: <b>'+pGoals+'</b><br>Autogolos teus: <b>'+pOwn+'</b><br>🎯 Toques na bola: <b>'+pTouches+'</b><br>💥 Demolições: <b>'+pDemos+'</b><br>🔓 Carros resgatados neste jogo: <b>'+pRescued+'</b> (total '+unlocked.size+'/'+CARS.length+')';
+  $('resStats').innerHTML='⚽ Golos teus: <b>'+pGoals+'</b><br>Autogolos teus: <b>' +pOwn+'</b><br>Autogolos azuis: <b>'+ownByTeam[0]+'</b><br>Autogolos laranjas: <b>'+ownByTeam[1]+'</b><br>🎯 Toques na bola: <b>'+pTouches+'</b><br>💥 Demolições: <b>'+pDemos+'</b><br>🔓 Carros resgatados neste jogo: <b>'+pRescued+'</b> (total '+unlocked.size+'/'+CARS.length+')';
   $('results').style.display='flex';
   if(win)arp([523,659,784,1046,1318],120,'triangle',.16);
   $('resBtn').textContent='Continuar';
