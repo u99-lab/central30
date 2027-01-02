@@ -3,6 +3,49 @@ import { VIS } from '../aircraft/kinds.js'; import { THREE, U } from '../gfx/cor
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 /** Posição da cena -> lat/lon/alt. */
 export function sceneLla(F, p, o = [0, 0, 0]) { const m = F.m, a = F.a; return ecefToLla([a[0] + m[0] * p.x + m[3] * p.y + m[6] * p.z, a[1] + m[1] * p.x + m[4] * p.y + m[7] * p.z, a[2] + m[2] * p.x + m[5] * p.y + m[8] * p.z], o); }
+
+/** Checkpoint de jogo: apenas dados, sem referências a objetos do motor ou funções. */
+const CK_FIELDS = {
+  session: 't ms odo odo0 fuel0 blk0 maxAlt maxCas nzR maxRoll land landings devs flownHigh tracked landed phase lastPhase comfort cabAlt cabRate dP brakeT tOff tOn gate gateOut gpT pos0 fireT smoke smokeOn leakCab doneMsg endT ext fT events target taxiPath pushP pushDone _pw',
+  fdm: 'pos vel q w onGround airborne fuel pax cargo time flap flapT spoil spoilT gearPos gearT iceW dmg fail touch flex flexV nz nzP cas tas mach alpha beta gs vs agl stall lost odo inp gust gustP liftT rollSp flapJam flapDmg',
+  aircraft: 'p env altSet iE iR iY stab abI gT rowT pitotV staticP flapMotor gearMotor thrCmd hyA tick flapStuck gravityGear gsp law',
+  systems: 'sw charge volts dc acBus apu hyd hydFail elecFail accu rat extAvail leak instFail amps probeIce bleed',
+  ap: 'on athr lat ver arm sel managed phiC nzC gamC thr thrI leg note lastCas dcas rate copilot xte gsDev locDev discT flareT vfilt xi kgx gi pitchC D locX gsH',
+  ground: 'on bridge bridgeT stairs stairsT gpu gpuT truck truckT bags bagsT door cargo paxT fuelT state push chocks fast tug t own a0',
+  atc: 'st log t wait freq clr viol inc sq mayday offAlt said auto xk xT zones holdX',
+  cop: 'phase rud steer brake t log path pi toFlap ga gaWhy goAround hold rolloutCommand',
+  wheel: 'c N w bx by on slip rot broken steer',
+  engine: 'run failed cause fire n1 n2 np rpm power thrust rev egt ff temp oil oilP oilT map startT starter fuelFlow rough ice'
+};
+function take(o, list) { const r = {}; for (const k of list.split(' ')) if (o && o[k] !== undefined && typeof o[k] !== 'function') r[k] = o[k]; return JSON.parse(JSON.stringify(r)); }
+function putState(o, data, list) { if (!o || !data) return; for (const k of list.split(' ')) if (Object.prototype.hasOwnProperty.call(data,k)) o[k] = data[k]; }
+function validCheckpoint(c) { const numbers = (a,n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite); return c?.v === 1 && numbers(c.f?.pos,3) && Math.hypot(...c.f.pos)>6000000 && numbers(c.f.vel,3) && numbers(c.f.q,4) && Math.abs(Math.hypot(...c.f.q)-1)<.05 && numbers(c.f.w,3) && [c.f.fuel,c.f.pax,c.f.cargo,c.s?.ms,c.s?.t].every(Number.isFinite); }
+function makeCheckpoint(s, lesson, cam) {
+  const a=s.a,f=a.f;
+  return {v:1,s:take(s,CK_FIELDS.session),f:take(f,CK_FIELDS.fdm),a:take(a,CK_FIELDS.aircraft),sys:take(a.sys,CK_FIELDS.systems),ap:take(a.ap,CK_FIELDS.ap),ground:take(s.ground,CK_FIELDS.ground),atc:take(s.atc,CK_FIELDS.atc),failures:{done:[...s.fails.done],on:s.fails.on,rate:s.fails.rate,sched:s.fails.sched.map(x=>({k:x.k,x:!!x.x}))},eng:f.eng.map(e=>take(e,CK_FIELDS.engine)),wheels:f.wheels.map(w=>take(w,CK_FIELDS.wheel)),stand:s.stand?s.dep.af.stands.indexOf(s.stand):-1,stand2:s.stand2?s.arr.af.stands.indexOf(s.stand2):-1,autoG:s.autoG?take(s.autoG,'st t'):null,cop:s.cop?take(s.cop,CK_FIELDS.cop):null,lesson:lesson?take(lesson,'i h m'):null,cam};
+}
+function restoreCheckpoint(s,c) {
+  const a=s.a,f=a.f;
+  if(!validCheckpoint(c))return false;
+  // A sessão nova mantém os protótipos, serviços e ligações ao mundo. Restauram-se só os dados.
+  s.setAuto(false);
+  if(s.stand?.busy==='jogador')s.stand.busy=null;
+  s.stand=c.stand>=0?s.dep.af.stands[c.stand]||null:null;
+  s.stand2=c.stand2>=0?s.arr.af.stands[c.stand2]||null:null;
+  for(const [stand,af] of [[s.stand,s.dep.af],[s.stand2,s.arr.af]])if(stand){s.traffic.clear(stand,af);s.fitStand(stand);stand.busy='jogador';} if(c.ground?.push&&s.stand?.busy==='jogador')s.stand.busy=null;
+  putState(s,c.s,CK_FIELDS.session);putState(f,c.f,CK_FIELDS.fdm);putState(a,c.a,CK_FIELDS.aircraft);putState(a.sys,c.sys,CK_FIELDS.systems);
+  f.eng.forEach((e,i)=>putState(e,c.eng?.[i],CK_FIELDS.engine));f.wheels.forEach((w,i)=>putState(w,c.wheels?.[i],CK_FIELDS.wheel));
+  putState(s.ground,c.ground,CK_FIELDS.ground);putState(s.atc,c.atc,CK_FIELDS.atc);s.atc.pend=null;if(c.failures){s.fails.done=c.failures.done||[];s.fails.on=!!c.failures.on;s.fails.rate=c.failures.rate||1;for(const q of s.fails.sched)q.x=!!c.failures.sched?.find(x=>x.k===q.k&&x.x);}
+  s.autoG=c.autoG||null; s.cop=null;
+  if(c.cop?.phase){const cop=s.mkCop(c.cop.phase);putState(cop,c.cop,CK_FIELDS.cop);
+    if(cop.phase==='táxi'&&s.autoG?.st==='taxi')cop.onEnd=()=>{if(s.autoG){s.autoG.st='espera';s.autoG.t=0;}};
+    else if(cop.phase==='táxi'&&s.autoG?.st==='alinha')cop.onEnd=()=>{if(s.autoG){s.autoG.st='linha';s.autoG.t=0;}};
+  }
+  putState(a.ap,c.ap,CK_FIELDS.ap);a.ap.leg=Math.max(1,Math.min(a.ap.leg,s.plan.wp.length-1));
+  f.mass();f.updateDerived();f.ground(f.lla[0],f.lla[1],f.g);f.agl=f.lla[2]-f.g.h;
+  s.wx.t=s.t;s.applyWx();s.acc=0;s.rate=1;s.collisionSafe=null;s.warn.reset();return true;
+}
+
 const FAR = L => L[2] > 3000 ? 8500 : 3000;
 export class Flight {
   constructor(app) {
@@ -14,11 +57,11 @@ export class Flight {
       radio: (who, t) => { ui.radio(who, t); S.say(who, t); }, radioAI: (who, t) => { ui.radio(who, t, 1); S.say(who, t, 0); }, phase: p => this.phase(p), smoke: (i, v) => this.tyre(i, v), landing: L => ui.landing?.(L), crash: why => { ui.toast('Acidente: ' + why, 'mau'); this.boom = 1; if (this.cams.inside) this.cams.go('persegue', this.big); }, finish: r => A.finished(r), jump: () => { this.cams.cut = true; this.w.fx.clear(); this.track.push(null); this.needWarm = true; ui.toast('Início da descida', 'bom'); }, plan: () => ui.plan?.(), auto: on => ui.toast(on ? 'Copiloto virtual ao comando' : 'O avião é seu', 'bom'), cop: () => { }, arrived: () => { ui.arrived?.(); }, goAround: () => ui.toast('Borrego: siga a rota de aproximação falhada', 'mau'), divert: () => ui.open('divergir'), rate: r => ui.rate?.(r)
     };
   }
-  async start(cfg, onp) {
+  async start(cfg, onp, checkpoint = null) {
     this.stop(); const W = this.w, S = W.stage, ac = AIRCRAFT[cfg.ac]; this.cfg = cfg; this.big = ac.big; this.K = VIS[cfg.ac]; this.prop = ac.fam === 'atr'; const dr = W.by.get(cfg.dep), ar = W.by.get(cfg.arr); if (!dr || !ar) throw new Error('Aeroporto desconhecido'); onp(.03, 'Meteorologia'); await W.weather(cfg.wx || 'pouco', [dr[5] * D2R, dr[6] * D2R], [ar[5] * D2R, ar[6] * D2R], cfg.seed); W.clear(); W.keep = new Set([cfg.dep, cfg.arr]); if (this.set.online) await W.goOnline(true); else W.goOnline(false);
-    onp(.1, 'Relevo e aeroportos'); const s = this.s = new Session({ G: W.G, H: W.H, wx: W.wx, rows: W.rows, freq: W.freq, field: id => W.field(id), hit: (a, b, c) => W.hit(a, b, c), night: (a, b, c) => W.night(a, b, c), around: (a, b) => W.around(a, b) }, this.hooks()); cfg.input = (dt, q) => this.control(dt, q); await s.setup(cfg); const a = s.a, f = a.f; W.G.af.forEach(x => W.regrid(x)); await W.around(f.lla[0], f.lla[1]); onp(.3, 'Avião e cockpit'); await new Promise(r => setTimeout(r));
+    onp(.1, 'Relevo e aeroportos'); const s = this.s = new Session({ G: W.G, H: W.H, wx: W.wx, rows: W.rows, freq: W.freq, field: id => W.field(id), hit: (a, b, c) => W.hit(a, b, c), night: (a, b, c) => W.night(a, b, c), around: (a, b) => W.around(a, b) }, this.hooks()); cfg.input = (dt, q) => this.control(dt, q); await s.setup(validCheckpoint(checkpoint) ? { ...cfg, auto:false } : cfg); const a = s.a, f = a.f; W.G.af.forEach(x => W.regrid(x)); if (validCheckpoint(checkpoint)) { const l=ecefToLla(checkpoint.f.pos,[0,0,0]); await W.H.ensure(l[0],l[1],14000); restoreCheckpoint(s,checkpoint); } await W.around(f.lla[0], f.lla[1]); onp(.3, 'Avião e cockpit'); await new Promise(r => setTimeout(r));
     this.model = W.fleet.setPlayer(cfg.ac, cfg.livery || 0); this.ui = { range: this.big ? 20 : 10, mcdu: { page: 'FPLN', scroll: 0, pad: '' }, sd: null }; const g = this.g = { a, ui: this.ui, msg: t => this.app.ui.toast(t), snd: (n, o) => this.snd.play(n, o), warn: s.warn, fireExt: i => s.fireExt(i), pilot: () => { if (s.cop || s.autoG) { this.app.ui.toast('O copiloto virtual está ao comando'); return false; } return true; }, qnh: () => s.wx.surface(f.lla[0], f.lla[1], {}).qnh * 100, directTo: k => s.directTo(k), ms: () => s.ms, ndOpt: () => this.nd(), sdPage: () => this.ui.sd || this.autoSd(), sdOpt: () => ({ ms: s.ms, brakeT: s.brakeT, cabAlt: s.cabAlt, dP: s.dP, cabT: 22, door: s.ground.door, cargo: s.ground.cargo, tat: a.env.tC + (f.mach || 0) ** 2 * 50, sat: a.env.tC, radar: 0 }) }; this.C = makeControls(g); this.cp = new Cockpit(a, this.C, g); this.cab = this.big ? new Cabin(a, Math.round(f.pax)) : null; S.inner.add(this.cp.o); if (this.cab) S.inner.add(this.cab.o); this.cp.o.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = !o.material.transparent; });
-    this.lesson = cfg.steps ? new Lesson(cfg.steps) : null; this.track = []; this.trT = 0; this.said = {}; this.boom = 0; this.snowG = cfg.wx === 'neve' ? 1 : 0; this.wetG = 0; this.heli = 0; this.auto0 = null; this.last = {}; this.wxs = null; this.live = true; this.cams.walk = null; this.cams.go(cfg.cam || (cfg.start === 'porta' ? 'persegue' : 'cockpit'), this.big); this.cams.yaw = 0; W.fx.clear(); S.sky.first = true; onp(.36, 'Terreno'); await this.warm(p => onp(.36 + .62 * p, p < .5 ? 'Terreno e imagens de satélite' : 'Edifícios, pistas e veículos')); onp(1, 'Pronto');
+    this.lesson = cfg.steps ? new Lesson(cfg.steps) : null; if(this.lesson&&validCheckpoint(checkpoint))putState(this.lesson,checkpoint.lesson,'i h m'); this.track = []; this.trT = 0; this.said = {}; this.boom = 0; this.snowG = cfg.wx === 'neve' ? 1 : 0; this.wetG = 0; this.heli = 0; this.auto0 = null; this.last = {}; this.wxs = null; this.live = true; this.cams.walk = null; this.cams.go((validCheckpoint(checkpoint)&&checkpoint.cam) || cfg.cam || (cfg.start === 'porta' ? 'persegue' : 'cockpit'), this.big); this.cams.yaw = 0; W.fx.clear(); S.sky.first = true; onp(.36, 'Terreno'); await this.warm(p => onp(.36 + .62 * p, p < .5 ? 'Terreno e imagens de satélite' : 'Edifícios, pistas e veículos')); onp(1, 'Pronto');
   }
   /** Espera pelo terreno à volta com progresso real e limite de tempo. */
   async warm(onp, lim = 26000) { const S = this.w.stage, t0 = performance.now(), J0 = 1; S.boost = 40; let best = 0; for (let i = 0; ; i++) { this.frame(.016, true); await new Promise(r => setTimeout(r, 8)); const m = [...this.w.mesh.values()], city = this.w.city.c, cr = city.size ? [...city.values()].filter(c => c.ready || c.err).length / city.size : 1, p = .55 * S.planet.progress + .25 * (m.length ? m.filter(x => x.ready).length / m.length : 1) + .2 * cr; best = Math.max(best, p); onp(best); if ((i > 12 && p > .985 && !S.jobs.q.length) || performance.now() - t0 > lim) break; } S.boost = 0; return best; }
@@ -106,5 +149,5 @@ export class Flight {
   /** Seleção de um comando 3D sob o ponteiro. */
   pick(nx, ny) { const cockpit=this.cams.id==='cockpit', cabin=['cabina','janela'].includes(this.cams.id); const target=cockpit?this.cp:cabin?this.cab:null; if(!target||!target.o.visible)return null; const S=this.w.stage, i=S.icam, r=this.ray ||= new THREE.Raycaster(); r.setFromCamera({x:nx,y:ny},i); r.near=0; r.far=cockpit?6:3; target.o.updateWorldMatrix(true,true); return target.hit(r); }
   /** Estado para «Continuar». */
-  snapshot() { const s = this.s; if (!s || s.state === 'fim' || s.landed || s.a.f.dmg.destroyed) return null; const f = s.a.f, { input, steps, fail, ...c } = this.cfg; const o = { cfg: { ...c }, t: Date.now(), txt: `${s.dep.af.id} → ${s.arr.af.id}, ${s.a.ac.curto}` }; if (!f.onGround) { const g = s.toGo(), P0 = s.plan; o.cfg = { ...o.cfg, start: g < (this.big ? 26000 : 9000) ? 'final' : 'ar', from: clamp(1 - g / P0.dist, .02, .97), alt: Math.max(f.lla[2], 500), fuel: f.fuel, ms: s.ms, pax: f.pax, cargo: f.cargo, wxs: null }; o.txt += `, ${Math.round(g / NM)} NM do destino`; } else o.cfg.ms = s.ms; if (fail && !fail.sched) o.cfg.fail = fail; return o; }
+  snapshot() { const s=this.s; if(!s||s.state==='fim'||s.a.f.dmg.destroyed||s.replay.on)return null; const f=s.a.f,{input,steps,fail,...c}=this.cfg; const cfg={...c,dep:s.dep.af.id,arr:s.arr.af.id,depEnd:s.plan.depEnd.id,arrEnd:s.plan.arrEnd.id}; if(fail)cfg.fail={on:!!fail.on,rate:fail.rate}; const checkpoint=makeCheckpoint(s,this.lesson,this.cams.id); if(!validCheckpoint(checkpoint))return null; return {cfg,t:Date.now(),txt:`${s.dep.af.id} → ${s.arr.af.id}, ${s.a.ac.curto} · ${s.phase}`,checkpoint}; }
 }
