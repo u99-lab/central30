@@ -1,5 +1,5 @@
 // Palco: renderer, qualidade, passagens (mundo HDR -> nuvens -> cockpit -> composição), chuva/neve, relâmpagos, sombras e recuperação de contexto.
-import { THREE, U, Frame, Jobs, patch, disposeTree } from './core.js'; import { Sky } from './sky.js'; import { Clouds, FSQ, pass } from './clouds.js'; import { Planet } from './planet.js?v=425'; import { clamp, lerp, gcDist, RM, rng } from '../core/geo.js';
+import { THREE, U, Frame, Jobs, patch, disposeTree } from './core.js'; import { Sky } from './sky.js'; import { Clouds, FSQ, pass } from './clouds.js'; import { Planet } from './planet.js?v=426'; import { clamp, lerp, gcDist, RM, rng } from '../core/geo.js';
 export const QUALITY = {
   minimo: { nome: 'Mínimo', res: .66, msaa: 0, tex: 512, aniso: 1, lod: 1.25, maxZ: 15, grid: 16, maxChunks: 130, buildMs: 3, clouds: 9, cloudL: 1, cloudRes: .2, cloudD: 30000, water: 0, shadow: 0, bloom: 0, city: 2200, trees: 0, cars: 0, rain: 900, env: 0, ai: 4, inShadow: 0 },
   baixo: { nome: 'Baixo', res: .9, msaa: 0, tex: 512, aniso: 2, lod: 1.5, maxZ: 16, grid: 24, maxChunks: 180, buildMs: 4, clouds: 14, cloudL: 2, cloudRes: .25, cloudD: 42000, water: 1, shadow: 1024, bloom: 0, city: 4000, trees: 700, cars: 60, rain: 1500, env: 64, ai: 8, inShadow: 0 },

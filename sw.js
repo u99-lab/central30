@@ -1,6 +1,6 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v425';
+const CACHE = 'central30-v426';
 const COVER_REV = '414';
 const coverRev = u => u + '?v=' + (/\/fb\.jpg$/.test(u) ? '420' : COVER_REV);
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
@@ -109,10 +109,10 @@ const FLIGHT = [
   'voo/src/app/hud.js', 'voo/src/app/hud.js?v=425',
   'voo/src/app/input.js',
   'voo/src/app/loader.js', 'voo/src/app/loader.js?v=419',
-  'voo/src/app/main.js', 'voo/src/app/main.js?v=425', 'voo/src/app/main.js?v=419',
-  'voo/src/app/pages.js', 'voo/src/app/pages.js?v=425',
+  'voo/src/app/main.js', 'voo/src/app/main.js?v=425', 'voo/src/app/main.js?v=426', 'voo/src/app/main.js?v=419',
+  'voo/src/app/pages.js', 'voo/src/app/pages.js?v=425', 'voo/src/app/pages.js?v=426',
   'voo/src/app/store.js',
-  'voo/src/app/world.js', 'voo/src/app/world.js?v=425', 'voo/src/app/world.js?v=419',
+  'voo/src/app/world.js', 'voo/src/app/world.js?v=425', 'voo/src/app/world.js?v=426', 'voo/src/app/world.js?v=419',
   'voo/src/audio/sound.js', 'voo/src/audio/sound.js?v=425',
   'voo/src/cockpit/atr.js',
   'voo/src/cockpit/cabin.js',
@@ -133,14 +133,14 @@ const FLIGHT = [
   'voo/src/gfx/airport.js',
   'voo/src/gfx/apron.js',
   'voo/src/gfx/building.js',
-  'voo/src/gfx/city.js',
+  'voo/src/gfx/city.js', 'voo/src/gfx/city.js?v=426',
   'voo/src/gfx/clouds.js',
   'voo/src/gfx/core.js',
   'voo/src/gfx/fleet.js', 'voo/src/gfx/fleet.js?v=425',
   'voo/src/gfx/fx.js',
-  'voo/src/gfx/planet.js', 'voo/src/gfx/planet.js?v=425', 'voo/src/gfx/planet.js?v=419',
+  'voo/src/gfx/planet.js', 'voo/src/gfx/planet.js?v=425', 'voo/src/gfx/planet.js?v=426', 'voo/src/gfx/planet.js?v=419',
   'voo/src/gfx/sky.js',
-  'voo/src/gfx/stage.js', 'voo/src/gfx/stage.js?v=425', 'voo/src/gfx/stage.js?v=419',
+  'voo/src/gfx/stage.js', 'voo/src/gfx/stage.js?v=425', 'voo/src/gfx/stage.js?v=426', 'voo/src/gfx/stage.js?v=419',
   'voo/src/sim/aircraft-data.js',
   'voo/src/sim/aircraft.js',
   'voo/src/sim/autopilot.js',
