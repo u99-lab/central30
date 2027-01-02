@@ -1,11 +1,11 @@
 // Câmaras: todas calculadas a partir do estado físico, sem inversões e sem alterar a simulação.
-import { THREE } from '../gfx/core.js'; import { P } from '../aircraft/build.js'; import { clamp, lerp, wrapPi, gcDist, KT } from '../core/geo.js'; import { geoQ, bodyQ } from '../gfx/fleet.js'; import { VIS } from '../aircraft/kinds.js';
+import { THREE } from '../gfx/core.js'; import { P } from '../aircraft/build.js'; import { clamp, lerp, wrapPi, gcDist, KT } from '../core/geo.js'; import { geoQ, bodyQ } from '../gfx/fleet.js?v=425'; import { VIS } from '../aircraft/kinds.js';
 export const CAMS = [['cockpit', 'Cockpit'], ['persegue', 'Perseguição'], ['livre', 'Exterior livre'], ['asaE', 'Asa esquerda'], ['asaD', 'Asa direita'], ['janela', 'Janela do passageiro'], ['cabina', 'Passear na cabina'], ['motor', 'Motor'], ['trem', 'Trem de aterragem'], ['torre', 'Torre de controlo'], ['pista', 'Passagem junto à pista'], ['cine', 'Cinematográfica']];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Ea = new THREE.Euler(), M = new THREE.Matrix4(), UP = V(0, 1, 0);
 export class Cameras {
   constructor(set) { this.set = set; this.id = 'persegue'; this.yaw = 0; this.pitch = 0; this.zoom = 1; this.pos = V(); this.q = new THREE.Quaternion(); this.fov = 60; this.h = 0; this.walk = null; this.cut = true; this.t = 0; this.look = { x: 0, y: 0 }; this.sh = V(); this.spot = null; this.cq = new THREE.Quaternion(); this.drag = 0; this.pv = V(); }
   list(big) { return CAMS.filter(([k]) => big || !['janela', 'cabina'].includes(k)); }
-  go(id, big) { if (!this.list(big).some(c => c[0] === id)) return false; this.back = this.drag = 0; this.h0 = undefined; this.id = id; this.yaw = this.pitch = 0; this.zoom = 1; this.cut = true; this.spot = null; this.watchYaw = this.watchPitch = this.watchFov = undefined; this.ct = 0; return true; }
+  go(id, big) { if (!this.list(big).some(c => c[0] === id)) return false; this.back = this.drag = 0; this.h0 = undefined; this.id = id; this.yaw = this.pitch = 0; this.zoom = 1; this.cut = true; this.spot = null; this.watchYaw = this.watchPitch = this.watchFov = undefined; this.ct = 0; this.dragging = false; this.ck = undefined; this.cs = null; return true; }
   next(big, d = 1) { const L = this.list(big), i = L.findIndex(c => c[0] === this.id); this.go(L[(i + d + L.length) % L.length][0], big); return this.id; }
   center() { this.back = this.drag = 0; this.yaw = this.pitch = 0; this.zoom = 1; }
   get name() { return CAMS.find(c => c[0] === this.id)?.[1]; } get inside() { return this.id === 'cockpit' || this.id === 'janela' || this.id === 'cabina'; }
@@ -32,11 +32,11 @@ export class Cameras {
       const base = this.watchBase ||= new THREE.Quaternion(), inv = this.watchInv ||= new THREE.Quaternion();
       geoQ(F, s.lat, s.lon, base); inv.copy(base).invert();
       const d = this.pv.copy(org).sub(this.pos).applyQuaternion(inv), D = Math.max(1, d.length()), H = Math.hypot(d.x, d.z);
-      const yaw = H > Math.max(2, D * .025) ? Math.atan2(-d.x, -d.z) : (this.watchYaw ?? 0);
+      const yaw = H > Math.max(2, D * .045) ? Math.atan2(-d.x, -d.z) : (this.watchYaw ?? 0);
       const pit = clamp(Math.atan2(d.y, H), -1.53, 1.53);
       const aimFov = clamp(2 * Math.atan((big ? 34 * Math.max(.8, S) : 11) * (id === 'torre' ? 1.3 : 1.7) / D) * 57.3 * this.zoom, 1.8, 70);
       if (this.cut || !Number.isFinite(this.watchYaw)) { this.watchYaw = yaw; this.watchPitch = pit; this.watchFov = aimFov; }
-      else { const step = Math.min(Math.max(dt, 0), .1), rate = lerp(2.4, .65, clamp(D / 12000, 0, 1)), blend = 1 - Math.exp(-step * lerp(8, 3.6, clamp(D / 12000, 0, 1)));
+      else { const step = Math.min(Math.max(dt, 0), .1), rate = lerp(2.0, .38, clamp(D / 12000, 0, 1)), blend = 1 - Math.exp(-step * lerp(7, 2.5, clamp(D / 12000, 0, 1)));
         this.watchYaw = wrapPi(this.watchYaw + clamp(wrapPi(yaw - this.watchYaw) * blend, -rate * step, rate * step));
         this.watchPitch += clamp((pit - this.watchPitch) * blend, -rate * step, rate * step);
         this.watchFov += (aimFov - this.watchFov) * (1 - Math.exp(-step * 4));

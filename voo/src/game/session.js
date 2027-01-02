@@ -1,5 +1,5 @@
 // Sessão de voo: um único ciclo de física fixo (120 Hz), meteorologia, colisões, serviços, ATC, tráfego, avisos, estatísticas e relatório. Sem dependências gráficas.
-import { Aircraft, DT } from '../sim/aircraft.js'; import { Copilot } from '../sim/copilot.js'; import { AIRCRAFT, airportProblem } from '../sim/aircraft-data.js'; import { makePlan, runwayEnds, missedRoute } from '../sim/flightplan.js'; import { Traffic, collisionPoints } from './traffic.js'; import { GroundOps } from './ground.js'; import { Warnings } from './warnings.js'; import { Failures } from './failures.js'; import { ATC } from './atc.js'; import { Replay } from './replay.js'; import { CHECK } from '../cockpit/controls.js';
+import { Aircraft, DT } from '../sim/aircraft.js'; import { Copilot } from '../sim/copilot.js'; import { AIRCRAFT, airportProblem } from '../sim/aircraft-data.js'; import { makePlan, runwayEnds, missedRoute } from '../sim/flightplan.js'; import { Traffic, collisionPoints } from './traffic.js'; import { GroundOps } from './ground.js'; import { Warnings } from './warnings.js'; import { Failures } from './failures.js'; import { ATC } from './atc.js'; import { Replay } from './replay.js?v=425'; import { CHECK } from '../cockpit/controls.js';
 import { clamp, wrapPi, KT, FT, NM, FPM, D2R, R2D, gcDist, bearing, dest, rng, lerp, crossTrack } from '../core/geo.js'; import { atmos } from '../core/atmos.js';
 export const REAL = ['iniciante', 'intermedio', 'simulador'];
 export class Session {
@@ -102,7 +102,7 @@ export class Session {
     if(V<.04){if(!this.collisionSafe||this.t-this.lastHit>.4)save();return;}
     const xy=af?af.xy(la,lo):null;
     const near=C?this.traffic.p.filter(p=>p.af===af&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.abs(p.z-al)<30&&Math.hypot(p.x-xy[0],p.y-xy[1])<(a.ac.R+(p.R||18)+20)):this.traffic.p.filter(p=>!p.gnd&&Math.abs(p.z-al)<25&&gcDist(la,lo,p.lat,p.lon)<a.ac.R+55);
-    const samples=C?collisionPoints(a.ac):a.ac.points;
+    const samples=collisionPoints(a.ac);
     for(let pi=0;pi<samples.length;pi++){const P=samples[pi];
       const x=P.x-f.cg,n=N[0]*x+N[1]*P.y+N[2]*P.z,e=N[3]*x+N[4]*P.y+N[5]*P.z,d=N[6]*x+N[7]*P.y+N[8]*P.z,pl=la+n*kn,po=lo+e*ke,pz=al-d;
       let h=null;
@@ -116,7 +116,7 @@ export class Session {
         }
       }
       if(!h&&!C)for(const p of near){const dx=(po-p.lon)/ke,dy=(pl-p.lat)/kn,dz=pz-p.z,si=Math.sin(p.hdg),co=Math.cos(p.hdg),fx=dx*si+dy*co,fy=dx*co-dy*si,k=p.big?Math.max(.75,(p.R||18)/18):.24;if(Math.abs(fx)<17*k&&Math.abs(fy)<2.1*k+.2&&Math.abs(dz)<2.1*k+.3||Math.abs(fx+2*k)<3*k&&Math.abs(fy)<(p.big?17.8*k:5.5)&&Math.abs(dz-(p.big?-.4:1))<1){h={n:'avião '+p.call,p};break;}}
-      if(!h&&(!C||pi<a.ac.points.length))h=this.w.hit?.(pl,po,pz);
+      if(!h)h=this.w.hit?.(pl,po,pz);
       if(!h)continue;
       if(ground){
         // Regressa à última pose livre; não permite entrar na parede ao acelerar devagar.
