@@ -1,6 +1,6 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v421';
+const CACHE = 'central30-v424';
 const COVER_REV = '414';
 const coverRev = u => u + '?v=' + (/\/fb\.jpg$/.test(u) ? '420' : COVER_REV);
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
@@ -48,11 +48,11 @@ const CORE = [...START,
   'jogos/onze-de-elite.html', 'jogos/onze-de-elite.html?v=386', 'escola/index.html', 'escola/index.html?v=135',
   'corrida/index.html', 'corrida/index.html?v=131', 'joaquim-3d/index.html', 'joaquim-3d/index.html?v=134',
   'c30-cups.js?v=1', 'craques/index.html', 'craques/index.html?v=134', 'liga/index.html', 'liga/index.html?v=418',
-  'portugal/index.html', 'portugal/index.html?v=386', 'figueira/index.html', 'figueira/assets/index-cp4.js','figueira/assets/index-B_n5xqnb.css','figueira/assets/lite-cp4.js', 'camiao/index.html', 'camiao/index.html?v=418', 'camiao/game.js?v=418', 'portugal/world/_paises.json', 'jogos/aa.html',
+  'portugal/index.html', 'portugal/index.html?v=386', 'figueira/index.html', 'figueira/assets/index-cp4.js','figueira/assets/index-B_n5xqnb.css','figueira/assets/lite-cp4.js', 'camiao/index.html', 'camiao/index.html?v=423', 'camiao/game.js?v=423', 'portugal/world/_paises.json', 'jogos/aa.html',
   'jogos/rs.html', 'jogos/pr.html', 'jogos/pr.html?v=130', 'jogos/ab.html',
   'jogos/ab.html?v=418', 'voo/index.html', 'voo/index.html?v=419', 'jogos/bf.html', 'jogos/bf.html?v=15',
   'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/cr.html?v=415', 'jogos/fb.html',
-  'jogos/fb.html?v=418', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
+  'jogos/fb.html?v=424', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
   'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=418', 'jogos/ns.html',
   'jogos/ns.html?v=182', 'jogos/be.html', 'jogos/bb.html','jogos/bb.html?v=3', 'jogos/be.html?v=182',
   'engines/r160.js', 'engines/r128.js', 'engines/r134.js', 'max/jogos/pe.html',
