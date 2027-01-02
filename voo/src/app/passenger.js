@@ -35,11 +35,21 @@ export function passengerHUD(app){
  const cam=id=>{pad.clear();app.cam(id)};
  top.append(label,bt('−',()=>app.action('slower')),bt('+',()=>app.action('faster')),bt('Pausa',()=>app.pause(),'y'));
  bar.style.maxWidth='calc(100vw - 168px)';
- bar.append(bt('Janela',()=>cam('janela')),bt('Corredor',()=>cam('cabina')),bt('Asa',()=>cam('asaE')),bt('Exterior',()=>cam('persegue')));
+ const shades=bt('Fechar persianas',()=>{
+   const cab=app.flight.cab;
+   if(cab)cab.setAllShades(!cab.shades.some(v=>v.open));
+ });
+ bar.append(shades,bt('Janela',()=>cam('janela')),bt('Corredor',()=>cam('cabina')),bt('Asa',()=>cam('asaE')),bt('Exterior',()=>cam('persegue')));
  function reset(){pad.clear()}
  window.addEventListener('blur',reset);
  return {pad,update(){
   const s=app.flight.s;
+  const cab=app.flight.cab;
+  shades.hidden=!cab;
+  if(cab){
+    const t=cab.shades.some(v=>v.open)?'Fechar persianas':'Abrir persianas';
+    if(shades.textContent!==t)shades.textContent=t;
+  }
   el.hidden=s.paused||s.replay.on||s.state==='fim';
   el.firstChild.hidden=app.cams.id!=='cabina';
   if(el.hidden||el.firstChild.hidden)reset();
