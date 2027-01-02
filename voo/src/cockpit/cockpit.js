@@ -59,11 +59,14 @@ export class Cockpit {
     const G = new THREE.Group(), scale = opt.scale || 1, floor = opt.floor ?? p.y - .35; G.position.copy(p); G.rotation.set(0, 0, 0);
     const B = new THREE.Group(); B.scale.setScalar(scale); G.add(B); B.add(box(.46, .12, .46, m, 0, 0, 0), box(.46, .62, .11, m, 0, .36, .25), box(.26, .16, .095, m, 0, .74, .25), box(.055, .05, .34, f, -.257, .2, .02), box(.055, .05, .34, f, .257, .2, .02));
     const h = Math.max(.06, p.y - .06 * scale - floor); G.add(box(.29 * scale, h, .29 * scale, f, 0, -h / 2 - .06 * scale, 0), box(.38 * scale, .028, .38 * scale, f, 0, floor - p.y + .014, 0)); this.o.add(G);
-    if (opt.occupied) this.seatedCopilot(B, (floor - p.y) / scale);
+    if (opt.occupied || (p.x<0 && p.z<.5)) {
+      // O jogador vê o próprio corpo sem a cabeça tapar a câmara.
+      this.seatedCopilot(B,(floor-p.y)/scale,!opt.occupied,scale);
+    }
     return G;
   }
   /** Copiloto sentado: articulações ligadas, mãos sobre as pernas e headset ajustado à cabeça. */
-  seatedCopilot(seat, floorY) {
+  seatedCopilot(seat, floorY, player=false, scale=1) {
     const navy = 0x202c3d, white = 0xe7e9e9, skin = 0xcea181, dark = 0x21242a, gold = 0xcaa65a;
     const geo = (g, color, x, y, z) => tint(g.translate(x, y, z), color);
     const sphere = (r, color, x, y, z, sx = 1, sy = 1, sz = 1) => geo(new THREE.SphereGeometry(r, 16, 12).scale(sx, sy, sz), color, x, y, z);
@@ -86,7 +89,18 @@ export class Cockpit {
       for(let i=0;i<3;i++) body.push(cub(.044,.009,.012,gold,q*.16,.447+i*.015,-.005));
     }
     const model = new THREE.Mesh(merge(body), mat); seat.add(model);
-    const H = new THREE.Group(); H.position.set(0,.72,.065); seat.add(H);
+    // A altura do olhar coincide com a do piloto, mesmo na cadeira mais baixa do Cessna.
+    const headY=scale<.9 ? .86/scale-.018 : .702;
+    if(scale<.9){
+      const attr=model.geometry.attributes.position;
+      for(let i=0;i<attr.count;i++){
+        const y=attr.getY(i);
+        if(y>.16)attr.setY(i,y+(headY-.72)*Math.min(1,(y-.16)/.44));
+      }
+      model.geometry.computeVertexNormals();
+    }
+    if(player){this.playerBody=model;return}
+    const H = new THREE.Group(); H.position.set(0,headY,.065); seat.add(H);
     const head = [sphere(.108,skin,0,0,0,.89,1.13,.91), sphere(.101,0x302721,0,.061,.025,.96,.62,.86), sphere(.022,skin,0,-.013,-.095,.7,.8,1)];
     for(const q of [-1,1]) {
       head.push(sphere(.014,0xf1eee8,q*.035,.018,-.086,1.12,.55,.4),sphere(.007,dark,q*.035,.018,-.093),
