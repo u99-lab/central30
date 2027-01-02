@@ -25,7 +25,7 @@ function rescueScene(info, done) {
  draw(0);raf=requestAnimationFrame(frame);return ()=>finish(false);
 }
 
-import { terminal, passengerHUD } from './passenger.js?v=429';
+import { terminal, passengerHUD } from './passenger.js?v=431';
 class App {
   walkTerminal(cfg,arrival,done){
     this.pages.kill(); this.pages.hideMenu(); this.pages.endBar(); this.ui.show(false);
