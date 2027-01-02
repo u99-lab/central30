@@ -53,7 +53,7 @@
 #ui.c30-touch-active .h-gps{left:var(--tc-map-left,12px);bottom:var(--tc-map-bottom,12px);width:var(--tc-map,126px);transform:none}
 #ui.c30-touch-active .h-gps canvas{width:100%;height:auto;aspect-ratio:1/1;box-sizing:border-box}
 #ui.c30-touch-active .h-instr{width:max(100%,150px);max-width:180px;font-size:11px}
-#ui.c30-touch-active .h-dash{top:8px;bottom:auto;left:50%;right:auto;transform:translateX(-50%) scale(.76);transform-origin:center top;pointer-events:none}
+#ui.c30-touch-active .h-dash{top:max(calc(env(safe-area-inset-top) + 52px),var(--c30-toast-bottom,52px));bottom:auto;left:50%;right:auto;transform:translateX(-50%) scale(.76);transform-origin:center top;pointer-events:none}
 #ui.c30-touch-active .h-center{top:34%}
 #ui.c30-touch-active .tc{z-index:2;pointer-events:auto}
 #ui .touch .tc{touch-action:none;-webkit-user-select:none;user-select:none}
@@ -118,6 +118,16 @@ select,input{font:inherit;background:#1a2330;color:#fff;border:1px solid rgba(25
 #mvSel{width:min(88vw,440px);box-sizing:border-box}
 @media (max-width:760px){.mapside{top:66px}}
 @media (max-width:760px){.h-gps,.h-gps canvas{width:150px}.h-gps canvas{height:150px}.h-dash{width:180px}.h-speed b{font-size:32px}.logo{font-size:26px}}
+
+/* Controlos exclusivos de caminhada. A câmara roda arrastando o ecrã livre. */
+#ui.c30-on-foot .touch,#ui.c30-on-foot .h-dash,#ui.c30-on-foot .h-mirror,#ui.c30-on-foot .h-gps{display:none!important}
+.c30-foot-controls{position:absolute;inset:0;pointer-events:none;z-index:3}
+.c30-foot-controls[hidden]{display:none!important}
+.c30-foot-stick{position:absolute;left:calc(6% + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:clamp(82px,18vmin,138px);aspect-ratio:1;border:2px solid #fff9;border-radius:50%;background:#10223685;color:white;text-align:center;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;font:600 12px system-ui}
+.c30-foot-knob{display:block;position:absolute;left:32%;top:32%;width:36%;height:36%;background:#fffc;border-radius:50%;pointer-events:none}
+.c30-foot-buttons{position:absolute;right:calc(4% + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(64px,1fr));gap:7px;pointer-events:none}
+.c30-foot-buttons button{padding:9px 10px;min-height:44px;background:rgba(13,25,40,.87);border:1px solid #ffffff66;border-radius:11px;color:white;font:600 13px system-ui;pointer-events:auto;touch-action:manipulation}
+.c30-foot-buttons button:first-child{grid-column:span 2;background:#2465ab}
 </style>
 <link rel="canonical" href="https://u99-lab.github.io/central30/camiao/">
 <link rel="icon" href="../favicon.svg?v=c30b" type="image/svg+xml">
@@ -126,6 +136,6 @@ select,input{font:inherit;background:#1a2330;color:#fff;border:1px solid rgba(25
 <div id="game"></div>
 <div id="ui"></div>
 <noscript>O EUROPE TRUCK LEGENDS precisa de JavaScript e WebGL.</noscript>
-<script type="module" src="game.js?v=420"></script>
+<script type="module" src="game.js?v=421"></script>
 </body>
 </html>
