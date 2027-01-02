@@ -1,5 +1,5 @@
 // Aplicação: arranque, ciclo principal único, estados (menu, carregamento, voo), ações e recuperação de erros.
-import { h, bt, text } from './dom.js'; import { load, save, settings } from './store.js?v=420'; import { Loader } from './loader.js?v=419'; import { World, QUALITY, U } from './world.js?v=426'; import { Sound } from '../audio/sound.js?v=425'; import { Cameras, CAMS } from './cameras.js?v=425'; import { Input, keyName } from './input.js'; import { Hud } from './hud.js?v=427'; import { Pages } from './pages.js?v=428'; import { Flight, sceneLla } from './flight.js?v=428'; import { Globe } from './globe.js'; import { AIRCRAFT } from '../sim/aircraft-data.js'; import { VIS } from '../aircraft/kinds.js'; import { settle, newCareer, MISSIONS } from '../game/modes.js'; import { D2R, R2D, KT, FT, NM, clamp, dest } from '../core/geo.js'; import { THREE } from '../gfx/core.js'; import { PRESETS } from '../sim/weather.js';
+import { h, bt, text } from './dom.js'; import { load, save, settings } from './store.js?v=420'; import { Loader } from './loader.js?v=419'; import { World, QUALITY, U } from './world.js?v=426'; import { Sound } from '../audio/sound.js?v=425'; import { Cameras, CAMS } from './cameras.js?v=425'; import { Input, keyName } from './input.js'; import { Hud } from './hud.js?v=429'; import { Pages } from './pages.js?v=428'; import { Flight, sceneLla } from './flight.js?v=429'; import { Globe } from './globe.js'; import { AIRCRAFT } from '../sim/aircraft-data.js'; import { VIS } from '../aircraft/kinds.js'; import { settle, newCareer, MISSIONS } from '../game/modes.js'; import { D2R, R2D, KT, FT, NM, clamp, dest } from '../core/geo.js'; import { THREE } from '../gfx/core.js'; import { PRESETS } from '../sim/weather.js';
 
 // Cena de assistência fictícia, independente da física.
 function rescueInfo(r, f) {
@@ -25,7 +25,7 @@ function rescueScene(info, done) {
  draw(0);raf=requestAnimationFrame(frame);return ()=>finish(false);
 }
 
-import { terminal, passengerHUD } from './passenger.js?v=428';
+import { terminal, passengerHUD } from './passenger.js?v=429';
 class App {
   walkTerminal(cfg,arrival,done){
     this.pages.kill(); this.pages.hideMenu(); this.pages.endBar(); this.ui.show(false);
