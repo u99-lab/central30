@@ -1,6 +1,6 @@
 // Carregamento com limite de tempo, novas tentativas, progresso real e registo de recursos em falta.
 export class Loader {
-  constructor() { this.n = 0; this.ok = 0; this.bytes = 0; this.miss = new Map(); this.active = 0; this.wait = []; this.mobile = globalThis.matchMedia?.('(pointer:coarse)')?.matches || false; this.max = this.mobile ? 3 : 8; this.packLimit = this.mobile ? 3 : 10; this.packBudget = (this.mobile ? 24 : 96) * 1024 * 1024; this.packBytes = 0; this.onfail = null; this.ix = null; this.pk = new Map(); this.pending = new Map(); }
+  constructor() { this.n = 0; this.ok = 0; this.bytes = 0; this.miss = new Map(); this.active = 0; this.wait = []; this.mobile = globalThis.matchMedia?.('(pointer:coarse)')?.matches || (globalThis.navigator?.maxTouchPoints||0)>1; this.max = this.mobile ? 2 : 8; this.packLimit = this.mobile ? 2 : 10; this.packBudget = (this.mobile ? 16 : 96) * 1024 * 1024; this.packBytes = 0; this.onfail = null; this.ix = null; this.pk = new Map(); this.pending = new Map(); }
   slot() { if (this.active < this.max) { this.active++; return Promise.resolve(); } return new Promise(r => this.wait.push(r)); } free() { const w = this.wait.shift(); if (w) w(); else this.active--; }
   /** Edição empacotada: índice dos mosaicos agrupados em data/q/N.bin (ver tools/pack.mjs). */
   async packs(url) { this.ix = new Map(Object.entries(await this.json(url, { timeout: 45000 }))); }
@@ -22,6 +22,7 @@ export class Loader {
     this.pending.set(n, task);
     return task;
   }
+  trim() { if(this.mobile)for(const n of [...this.pk.keys()])this.dropPack(n); }
   dropPack(n) { const b = this.pk.get(n); if (b) { this.packBytes -= b.byteLength; this.pk.delete(n); } }
   async get(url, o) { const e = this.ix && url.startsWith('data/') && this.ix.get(url.slice(5)); if (!e) return this.raw(url, o); if(!Array.isArray(e)||e.length<3||!Number.isSafeInteger(e[1])||!Number.isSafeInteger(e[2])||e[1]<0||e[2]<=0)throw new Error('Índice de recurso inválido: '+url); const b = await this.pack(e[0]); if(e[1]+e[2]>b.byteLength){this.dropPack(e[0]);throw new Error('Pacote incompleto: '+url);} return b.slice(e[1], e[1] + e[2]); }
   /** Devolve ArrayBuffer. Erros 404 não são repetidos. */

@@ -1,6 +1,6 @@
 // Central 30 · modo offline: guarda a Central e os jogos no aparelho para dar para jogar sem internet.
 // Com internet vai buscar a versão nova primeiro (e guarda-a); sem internet usa a guardada; com internet lenta usa a guardada ao fim de 15 s (3,5 s se a ligação for fraca) e avisa quando chegar a nova.
-const CACHE = 'central30-v418';
+const CACHE = 'central30-v419';
 const COVER_REV = '414';
 const coverRev = u => u + '?v=' + COVER_REV;
 // internet fraca: o que o aparelho diz (dados móveis lentos / poupança de dados) ou pedidos recentes que demoraram muito
@@ -50,7 +50,7 @@ const CORE = [...START,
   'c30-cups.js?v=1', 'craques/index.html', 'craques/index.html?v=134', 'liga/index.html', 'liga/index.html?v=418',
   'portugal/index.html', 'portugal/index.html?v=386', 'figueira/index.html', 'figueira/assets/index-cp4.js','figueira/assets/index-B_n5xqnb.css','figueira/assets/lite-cp4.js', 'camiao/index.html', 'camiao/index.html?v=418', 'camiao/game.js?v=418', 'portugal/world/_paises.json', 'jogos/aa.html',
   'jogos/rs.html', 'jogos/pr.html', 'jogos/pr.html?v=130', 'jogos/ab.html',
-  'jogos/ab.html?v=418', 'voo/index.html', 'voo/index.html?v=409', 'jogos/bf.html', 'jogos/bf.html?v=15',
+  'jogos/ab.html?v=418', 'voo/index.html', 'voo/index.html?v=419', 'jogos/bf.html', 'jogos/bf.html?v=15',
   'jogos/cb.html', 'jogos/cl.html', 'jogos/cr.html', 'jogos/cr.html?v=415', 'jogos/fb.html',
   'jogos/fb.html?v=418', 'jogos/mr.html', 'jogos/pn.html', 'jogos/pn.html?v=173',
   'jogos/sl.html', 'jogos/tb.html', 'jogos/tb.html?v=418', 'jogos/ns.html',
@@ -108,11 +108,11 @@ const FLIGHT = [
   'voo/src/app/globe.js',
   'voo/src/app/hud.js',
   'voo/src/app/input.js',
-  'voo/src/app/loader.js',
-  'voo/src/app/main.js',
+  'voo/src/app/loader.js', 'voo/src/app/loader.js?v=419',
+  'voo/src/app/main.js', 'voo/src/app/main.js?v=419',
   'voo/src/app/pages.js',
   'voo/src/app/store.js',
-  'voo/src/app/world.js',
+  'voo/src/app/world.js', 'voo/src/app/world.js?v=419',
   'voo/src/audio/sound.js',
   'voo/src/cockpit/atr.js',
   'voo/src/cockpit/cabin.js',
@@ -138,9 +138,9 @@ const FLIGHT = [
   'voo/src/gfx/core.js',
   'voo/src/gfx/fleet.js',
   'voo/src/gfx/fx.js',
-  'voo/src/gfx/planet.js',
+  'voo/src/gfx/planet.js', 'voo/src/gfx/planet.js?v=419',
   'voo/src/gfx/sky.js',
-  'voo/src/gfx/stage.js',
+  'voo/src/gfx/stage.js', 'voo/src/gfx/stage.js?v=419',
   'voo/src/sim/aircraft-data.js',
   'voo/src/sim/aircraft.js',
   'voo/src/sim/autopilot.js',
@@ -236,7 +236,7 @@ self.addEventListener('fetch', e => {
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if ((!same && !font) || (same && !url.pathname.startsWith(new URL(self.registration.scope).pathname))) return;
   // o "?v=…" dos links não conta: é sempre a mesma página
-  const versionedGame = same && /\/(?:camiao\/(?:game\.js|index\.html)|jogos\/[^/]+\.html|(?:portugal|escola|corrida|joaquim-3d|craques|liga|voo|figueira)\/index\.html)$/.test(url.pathname) && url.searchParams.has('v');
+  const versionedGame = same && /\/(?:camiao\/(?:game\.js|index\.html)|jogos\/[^/]+\.html|voo\/src\/.+\.js|(?:portugal|escola|corrida|joaquim-3d|craques|liga|voo|figueira)\/index\.html)$/.test(url.pathname) && url.searchParams.has('v');
   const versionedPicture = same && /\/(?:max\/)?img\/(?:t\/)?[^/]+\.(?:png|jpg|webp|svg)$/i.test(url.pathname) && url.searchParams.has('v');
   const key = same ? new Request(url.origin + url.pathname + ((versionedGame||versionedPicture) ? url.search : ''), { credentials: 'same-origin' }) : req;
   const root = new URL(self.registration.scope).pathname;
